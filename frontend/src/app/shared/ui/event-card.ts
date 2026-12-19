@@ -5,7 +5,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { EventCategory } from '../../core/api/api.models';
 import { CategoryVisual } from './category-visual';
 
-/** An event type tile. Opens the vendor directory filtered to that event type. */
+/** An event type tile. Opens the guide for that event type (services, budget split, checklist). */
 @Component({
   selector: 'ev-event-card',
   imports: [RouterLink, TranslatePipe, LucideDynamicIcon, CategoryVisual],
@@ -14,8 +14,7 @@ import { CategoryVisual } from './category-visual';
   template: `
     @let c = category();
     <a
-      [routerLink]="['/vendors']"
-      [queryParams]="{ eventType: c.code }"
+      [routerLink]="['/events', c.code]"
       class="group flex h-full flex-col overflow-hidden rounded-3xl border-2 border-ink bg-white shadow-pop-sm transition-all duration-200 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-pop"
     >
       <div class="relative aspect-[4/3] overflow-hidden border-b-2 border-ink">
@@ -48,7 +47,7 @@ import { CategoryVisual } from './category-visual';
         <span
           class="mt-auto inline-flex items-center gap-1 pt-2 text-sm font-bold text-brand-700 group-hover:gap-2"
         >
-          {{ 'home.events.findVendors' | translate }}
+          {{ 'home.events.openGuide' | translate }}
           <svg lucideIcon="arrow-right" [size]="15"></svg>
         </span>
       </div>

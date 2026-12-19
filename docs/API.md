@@ -41,7 +41,7 @@ The response envelope and error format are described in [ARCHITECTURE.md](ARCHIT
 | GET | `/api/vendors` | public | Search approved vendors.<br>Text filters: `q`, `category`, `eventType`, `city`.<br>Package filters: `minPrice`, `maxPrice` (0–100,000,000) and `guests` (1–100,000). A vendor matches when **one** active package fits all three. With `guests`, a per-guest price is compared as price × guests.<br>`rating` (0–5): vendors with no reviews never match a rating above 0.<br>`sort`: `recommended` (default) · `price_asc` · `price_desc` · `rating` · `newest`. Price sorts use the starting price, whose unit can differ, so treat them as a guide.<br>`page`, `size` | ✅ |
 | GET | `/api/vendors/{slug}` | public | Vendor detail: profile, categories, service areas, active services with packages (cheapest first), cancellation policy and rating summary. The slug ignores case. Phone, email and address are **not** returned; customers reach vendors through a booking request (P3). Gallery media arrive in P5 | ✅ |
 | GET | `/api/vendors/{slug}/reviews` | public | Paged reviews, with verified first | P5 |
-| GET | `/api/vendors/{slug}/availability?from&to` | public | Busy and blocked dates for the date picker | P3 |
+| GET | `/api/vendors/{slug}/availability?from&to` | public | Busy days for the date picker: blocked days and confirmed booking times only, nothing about customers. Defaults to the next 60 days; at most 92 days at a time | ✅ |
 | GET | `/api/vendors/map?bbox=` | public | Vendor pins inside a map area | P8 |
 | GET | `/api/vendors/me` | V | Own business profile and verification status | ✅ |
 | PUT | `/api/vendors/me` | V | Update the business profile | P5 |
@@ -67,9 +67,9 @@ The response envelope and error format are described in [ARCHITECTURE.md](ARCHIT
 ## /api/events
 | Method | Path | Access | Purpose | Status |
 |---|---|---|---|---|
-| GET/POST | `/api/events` | C | My events, including shared ones / create an event | P3 |
-| GET/PUT/DELETE | `/api/events/{id}` | member / OWNER,EDITOR / OWNER | Read, update or delete | P3 |
-| GET | `/api/events/{id}/overview` | member | Dashboard summary: bookings, budget, tasks, RSVPs | P3 |
+| GET/POST | `/api/events` | C | My events, soonest first / create an event (201). Rules: `eventType` is a code from `/api/categories/events` (`custom` needs `customCategoryName`); the date is today or later and within 3 years; `startTime` and `endTime` are both empty or both set, with the end after the start. At most 100 events (409 `EVENTS_LIMIT`) | ✅ |
+| GET/PUT/DELETE | `/api/events/{id}` | member / OWNER,EDITOR / OWNER | Read, replace or delete. Another user's event gives 404. With open bookings the date and times can't change (409 `EVENT_HAS_ACTIVE_BOOKINGS`). An event with any booking can't be deleted (409 `EVENT_HAS_BOOKINGS`) | ✅ |
+| GET | `/api/events/{id}/overview` | member | `{event, bookingsByStatus, openBookings, agreedTotal, paidTotal, budgetRemaining, daysToGo}`. Tasks and RSVPs are added in P4 | ✅ |
 | GET/POST | `/api/events/{id}/members` | member / OWNER | Collaborators / invite by email | P8 |
 | PATCH/DELETE | `/api/events/{id}/members/{memberId}` | OWNER | Change a role or remove a member | P8 |
 | POST | `/api/events/invites/{token}/accept` | auth | Accept a collaboration invite | P8 |
@@ -77,39 +77,44 @@ The response envelope and error format are described in [ARCHITECTURE.md](ARCHIT
 | GET | `/api/events/{id}/calendar.ics` | member | Calendar export | P4 |
 
 ## /api/bookings
+"Party" means the booking's customer or vendor. Anyone else gets 404; admins get 403 until their tools arrive in P7. Times are India time. Every detail response has `actions`, the list of what the caller may do next.
+
 | Method | Path | Access | Purpose | Status |
 |---|---|---|---|---|
-| POST | `/api/bookings` | C (event OWNER or EDITOR) | Booking request or quotation enquiry → REQUESTED | P3 |
-| GET | `/api/bookings` | C / V | My bookings: the customer sees their own, the vendor sees requests sent to them. Filter by `?status=` | P3 |
-| GET | `/api/bookings/{id}` | party | Detail: quotations, history, payments | P3 |
-| POST | `/api/bookings/{id}/accept` | V | REQUESTED → ACCEPTED at the package price (checks availability) | P3 |
-| POST | `/api/bookings/{id}/reject` | V | REQUESTED → REJECTED | P3 |
-| POST | `/api/bookings/{id}/confirm` | V | ACCEPTED → CONFIRMED (locks the slot; conflict → 409) | P3 |
-| POST | `/api/bookings/{id}/complete` | V | CONFIRMED → COMPLETED (after the event date) | P3 |
-| POST | `/api/bookings/{id}/cancel` | party | → CANCELLED, with a reason (rules in BOOKING_WORKFLOW.md) | P3 |
-| GET | `/api/bookings/{id}/history` | party | Status audit trail | P3 |
+| POST | `/api/bookings` | C (event owner) | `{eventId, vendorSlug, packageId?, startTime?, endTime?, guestCount?, note?}` → REQUESTED (201). Without times, the event's times are used, and with none at all the whole day. Refused for unapproved vendors (404), a blocked day (409 `VENDOR_UNAVAILABLE`), a slot that overlaps a confirmed booking (409 `BOOKING_CONFLICT`), a second open request to the same vendor and package for the event (409 `DUPLICATE_REQUEST`), or package guest limits (400 `fields.guestCount`). At most 30 open requests per event | ✅ |
+| GET | `/api/bookings` | C / V | My bookings: the customer sees their own, the vendor sees requests sent to them. `?status=`, `page`, `size` | ✅ |
+| GET | `/api/bookings/{id}` | party | `{booking, quotations, payments}` | ✅ |
+| POST | `/api/bookings/{id}/accept` | V | REQUESTED → ACCEPTED at the package estimate. Without a package or price, a quotation is needed first (409 `QUOTATION_REQUIRED`) | ✅ |
+| POST | `/api/bookings/{id}/reject` | V | REQUESTED or QUOTATION_SENT → REJECTED, with a reason | ✅ |
+| POST | `/api/bookings/{id}/confirm` | V | ACCEPTED → CONFIRMED. Locks the vendor, then checks for overlaps (409 `BOOKING_CONFLICT`); the database's exclusion constraint backs this up | ✅ |
+| POST | `/api/bookings/{id}/complete` | V | CONFIRMED → COMPLETED, once the booking has started (409 `TOO_EARLY_TO_COMPLETE`) | ✅ |
+| POST | `/api/bookings/{id}/cancel` | party | → CANCELLED, with a reason. A vendor rejects open requests instead (409 `USE_REJECT`) | ✅ |
+| GET | `/api/bookings/{id}/history` | party | Status audit trail | ✅ |
 
 ## /api/quotations
 | Method | Path | Access | Purpose | Status |
 |---|---|---|---|---|
-| POST | `/api/bookings/{id}/quotations` | V | Send or revise a quotation → QUOTATION_SENT (the previous version is SUPERSEDED) | P3 |
-| GET | `/api/bookings/{id}/quotations` | party | All versions | P3 |
-| POST | `/api/quotations/{id}/accept` | C | Accept → booking ACCEPTED, agreed amount fixed | P3 |
-| POST | `/api/quotations/{id}/decline` | C | Decline → booking REJECTED, unless the vendor revises | P3 |
+| POST | `/api/bookings/{id}/quotations` | V | `{amount, advanceAmount?, validUntil, terms?, lineItems?}` → QUOTATION_SENT (201). Line items must add up to the amount; the advance can't exceed it. A revision marks the previous version SUPERSEDED. At most 20 versions (409 `QUOTATION_LIMIT`) | ✅ |
+| GET | `/api/bookings/{id}/quotations` | party | All versions, newest first | ✅ |
+| POST | `/api/quotations/{id}/accept` | C | Accept the latest quotation → booking ACCEPTED, with the agreed amount and advance fixed. Older or expired versions give 409 | ✅ |
+| POST | `/api/quotations/{id}/decline` | C | Decline, with a reason → booking REJECTED. The customer can send a new request | ✅ |
 
 ## /api/payments
+Payments are **simulated**: they record what the two parties say happened, and no money moves. The payment status is worked out in Java from the confirmed records (`PaymentStatusCalculator`). Payments open once the booking is ACCEPTED.
+
 | Method | Path | Access | Purpose | Status |
 |---|---|---|---|---|
-| GET/POST | `/api/bookings/{id}/payments` | party | List / record a simulated payment. The payment status is recalculated | P3 |
-| POST | `/api/payments/{id}/refund` | V | Record a refund | P3 |
+| GET/POST | `/api/bookings/{id}/payments` | party | List / record `{amount, kind, method, reference?, note?}` (201). A customer's record waits for the vendor (RECORDED); a vendor's is CONFIRMED at once. Overpayment is refused (409 `OVERPAYMENT`) | ✅ |
+| POST | `/api/payments/{id}/confirm` · `/reject` | V | Confirm a payment the customer recorded, or mark it as not received | ✅ |
+| POST | `/api/payments/{id}/refund` | V | Record a refund of a confirmed payment (201), never more than is left of it (409 `REFUND_TOO_LARGE`) | ✅ |
 
 ## /api/messages and /api/notifications
 | Method | Path | Access | Purpose | Status |
 |---|---|---|---|---|
-| GET/POST | `/api/bookings/{id}/messages` | party | Booking enquiry thread | P3 |
-| GET | `/api/notifications` | auth | My notifications (paged) | P3 |
-| GET | `/api/notifications/unread-count` | auth | Badge count | P3 |
-| POST | `/api/notifications/{id}/read` · `/read-all` | auth | Mark one or all as read | P3 |
+| GET/POST | `/api/bookings/{id}/messages` | party | The booking's message thread. Reading it marks the other party's messages as read | ✅ |
+| GET | `/api/notifications` | auth | My notifications, newest first (paged) | ✅ |
+| GET | `/api/notifications/unread-count` | auth | Badge count | ✅ |
+| POST | `/api/notifications/{id}/read` · `/read-all` | auth | Mark one or all as read | ✅ |
 
 ## /api/budgets and /api/expenses
 | Method | Path | Access | Purpose | Status |

@@ -1,0 +1,268 @@
+<div class="container-page pt-6">
+  <a routerLink="/" fragment="events" class="btn btn-ghost btn-sm -ml-3">
+    <svg lucideIcon="arrow-left" [size]="16"></svg>
+    {{ 'events.guide.back' | translate }}
+  </a>
+</div>
+
+@if (data(); as d) {
+  @let c = d.category;
+  @let eventName = 'cat.event.' + c.code | translate: { fallback: c.name };
+
+  <!-- Hero -->
+  <section class="container-page grid gap-8 pt-4 pb-12 lg:grid-cols-[1fr_1.1fr] lg:items-center" aria-labelledby="event-title">
+    <div class="flex flex-col gap-4">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="badge border border-ink bg-white text-ink">{{ 'groups.' + c.group | translate }}</span>
+        @if (c.trending) {
+          <span class="badge border border-ink bg-white text-ink">
+            <svg lucideIcon="flame" [size]="13" class="text-danger"></svg>
+            {{ 'home.events.trending' | translate }}
+          </span>
+        }
+      </div>
+      <p class="eyebrow"><svg lucideIcon="list-checks" [size]="15"></svg>{{ 'events.guide.eyebrow' | translate }}</p>
+      <h1 id="event-title" class="font-display text-4xl leading-tight font-semibold tracking-tight text-ink sm:text-5xl">
+        {{ eventName }}
+      </h1>
+      <p class="max-w-xl text-lg text-ink-soft">
+        {{ 'cat.eventDesc.' + c.code | translate: { fallback: c.description } }}
+      </p>
+      <div class="mt-2 flex flex-wrap gap-3">
+        <a routerLink="/vendors" [queryParams]="{ eventType: c.code }" class="btn btn-primary">
+          <svg lucideIcon="search" [size]="18"></svg>
+          {{ 'events.guide.findVendors' | translate: { event: eventName } }}
+        </a>
+        <a href="#guide-budget" evSkipLink="guide-budget" class="btn btn-secondary">
+          <svg lucideIcon="calculator" [size]="18"></svg>
+          {{ 'events.guide.planBudget' | translate }}
+        </a>
+      </div>
+    </div>
+    <div class="relative aspect-16/11 overflow-hidden rounded-5xl border-2 border-ink shadow-pop">
+      <ev-category-visual [imageUrl]="c.imageUrl" [icon]="c.icon" [seed]="c.code" [alt]="''" [eager]="true" />
+    </div>
+  </section>
+
+  <!-- Services this event usually needs -->
+  <section class="border-y-2 border-ink bg-lavender/60 py-14" aria-labelledby="guide-services-title">
+    <div class="container-page">
+      <h2 id="guide-services-title" class="section-title">{{ 'events.guide.servicesTitle' | translate }}</h2>
+      <p class="section-lead">{{ 'events.guide.servicesLead' | translate: { event: eventName } }}</p>
+
+      @if (services().length) {
+        <ul class="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          @for (s of services(); track s.vendorCategory.code) {
+            @let serviceName = 'cat.vendor.' + s.vendorCategory.code | translate: { fallback: s.vendorCategory.name };
+            <li class="flex flex-col gap-3 rounded-3xl border-2 border-ink bg-white p-5 shadow-pop-sm">
+              <div class="flex items-start justify-between gap-3">
+                <span class="grid size-11 shrink-0 place-items-center rounded-2xl border-2 border-ink bg-lavender text-brand-700">
+                  <svg [lucideIcon]="s.vendorCategory.icon" [size]="20"></svg>
+                </span>
+                @if (s.essential) {
+                  <span class="badge bg-success-soft text-success">{{ 'events.guide.essential' | translate }}</span>
+                } @else {
+                  <span class="badge bg-cream text-ink-soft">{{ 'events.guide.optional' | translate }}</span>
+                }
+              </div>
+              <h3 class="text-lg leading-snug font-bold text-ink">{{ serviceName }}</h3>
+              <p class="text-sm text-ink-soft">
+                {{ 'cat.vendorDesc.' + s.vendorCategory.code | translate: { fallback: s.vendorCategory.description } }}
+              </p>
+              <a
+                routerLink="/vendors"
+                [queryParams]="{ category: s.vendorCategory.code, eventType: c.code }"
+                class="mt-auto inline-flex items-center gap-1 pt-1 text-sm font-bold text-brand-700 hover:gap-2"
+              >
+                {{ 'events.guide.seeVendors' | translate: { service: serviceName } }}
+                <svg lucideIcon="arrow-right" [size]="15"></svg>
+              </a>
+            </li>
+          }
+        </ul>
+      } @else {
+        <ev-empty-state
+          class="mt-8 block"
+          icon="circle-dashed"
+          [heading]="'events.guide.noServicesTitle' | translate"
+          [body]="'events.guide.noServicesBody' | translate"
+        />
+      }
+    </div>
+  </section>
+
+  <!-- Budget split -->
+  @if (budgetRows().length) {
+    <section id="guide-budget" class="container-page scroll-mt-24 py-14" aria-labelledby="guide-budget-title">
+      <div class="grid gap-10 rounded-5xl border-2 border-ink bg-white p-6 shadow-pop sm:p-10 lg:grid-cols-[0.9fr_1.1fr]">
+        <div>
+          <p class="eyebrow"><svg lucideIcon="calculator" [size]="15"></svg>{{ 'events.guide.budgetEyebrow' | translate }}</p>
+          <h2 id="guide-budget-title" class="section-title mt-3">{{ 'events.guide.budgetTitle' | translate }}</h2>
+          <p class="section-lead">{{ 'events.guide.budgetLead' | translate: { event: eventName } }}</p>
+
+          <div class="mt-8">
+            <label for="guide-budget-total" class="field-label">{{ 'home.budget.total' | translate }}</label>
+            <div class="relative">
+              <span class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 font-bold text-ink-soft">₹</span>
+              <input
+                id="guide-budget-total"
+                class="input pl-9"
+                type="number"
+                inputmode="numeric"
+                min="0"
+                [max]="budgetMax"
+                step="5000"
+                aria-describedby="guide-budget-hint"
+                [ngModel]="budgetTotal()"
+                (ngModelChange)="setBudget($event)"
+              />
+            </div>
+            <p id="guide-budget-hint" class="field-hint">{{ inr(budgetTotal()) }}</p>
+            <div class="mt-3 flex flex-wrap gap-2">
+              @for (amount of budgetPresets; track amount) {
+                <button
+                  type="button"
+                  class="chip text-sm"
+                  [attr.aria-pressed]="budgetTotal() === amount"
+                  (click)="setBudget(amount)"
+                >
+                  {{ inr(amount) }}
+                </button>
+              }
+            </div>
+          </div>
+        </div>
+
+        <div class="min-w-0" aria-live="polite">
+          <ul class="flex flex-col gap-4">
+            @for (row of budgetRows(); track row.service.code) {
+              <li>
+                <div class="flex items-center justify-between gap-3 text-sm">
+                  <span class="flex min-w-0 items-center gap-2 font-bold text-ink">
+                    <svg [lucideIcon]="row.service.icon" [size]="16" class="shrink-0 text-brand-600"></svg>
+                    <span class="truncate">{{ 'cat.vendor.' + row.service.code | translate: { fallback: row.service.name } }}</span>
+                    @if (row.essential) {
+                      <span class="badge bg-success-soft text-success">{{ 'events.guide.essential' | translate }}</span>
+                    }
+                  </span>
+                  <span class="shrink-0 font-extrabold text-ink">{{ inr(row.amount) }}</span>
+                </div>
+                <div class="mt-2 h-3 overflow-hidden rounded-full bg-lavender" aria-hidden="true">
+                  <div
+                    class="h-full rounded-full border-r-2 border-ink bg-brand-600 transition-[width] duration-500"
+                    [style.width.%]="row.percent"
+                  ></div>
+                </div>
+                <p class="mt-1 text-xs text-ink-mute">{{ row.percent }}%</p>
+              </li>
+            }
+          </ul>
+          <p class="mt-6 flex items-start gap-2 rounded-2xl bg-cream px-4 py-3 text-xs text-ink-soft">
+            <svg lucideIcon="info" [size]="15" class="mt-0.5 shrink-0"></svg>
+            {{ 'home.budget.disclaimer' | translate }}
+          </p>
+        </div>
+      </div>
+    </section>
+  }
+
+  <!-- Vendors for this event -->
+  <section class="container-page pb-14" aria-labelledby="guide-vendors-title">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <h2 id="guide-vendors-title" class="section-title">{{ 'events.guide.vendorsTitle' | translate }}</h2>
+        <p class="section-lead">{{ 'events.guide.vendorsLead' | translate: { event: eventName } }}</p>
+      </div>
+      <a routerLink="/vendors" [queryParams]="{ eventType: c.code }" class="btn btn-secondary btn-sm">
+        {{ 'events.guide.seeAllVendors' | translate }}
+        <svg lucideIcon="arrow-right" [size]="16"></svg>
+      </a>
+    </div>
+
+    <div class="mt-8">
+      @if (vendors.hasValue()) {
+        @if (vendors.value().items.length) {
+          <ul class="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            @for (v of vendors.value().items; track v.slug) {
+              <li><ev-vendor-card class="h-full" [vendor]="v" /></li>
+            }
+          </ul>
+        } @else {
+          <ev-empty-state
+            icon="store"
+            [heading]="'events.guide.noVendorsTitle' | translate"
+            [body]="'events.guide.noVendorsBody' | translate"
+          />
+        }
+      } @else if (vendors.error()) {
+        <ev-error-state (retry)="vendors.reload()" />
+      } @else {
+        <div class="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          @for (i of [1, 2, 3]; track i) {
+            <div class="skeleton h-72"></div>
+          }
+        </div>
+      }
+    </div>
+  </section>
+
+  <!-- Checklist preview -->
+  <section class="bg-blush/60 py-14" aria-labelledby="guide-checklist-title">
+    <div class="container-page max-w-3xl">
+      <div class="flex flex-wrap items-center gap-3">
+        <h2 id="guide-checklist-title" class="section-title">{{ 'events.guide.checklistTitle' | translate }}</h2>
+        <span class="badge bg-lavender text-brand-700">{{ 'common.comingSoon' | translate }}</span>
+      </div>
+      <p class="section-lead">{{ 'events.guide.checklistLead' | translate }}</p>
+
+      <ol class="mt-8 flex flex-col gap-3">
+        <li class="flex items-start gap-3 rounded-2xl border border-line bg-white p-4">
+          <svg lucideIcon="circle-dashed" [size]="18" class="mt-0.5 shrink-0 text-brand-600"></svg>
+          <span class="text-ink">{{ 'events.guide.checklist.basics' | translate }}</span>
+        </li>
+        <li class="flex items-start gap-3 rounded-2xl border border-line bg-white p-4">
+          <svg lucideIcon="circle-dashed" [size]="18" class="mt-0.5 shrink-0 text-brand-600"></svg>
+          <span class="text-ink">{{ 'events.guide.checklist.budget' | translate }}</span>
+        </li>
+        @for (s of essentialServices(); track s.vendorCategory.code) {
+          <li class="flex items-start gap-3 rounded-2xl border border-line bg-white p-4">
+            <svg lucideIcon="circle-dashed" [size]="18" class="mt-0.5 shrink-0 text-brand-600"></svg>
+            <span class="text-ink">
+              {{
+                'events.guide.checklist.shortlist'
+                  | translate: { service: ('cat.vendor.' + s.vendorCategory.code | translate: { fallback: s.vendorCategory.name }) }
+              }}
+            </span>
+          </li>
+        }
+        <li class="flex items-start gap-3 rounded-2xl border border-line bg-white p-4">
+          <svg lucideIcon="circle-dashed" [size]="18" class="mt-0.5 shrink-0 text-brand-600"></svg>
+          <span class="text-ink">{{ 'events.guide.checklist.book' | translate }}</span>
+        </li>
+      </ol>
+    </div>
+  </section>
+} @else if (notFound()) {
+  <div class="container-page py-16">
+    <ev-empty-state
+      icon="circle-dashed"
+      [heading]="'events.guide.notFoundTitle' | translate"
+      [body]="'events.guide.notFoundBody' | translate"
+    >
+      <a routerLink="/" fragment="events" class="btn btn-primary mt-2">{{ 'events.guide.browseEvents' | translate }}</a>
+    </ev-empty-state>
+  </div>
+} @else if (error(); as err) {
+  <div class="container-page py-16">
+    <ev-error-state [error]="err" (retry)="guide.reload()" />
+  </div>
+} @else {
+  <div class="container-page grid gap-8 pt-4 pb-12 lg:grid-cols-2" role="status" [attr.aria-label]="'events.guide.loading' | translate">
+    <div class="flex flex-col gap-4">
+      <div class="skeleton h-6 w-32"></div>
+      <div class="skeleton h-14 w-3/4"></div>
+      <div class="skeleton h-20"></div>
+    </div>
+    <div class="skeleton aspect-16/11 rounded-5xl"></div>
+  </div>
+}

@@ -30,10 +30,19 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Stateless JWT security. Public: auth endpoints, catalog, home feed, vendor search and profiles,
- * package comparison, API docs and health. {@code /api/admin/**} needs ADMIN,
- * {@code /api/vendors/me/**} needs VENDOR and {@code /api/favourites/**} needs CUSTOMER. Everything
- * else needs a valid token. CSRF protection is off because the API uses bearer tokens, not cookies.
+ * Stateless JWT security. Public (GET only): catalog, home feed, vendor search, vendor profiles and
+ * busy days, package comparison; plus login, registration, API docs and health.
+ * <ul>
+ *   <li>ADMIN: {@code /api/admin/**}</li>
+ *   <li>VENDOR: {@code /api/vendors/me/**} and {@code /api/payments/**} (confirming, rejecting and
+ *       refunding payment records)</li>
+ *   <li>CUSTOMER: {@code /api/favourites/**}, {@code /api/events/**}, sending a booking request and
+ *       answering a quotation ({@code /api/quotations/**})</li>
+ *   <li>CUSTOMER or VENDOR: the rest of {@code /api/bookings/**}. The services then check that the
+ *       caller is the booking's customer or vendor and that the action belongs to that side.</li>
+ * </ul>
+ * Everything else needs a valid token. CSRF protection is off because the API uses bearer tokens,
+ * not cookies.
  */
 @Configuration(proxyBeanMethods = false)
 class SecurityConfig {
@@ -64,8 +73,13 @@ class SecurityConfig {
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/vendors/me", "/api/vendors/me/**").hasRole("VENDOR")
                         .requestMatchers("/api/favourites", "/api/favourites/**").hasRole("CUSTOMER")
+                        .requestMatchers("/api/events", "/api/events/**").hasRole("CUSTOMER")
+                        .requestMatchers(HttpMethod.POST, "/api/bookings").hasRole("CUSTOMER")
+                        .requestMatchers("/api/bookings", "/api/bookings/**").hasAnyRole("CUSTOMER", "VENDOR")
+                        .requestMatchers("/api/quotations/**").hasRole("CUSTOMER")
+                        .requestMatchers("/api/payments/**").hasRole("VENDOR")
                         .requestMatchers(HttpMethod.GET, "/api/categories/**", "/api/home", "/api/vendors", "/api/vendors/*",
-                                "/api/packages/compare").permitAll()
+                                "/api/vendors/*/availability", "/api/packages/compare").permitAll()
                         .requestMatchers("/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
                         .requestMatchers("/error").permitAll()

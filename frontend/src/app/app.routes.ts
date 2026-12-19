@@ -23,6 +23,22 @@ export const routes: Routes = [
         loadComponent: () => import('./features/vendors/vendors.page').then((m) => m.VendorsPage),
       },
       {
+        path: 'vendors/:slug',
+        title: 'titles.vendorProfile',
+        loadComponent: () =>
+          import('./features/vendor-detail/vendor-detail.page').then((m) => m.VendorDetailPage),
+      },
+      {
+        path: 'compare',
+        title: 'titles.compare',
+        loadComponent: () => import('./features/compare/compare.page').then((m) => m.ComparePage),
+      },
+      {
+        path: 'events/:code',
+        title: 'titles.eventGuide',
+        loadComponent: () => import('./features/event-guide/event-guide.page').then((m) => m.EventGuidePage),
+      },
+      {
         path: 'login',
         title: 'titles.login',
         canActivate: [guestGuard],
@@ -48,6 +64,13 @@ export const routes: Routes = [
         data: protectedArea,
         loadComponent: () =>
           import('./features/dashboard/customer-dashboard.page').then((m) => m.CustomerDashboardPage),
+      },
+      {
+        path: 'app/favourites',
+        title: 'titles.favourites',
+        canActivate: [roleGuard('CUSTOMER')],
+        data: protectedArea,
+        loadComponent: () => import('./features/favourites/favourites.page').then((m) => m.FavouritesPage),
       },
       {
         path: 'vendor',

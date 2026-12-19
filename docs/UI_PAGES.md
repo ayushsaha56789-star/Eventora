@@ -11,10 +11,10 @@ Routes are Angular routes, and each feature area is lazy-loaded.
 | `/` | Homepage | Navbar, hero with event search, event categories, trending events, featured vendors, budget-friendly packages, how it works, AI assistant intro, sample stories, FAQ, footer | ✅ P1 |
 | `/login` | Login | Email + password; afterwards the user lands on the dashboard for their role | ✅ P1 |
 | `/register` | Register | Customer / Vendor toggle. Vendors also give a business name, city and primary category | ✅ P1 |
-| `/vendors` | Vendor marketplace | Phase 1: results for the homepage search (category, event type, city). Phase 2: full filters, sort, map toggle | ✅ P1 (basic) · P2 filters |
-| `/vendors/:slug` | Vendor profile | Gallery, packages, inclusions, policies, reviews, enquiry button | P2 |
-| `/compare` | Package comparison | Up to 3 packages side by side, with differences highlighted | P2 |
-| `/events/:code` | Event type guide | Suggested services, typical budget split, checklist preview | P2 |
+| `/vendors` | Vendor marketplace | Filters for keyword, city, service, event type, budget, guests and rating, five sort orders, removable filter chips. The search lives in the URL. Map toggle comes with maps in Phase 8 | ✅ P2 |
+| `/vendors/:slug` | Vendor profile | About, service areas, policies, services and packages with compare and save buttons. Enquiry and booking come in Phase 3; gallery and reviews in Phase 5 | ✅ P2 |
+| `/compare` | Package comparison | Up to 3 packages side by side, with differences highlighted and an "only differences" switch. Shareable `?ids=` links; picks kept in a compare tray | ✅ P2 |
+| `/events/:code` | Event type guide | Suggested services linking to vendors, a sample budget split (labelled as an estimate), vendors for the event, checklist preview (coming in Phase 4) | ✅ P2 |
 | `/i/:token` | Public invitation + RSVP | Guest-facing page with no login | P4 |
 | `/join/:token` | Collaboration invite | Accept an invitation to an event | P8 |
 | `**` | Not found | | ✅ P1 |
@@ -27,7 +27,7 @@ Routes are Angular routes, and each feature area is lazy-loaded.
 | `/app/events`, `/app/events/new`, `/app/events/:id` | Events list, create/edit, event workspace | P3 |
 | `/app/events/:id/bookings` | Bookings for the event | P3 |
 | `/app/bookings`, `/app/bookings/:id` | Booking history and detail: quotation, messages, payments, timeline | P3 |
-| `/app/favourites` | Favourite vendors | P2 |
+| `/app/favourites` | Favourite vendors, newest first, with remove | ✅ P2 |
 | `/app/events/:id/budget` | Budget calculator, expenses, charts, export | P4 |
 | `/app/events/:id/checklist` | Tasks and progress | P4 |
 | `/app/events/:id/calendar` | Calendar and `.ics` export | P4 |

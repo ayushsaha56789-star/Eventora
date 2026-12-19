@@ -33,6 +33,14 @@ export class ApiClient {
     return this.unwrap(this.http.patch<ApiResponse<T>>(this.url(path), body));
   }
 
+  put<T>(path: string, body: unknown = null): Observable<T> {
+    return this.unwrap(this.http.put<ApiResponse<T>>(this.url(path), body));
+  }
+
+  delete<T>(path: string): Observable<T> {
+    return this.unwrap(this.http.delete<ApiResponse<T>>(this.url(path)));
+  }
+
   /** True when `url` points at this API (used by the auth interceptor). */
   isApiUrl(url: string): boolean {
     return url === this.baseUrl || url.startsWith(`${this.baseUrl}/`);

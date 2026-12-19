@@ -1,0 +1,228 @@
+<section class="border-b-2 border-ink bg-lavender/70">
+  <div class="container-page py-10 sm:py-14">
+    <p class="eyebrow"><svg lucideIcon="git-compare-arrows" [size]="15"></svg>{{ 'compare.eyebrow' | translate }}</p>
+    <h1 class="section-title mt-3">{{ 'compare.title' | translate }}</h1>
+    <p class="section-lead">{{ 'compare.lead' | translate: { max } }}</p>
+  </div>
+</section>
+
+<div class="container-page py-10" aria-live="polite">
+  @if (!parsed().ids.length) {
+    <ev-empty-state
+      icon="git-compare-arrows"
+      [heading]="'compare.emptyTitle' | translate"
+      [body]="'compare.emptyBody' | translate: { max }"
+    >
+      <div class="mt-2 flex flex-wrap justify-center gap-3">
+        @if (store.count()) {
+          <a routerLink="/compare" [queryParams]="{ ids: trayLink() }" class="btn btn-primary">
+            <svg lucideIcon="git-compare-arrows" [size]="18"></svg>
+            {{ 'compare.openPicks' | translate: { count: store.count() } }}
+          </a>
+        }
+        <a routerLink="/vendors" [class]="store.count() ? 'btn btn-secondary' : 'btn btn-primary'">
+          <svg lucideIcon="search" [size]="18"></svg>
+          {{ 'compare.browse' | translate }}
+        </a>
+      </div>
+    </ev-empty-state>
+  } @else if (comparison(); as c) {
+    @if (parsed().truncated) {
+      <ev-form-alert tone="info" class="mb-6 block">{{ 'compare.truncated' | translate: { max } }}</ev-form-alert>
+    }
+
+    <div class="mb-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <p class="text-sm font-semibold text-ink-soft">
+        @if (c.packages.length < 2) {
+          {{ 'compare.addOneMore' | translate }}
+        } @else if (c.differs.size) {
+          {{ 'compare.differCount' | translate: { count: c.differs.size } }}
+        } @else {
+          {{ 'compare.allSame' | translate }}
+        }
+      </p>
+      <div class="flex flex-wrap items-center gap-3">
+        @if (c.packages.length >= 2 && c.differs.size) {
+          <label class="inline-flex cursor-pointer items-center gap-2 text-sm font-semibold text-ink">
+            <input
+              type="checkbox"
+              class="size-4 accent-brand-600"
+              [checked]="onlyDifferences()"
+              (change)="onlyDifferences.set($any($event.target).checked)"
+            />
+            {{ 'compare.onlyDifferences' | translate }}
+          </label>
+        }
+        @if (c.packages.length < max) {
+          <a routerLink="/vendors" class="btn btn-secondary btn-sm">
+            <svg lucideIcon="plus" [size]="16"></svg>
+            {{ 'compare.addAnother' | translate }}
+          </a>
+        }
+        <button type="button" class="btn btn-ghost btn-sm" (click)="clear()">
+          <svg lucideIcon="trash-2" [size]="16"></svg>
+          {{ 'compare.clearPage' | translate }}
+        </button>
+      </div>
+    </div>
+
+    <div class="overflow-x-auto rounded-4xl border-2 border-ink bg-white shadow-pop">
+      <table class="w-full min-w-[40rem] border-collapse text-left text-sm">
+        <caption class="sr-only">
+          {{ 'compare.caption' | translate }}
+        </caption>
+        <thead>
+          <tr class="border-b-2 border-ink">
+            <td class="sticky left-0 z-10 w-40 bg-white p-4 align-bottom">
+              <span class="text-xs font-semibold text-ink-mute">{{ 'compare.legend' | translate }}</span>
+            </td>
+            @for (p of c.packages; track p.id) {
+              <th scope="col" class="min-w-52 p-4 align-top">
+                <div class="flex items-start justify-between gap-2">
+                  <span class="text-base leading-snug font-bold text-ink">{{ p.name }}</span>
+                  <button
+                    type="button"
+                    class="grid size-8 shrink-0 place-items-center rounded-full text-ink-soft hover:bg-cream hover:text-danger focus-visible:outline-2 focus-visible:outline-brand-600"
+                    [attr.aria-label]="'compare.removeNamed' | translate: { name: p.name }"
+                    (click)="remove(p)"
+                  >
+                    <svg lucideIcon="x" [size]="16"></svg>
+                  </button>
+                </div>
+                @if (p.demo) {
+                  <ev-demo-badge class="mt-2 inline-block" />
+                }
+              </th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of visibleRows(); track row) {
+            @let differs = c.differs.has(row);
+            <tr class="border-b border-line last:border-b-0" [class]="differs ? 'bg-peach/40' : ''">
+              <th
+                scope="row"
+                class="sticky left-0 z-10 p-4 align-top font-bold text-ink"
+                [class]="differs ? 'bg-peach' : 'bg-white'"
+              >
+                {{ 'compare.rows.' + row | translate }}
+                @if (differs) {
+                  <span class="mt-1 flex items-center gap-1 text-xs font-semibold text-ink-soft">
+                    <svg lucideIcon="diff" [size]="12"></svg>
+                    {{ 'compare.differs' | translate }}
+                  </span>
+                }
+              </th>
+              @for (p of c.packages; track p.id) {
+                <td class="p-4 align-top text-ink-soft">
+                  @switch (row) {
+                    @case ('vendor') {
+                      <a
+                        [routerLink]="['/vendors', p.vendor.slug]"
+                        class="font-semibold text-brand-700 underline-offset-2 hover:underline"
+                        >{{ p.vendor.businessName }}</a
+                      >
+                      <span class="mt-0.5 flex items-center gap-1 text-xs">
+                        <svg lucideIcon="map-pin" [size]="12"></svg>{{ p.vendor.city }}
+                      </span>
+                    }
+                    @case ('service') {
+                      <span class="font-semibold text-ink">{{ p.serviceTitle }}</span>
+                      <span class="mt-0.5 flex items-center gap-1 text-xs">
+                        <svg [lucideIcon]="p.category.icon" [size]="12"></svg>
+                        {{ 'cat.vendor.' + p.category.code | translate: { fallback: p.category.name } }}
+                      </span>
+                    }
+                    @case ('price') {
+                      <span class="block text-xs font-semibold text-ink-mute">
+                        {{ (p.demo ? 'price.samplePrice' : 'price.price') | translate }}
+                      </span>
+                      <span class="text-lg font-extrabold text-ink">{{ p.price | price: p.priceUnit }}</span>
+                      @if (c.lowest.has(p.id)) {
+                        <span class="badge mt-1 bg-success-soft text-success">{{ 'compare.lowest' | translate }}</span>
+                      }
+                    }
+                    @case ('guests') {
+                      @if (guestsKey(p.minGuests, p.maxGuests); as key) {
+                        {{ key | translate: { min: p.minGuests, max: p.maxGuests } }}
+                      } @else {
+                        <span class="text-ink-mute">{{ 'compare.notStated' | translate }}</span>
+                      }
+                    }
+                    @case ('duration') {
+                      @if (p.durationHours) {
+                        {{ 'package.duration' | translate: { hours: p.durationHours } }}
+                      } @else {
+                        <span class="text-ink-mute">{{ 'compare.notStated' | translate }}</span>
+                      }
+                    }
+                    @case ('inclusions') {
+                      @if (p.inclusions.length) {
+                        <ul class="flex flex-col gap-1.5">
+                          @for (item of p.inclusions; track $index) {
+                            <li class="flex items-start gap-2">
+                              <svg lucideIcon="check" [size]="15" class="mt-0.5 shrink-0 text-success"></svg>
+                              <span>
+                                {{ item }}
+                                @if (isUnique(c, p.id, item)) {
+                                  <span class="badge ml-1 bg-lavender text-brand-700">{{ 'compare.onlyHere' | translate }}</span>
+                                }
+                              </span>
+                            </li>
+                          }
+                        </ul>
+                      } @else {
+                        <span class="text-ink-mute">{{ 'compare.noneListed' | translate }}</span>
+                      }
+                    }
+                    @case ('extraCharges') {
+                      @if (p.extraCharges) {
+                        {{ p.extraCharges }}
+                      } @else {
+                        <span class="text-ink-mute">{{ 'compare.notStated' | translate }}</span>
+                      }
+                    }
+                    @case ('cancellation') {
+                      @if (p.cancellationPolicy) {
+                        {{ p.cancellationPolicy }}
+                      } @else {
+                        <span class="text-ink-mute">{{ 'compare.policyOnProfile' | translate }}</span>
+                      }
+                    }
+                  }
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <p class="mt-6 flex items-start gap-2 rounded-2xl bg-cream px-4 py-3 text-xs text-ink-soft">
+      <svg lucideIcon="info" [size]="15" class="mt-0.5 shrink-0"></svg>
+      {{ 'compare.disclaimer' | translate }}
+    </p>
+  } @else if (unavailable()) {
+    <ev-empty-state
+      icon="circle-dashed"
+      [heading]="'compare.unavailableTitle' | translate"
+      [body]="'compare.unavailableBody' | translate"
+    >
+      <div class="mt-2 flex flex-wrap justify-center gap-3">
+        <button type="button" class="btn btn-primary" (click)="clear()">
+          {{ 'compare.clearPage' | translate }}
+        </button>
+        <a routerLink="/vendors" class="btn btn-secondary">{{ 'compare.browse' | translate }}</a>
+      </div>
+    </ev-empty-state>
+  } @else if (error(); as err) {
+    <ev-error-state [error]="err" (retry)="packages.reload()" />
+  } @else {
+    <div class="flex flex-col gap-3" role="status" [attr.aria-label]="'compare.loading' | translate">
+      <div class="skeleton h-16"></div>
+      @for (i of [1, 2, 3, 4, 5]; track i) {
+        <div class="skeleton h-12"></div>
+      }
+    </div>
+  }
+</div>

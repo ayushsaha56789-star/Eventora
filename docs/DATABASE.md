@@ -12,7 +12,7 @@
 - Foreign keys use `ON DELETE CASCADE` only when the child row means nothing without its parent, for example an event and its tasks. Everything else uses `RESTRICT`.
 - The schema is owned by Flyway (`V<n>__*.sql`). Hibernate runs with `ddl-auto=validate`.
 
-**Phase column:** ✅ = created in Phase 1 · `P2` … `P8` = planned phase.
+**Phase column:** ✅ = created (the migration is named, for example V6) · `P2` … `P8` = planned phase.
 
 ## Entities
 
@@ -43,14 +43,14 @@
 | 9 | `service_packages` (ServicePackage) | service_id, name, description, price, price_unit (FIXED/PER_GUEST/PER_HOUR/PER_DAY), min_guests, max_guests, duration_hours, inclusions TEXT[], extra_charges, cancellation_policy, active, is_demo | `CHECK price >= 0`, `CHECK min_guests <= max_guests`, index(price) | ✅ |
 | — | `vendor_media` | vendor_profile_id, url, kind (COVER/GALLERY/PORTFOLIO/LOGO), caption, sort_order | index(vendor_profile_id, kind) | P5 |
 | — | `favourites` (Favourite, V5) | user_id, vendor_profile_id, created_at | `UNIQUE(user_id, vendor_profile_id)`, index(vendor_profile_id); rows are deleted with the user or the vendor profile | ✅ |
-| 10 | `vendor_availability` (VendorAvailability) | vendor_profile_id, date, start_time, end_time, status (BLOCKED/LIMITED), note | `UNIQUE(vendor_profile_id, date, start_time)`, index(vendor, date) | P3 |
+| 10 | `vendor_availability` (VendorAvailability, V6) | vendor_profile_id, day, status (BLOCKED), note | `UNIQUE(vendor_profile_id, day)`. A blocked day refuses requests and confirmations. Read by the public busy-days endpoint; vendors edit it in P5 | ✅ |
 
 ### Events & collaboration
 
 | # | Table | Key columns | Constraints / indexes | Phase |
 |---|---|---|---|---|
-| 6 | `events` (Event) | owner_id → users, event_category_id, custom_category_name, title, description, event_date, start_time, end_time, city, venue_address, latitude, longitude, guest_count, total_budget, status (PLANNING/CONFIRMED/COMPLETED/CANCELLED) | `CHECK guest_count >= 0`, `CHECK total_budget >= 0`, index(owner_id, event_date) | P3 |
-| 7 | `event_members` (EventMember) | event_id, user_id (nullable until invite accepted), invite_email, role (OWNER/EDITOR/VIEWER), status (INVITED/ACCEPTED/DECLINED), invite_token | `UNIQUE(event_id, user_id)`, `UNIQUE(event_id, lower(invite_email))`, `UNIQUE(invite_token)`. The owner row is created with the event | P3 (invites P8) |
+| 6 | `events` (Event, V6) | owner_id → users, event_category_id, custom_category_name, title, description, event_date, start_time, end_time, city, venue_address, latitude, longitude, guest_count, total_budget, status (PLANNING/CONFIRMED/COMPLETED/CANCELLED), is_demo | `CHECK guest_count >= 0`, `CHECK total_budget >= 0`, times both null or end after start, index(owner_id, event_date) | ✅ |
+| 7 | `event_members` (EventMember, V6) | event_id, user_id (nullable until invite accepted), invite_email, role (OWNER/EDITOR/VIEWER), status (INVITED/ACCEPTED/DECLINED), invite_token | `UNIQUE(event_id, user_id)`, `UNIQUE(event_id, lower(invite_email))`, `UNIQUE(invite_token)`, one OWNER per event. The owner row is created with the event | ✅ (invites P8) |
 | — | `shortlist_items` | event_id, vendor_profile_id, package_id, added_by_member_id, note | `UNIQUE(event_id, package_id)` | P8 |
 | — | `shortlist_votes` | shortlist_item_id, member_id, vote (UP/DOWN) | `UNIQUE(shortlist_item_id, member_id)` | P8 |
 
@@ -58,11 +58,11 @@
 
 | # | Table | Key columns | Constraints / indexes | Phase |
 |---|---|---|---|---|
-| 11 | `bookings` (Booking) | booking_ref, event_id, customer_id, vendor_profile_id, package_id, start_at, end_at, guest_count, customer_note, status, payment_status, agreed_amount, advance_amount, accepted_quotation_id, cancelled_by, cancel_reason, version | `UNIQUE(booking_ref)`, `CHECK end_at > start_at`.<br>**`EXCLUDE USING gist (vendor_profile_id WITH =, tstzrange(start_at, end_at) WITH &&) WHERE (status = 'CONFIRMED')`**.<br>Indexes: (customer_id, status), (vendor_profile_id, status, start_at) | P3 |
-| — | `booking_status_history` | booking_id, from_status, to_status, changed_by, note, created_at | index(booking_id) | P3 |
-| 12 | `quotations` (Quotation) | booking_id, version_no, amount, advance_amount, line_items JSONB, terms, valid_until, status (SENT/ACCEPTED/DECLINED/SUPERSEDED/EXPIRED) | `UNIQUE(booking_id, version_no)`, `CHECK amount >= 0`, `CHECK advance_amount <= amount` | P3 |
-| 13 | `messages` (Message) | booking_id, sender_id, body, read_at | index(booking_id, created_at) | P3 |
-| 14 | `payments` (Payment) | booking_id, payer_id, amount, kind (ADVANCE/INSTALMENT/FINAL/REFUND), method (CASH/UPI/BANK_TRANSFER/CARD/SIMULATED/RAZORPAY_TEST), status (RECORDED/CONFIRMED/FAILED), reference, paid_at, recorded_by | `CHECK amount > 0`, index(booking_id) | P3 |
+| 11 | `bookings` (Booking, V6) | booking_ref, event_id, customer_id, vendor_profile_id, package_id, a copy of the package name, price and unit, start_at, end_at, all_day, guest_count, customer_note, status, payment_status, estimated_amount, agreed_amount, advance_amount, amount_paid and amount_refunded (cached totals), accepted_quotation_id, rejection_reason, cancelled_by, cancel_reason, confirmed_at, completed_at, cancelled_at, version, is_demo | `UNIQUE(booking_ref)`, `CHECK end_at > start_at`.<br>**`EXCLUDE USING gist (vendor_profile_id WITH =, tstzrange(start_at, end_at, '[)') WITH &&) WHERE (status = 'CONFIRMED')`**.<br>**`ux_bookings_open_request`**: one open request per (event, vendor, package).<br>Indexes: (customer_id, status), (vendor_profile_id, status, start_at), (event_id) | ✅ |
+| — | `booking_status_history` (V6) | booking_id, from_status, to_status, changed_by, note, created_at | index(booking_id, id) | ✅ |
+| 12 | `quotations` (Quotation, V6) and `quotation_line_items` | booking_id, version_no, amount, advance_amount, terms, valid_until, status (SENT/ACCEPTED/DECLINED/SUPERSEDED/EXPIRED/WITHDRAWN); line items: quotation_id, position, label, amount | `UNIQUE(booking_id, version_no)`, `CHECK amount >= 0`, `CHECK 0 <= advance_amount <= amount`.<br>**`ux_quotations_one_sent`**: one SENT version per booking | ✅ |
+| 13 | `messages` (Message, V6) | booking_id, sender_id, body, read_at | `CHECK` non-blank body, index(booking_id, created_at, id) | ✅ |
+| 14 | `payments` (Payment, V6) | booking_id, amount, kind (ADVANCE/INSTALMENT/FINAL/REFUND), method (CASH/UPI/BANK_TRANSFER/CARD/SIMULATED), status (RECORDED/CONFIRMED/FAILED), refund_of_id → payments, reference, note, paid_at, recorded_by, is_demo | `CHECK amount > 0`, `CHECK (kind = 'REFUND') = (refund_of_id IS NOT NULL)`, index(booking_id, id). Simulated: no money moves | ✅ |
 
 ### Planning
 
@@ -87,7 +87,7 @@
 | # | Table | Key columns | Constraints / indexes | Phase |
 |---|---|---|---|---|
 | 22 | `reviews` (Review) | booking_id (nullable only for demo rows), vendor_profile_id, customer_id, rating, title, body, verified, vendor_reply, vendor_replied_at, status (PUBLISHED/HIDDEN/FLAGGED), is_demo | `UNIQUE(booking_id)`, `CHECK rating BETWEEN 1 AND 5`. `verified` is set only by the service when the booking is COMPLETED | P5 |
-| 23 | `notifications` (Notification) | user_id, type, title, body, link, read_at | index(user_id, read_at) | P3 |
+| 23 | `notifications` (Notification, V6) | user_id, type, title, body, link, booking_id, read_at | index(user_id, created_at DESC, id DESC), partial index on unread rows | ✅ |
 | 24 | `ai_conversations` (AIConversation) | user_id, event_id, title | index(user_id) | P6 |
 | — | `ai_messages` | conversation_id, role (USER/ASSISTANT), content, structured_json JSONB, action, model, tokens_in, tokens_out, cached, created_at | index(conversation_id, created_at) | P6 |
 | 25 | `admin_activity_logs` (AdminActivityLog) | admin_id, action, target_type, target_id, details JSONB, ip_address, created_at | index(admin_id, created_at), index(target_type, target_id) | P7 |

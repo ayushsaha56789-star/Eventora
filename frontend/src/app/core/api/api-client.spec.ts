@@ -32,6 +32,20 @@ describe('ApiClient', () => {
     req.flush(ok({}));
   });
 
+  it('sends PUT and DELETE and unwraps their envelopes', async () => {
+    const saved = firstValueFrom(api.put<{ favourite: boolean }>('/favourites/a'));
+    const put = http.expectOne('/api/favourites/a');
+    expect(put.request.method).toBe('PUT');
+    put.flush(ok({ favourite: true }));
+    expect(await saved).toEqual({ favourite: true });
+
+    const removed = firstValueFrom(api.delete<{ favourite: boolean }>('/favourites/a'));
+    const del = http.expectOne('/api/favourites/a');
+    expect(del.request.method).toBe('DELETE');
+    del.flush(ok({ favourite: false }));
+    expect(await removed).toEqual({ favourite: false });
+  });
+
   it('turns error responses into ApiError', async () => {
     const result = firstValueFrom(api.post('/auth/login', {}));
     http

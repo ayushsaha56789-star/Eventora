@@ -3,9 +3,12 @@ import { Observable, shareReplay } from 'rxjs';
 import { ApiClient } from './api-client';
 import {
   AdminStats,
+  ComparedPackage,
   EventCategory,
   EventCategoryDetail,
   EventGroup,
+  Favourite,
+  FavouriteStatus,
   HomeFeed,
   Page,
   UpdateProfileRequest,
@@ -13,6 +16,7 @@ import {
   VendorCard,
   VendorCategory,
   VendorDashboard,
+  VendorDetail,
   VendorSearchParams,
 } from './api.models';
 
@@ -61,8 +65,44 @@ export class VendorApi {
     return this.api.get<Page<VendorCard>>('/vendors', { ...params });
   }
 
+  detail(slug: string): Observable<VendorDetail> {
+    return this.api.get<VendorDetail>(`/vendors/${encodeURIComponent(slug)}`);
+  }
+
   myDashboard(): Observable<VendorDashboard> {
     return this.api.get<VendorDashboard>('/vendors/me');
+  }
+}
+
+/** Packages across vendors. */
+@Injectable({ providedIn: 'root' })
+export class PackageApi {
+  private readonly api = inject(ApiClient);
+
+  /** 1–3 package ids; the result keeps the requested order. */
+  compare(ids: readonly number[]): Observable<ComparedPackage[]> {
+    return this.api.get<ComparedPackage[]>('/packages/compare', { ids: ids.join(',') });
+  }
+}
+
+/** The signed-in customer's saved vendors. */
+@Injectable({ providedIn: 'root' })
+export class FavouriteApi {
+  private readonly api = inject(ApiClient);
+
+  /** Newest first. */
+  list(): Observable<Favourite[]> {
+    return this.api.get<Favourite[]>('/favourites');
+  }
+
+  /** Idempotent. */
+  add(slug: string): Observable<FavouriteStatus> {
+    return this.api.put<FavouriteStatus>(`/favourites/${encodeURIComponent(slug)}`);
+  }
+
+  /** Idempotent. */
+  remove(slug: string): Observable<FavouriteStatus> {
+    return this.api.delete<FavouriteStatus>(`/favourites/${encodeURIComponent(slug)}`);
   }
 }
 

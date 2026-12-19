@@ -46,41 +46,47 @@ stateDiagram-v2
 
 | From | To | Who | Guard conditions |
 |---|---|---|---|
-| — | REQUESTED | Customer (OWNER or EDITOR of the event) | The vendor is APPROVED.<br>The package belongs to the vendor and is active.<br>The slot is in the future and not BLOCKED in `vendor_availability`.<br>The same event has no other open request for the same package |
-| REQUESTED | QUOTATION_SENT | Vendor (owner) | amount ≥ 0, advance ≤ amount, valid_until ≥ today |
-| QUOTATION_SENT | QUOTATION_SENT | Vendor | The new version supersedes the old one |
-| REQUESTED | ACCEPTED | Vendor | Agreed amount = package price. The slot has no CONFIRMED overlap |
-| QUOTATION_SENT | ACCEPTED | Customer | The quotation is the latest SENT version and hasn't expired |
-| REQUESTED / QUOTATION_SENT | REJECTED | Vendor (reject) / Customer (decline quotation) | Needs a reason |
-| ACCEPTED | CONFIRMED | Vendor | Concurrency-safe slot lock (below) |
-| CONFIRMED | COMPLETED | Vendor | `now() >= start_at` |
-| REQUESTED / QUOTATION_SENT / ACCEPTED / CONFIRMED | CANCELLED | Customer or vendor | Needs a reason. CONFIRMED with payments → refund handled as a Payment REFUND |
+| — | REQUESTED | Customer (owner of the event) | The event is PLANNING and not in the past.<br>The vendor is APPROVED.<br>The package belongs to the vendor and is active, and the guest count fits it.<br>The slot is in the future, not BLOCKED in `vendor_availability` (409 `VENDOR_UNAVAILABLE`) and doesn't overlap a CONFIRMED booking (409 `BOOKING_CONFLICT`).<br>The event has no other open request to the same vendor for the same package (409 `DUPLICATE_REQUEST`, also a partial unique index). At most 30 open requests per event |
+| REQUESTED | QUOTATION_SENT | Vendor (owner) | amount ≥ 0, advance ≤ amount, valid_until ≥ today. Line items, if given, add up to the amount. At most 20 versions |
+| QUOTATION_SENT | QUOTATION_SENT | Vendor | The new version supersedes the old one (only one SENT version at a time, also a partial unique index) |
+| REQUESTED | ACCEPTED | Vendor | Agreed amount = the package estimate (the price, or price × guests). With no package price a quotation is needed (409 `QUOTATION_REQUIRED`). While a quotation waits for the customer, the vendor can't accept (409 `QUOTATION_PENDING`). The slot has no CONFIRMED overlap |
+| QUOTATION_SENT | ACCEPTED | Customer | The quotation is the latest SENT version (409 `QUOTATION_NOT_OPEN`) and hasn't expired (409 `QUOTATION_EXPIRED`). Its amount and advance become the agreed ones |
+| REQUESTED / QUOTATION_SENT | REJECTED | Vendor (reject) / Customer (decline quotation) | Needs a reason. After a decline the customer can send a new request |
+| ACCEPTED | CONFIRMED | Vendor | The day isn't blocked. Concurrency-safe slot lock (below) |
+| CONFIRMED | COMPLETED | Vendor | `now() >= start_at` (409 `TOO_EARLY_TO_COMPLETE`) |
+| REQUESTED / QUOTATION_SENT | CANCELLED | Customer | Needs a reason. A vendor rejects instead (409 `USE_REJECT`) |
+| ACCEPTED / CONFIRMED | CANCELLED | Customer or vendor | Needs a reason. Money already paid is returned as a REFUND record by the vendor |
 | COMPLETED · REJECTED · CANCELLED | anything | — | **Terminal: always refused with 409 `INVALID_STATUS_TRANSITION`** |
 
-The transition table is a single `EnumMap<BookingStatus, Set<BookingStatus>>`. Unit tests check every pair of statuses, allowed and not allowed.
+The transition table is a single `EnumMap<BookingStatus, Set<BookingStatus>>` in `BookingStateMachine`. Unit tests check every pair of statuses, allowed and not allowed. Every move is written to `booking_status_history` with who made it and why.
 
 ## Payment status (calculated, never typed in by hand)
 
-`payment_status` is recalculated in Java after every payment is recorded.
-- `paid` = sum of CONFIRMED payments that aren't refunds.
-- `refunded` = sum of REFUND payments.
+`payment_status` is recalculated in Java (`PaymentStatusCalculator`) after every payment change. It is never set by hand or by AI.
+- Payments open once the booking is ACCEPTED (409 `PAYMENTS_NOT_OPEN` before that).
+- A payment the **customer** records is RECORDED until the vendor confirms it (or marks it not received, FAILED). A payment the **vendor** records is CONFIRMED at once. Only CONFIRMED payments count.
+- A refund is a new CONFIRMED `REFUND` row that points at the payment it returns (`refund_of_id`), never more than is left of it.
+- `paid` = sum of confirmed payments that aren't refunds; `refunded` = sum of refunds; `net` = paid − refunded. A payment that takes `net` above the agreed amount is refused (409 `OVERPAYMENT`).
+
+Checked in this order:
 
 | Condition | Status |
 |---|---|
 | `agreed_amount` is null or 0 | NOT_REQUIRED |
+| The booking is CANCELLED or REJECTED and nothing was paid | NOT_REQUIRED |
 | refunded > 0 and refunded ≥ paid | REFUNDED |
-| paid = 0 | PENDING |
-| paid ≥ agreed | FULLY_PAID |
-| advance > 0 and paid ≥ advance, but paid < agreed | ADVANCE_PAID |
-| 0 < paid < agreed (advance not reached, or no advance defined) | PARTIALLY_PAID |
+| net = 0 | PENDING |
+| net ≥ agreed | FULLY_PAID |
+| advance > 0 and net ≥ advance | ADVANCE_PAID |
+| otherwise | PARTIALLY_PAID |
 
-Payments are **simulated records**, for example "UPI — recorded by vendor". No money moves. Razorpay test mode can be added later as one more payment method.
+Payments are **simulated records**, for example "UPI, recorded by the vendor". No money moves. Razorpay test mode can be added later as one more payment method.
 
 ## Conflict prevention and concurrency
 
 Several layers protect against double-booking:
 
-1. **Application check:** before ACCEPTED or CONFIRMED, check for any overlapping booking with `status = 'CONFIRMED'` and for any blocked `vendor_availability` row. A conflict is reported as 409 `BOOKING_CONFLICT`, and the response says which slot is taken.
+1. **Application check:** when a request is sent, accepted or confirmed, check for any overlapping booking with `status = 'CONFIRMED'` (409 `BOOKING_CONFLICT`) and for a blocked `vendor_availability` day (409 `VENDOR_UNAVAILABLE`).
 2. **Per-vendor serialisation:** `BookingService.confirm()` runs in one `@Transactional` block. It first runs `SELECT … FROM vendor_profiles WHERE id = ? FOR UPDATE`, so confirmations for the same vendor happen one at a time.
 3. **Database guarantee:** the exclusion constraint
    `EXCLUDE USING gist (vendor_profile_id WITH =, tstzrange(start_at, end_at, '[)') WITH &&) WHERE (status = 'CONFIRMED')` (needs the `btree_gist` extension).
@@ -88,14 +94,23 @@ Several layers protect against double-booking:
 4. **Optimistic locking:** `bookings.version` (`@Version`). If two people change the same booking at the same moment, one of them gets 409 `CONCURRENT_UPDATE` and must refresh.
 5. **All-day bookings:** when no times are given, a booking covers 00:00 to 24:00 (IST) on its date.
 
-**Integration tests (embedded PostgreSQL 17):** two threads confirm overlapping bookings for the same vendor; exactly one succeeds and the other gets 409.
+**Integration tests (embedded PostgreSQL 17, `BookingConflictIntegrationTest`):**
+- one after the other: the second overlapping confirmation gets 409 `BOOKING_CONFLICT`, and an adjacent slot is fine;
+- two threads confirm overlapping bookings for the same vendor at the same moment; exactly one succeeds and the other gets 409;
+- an SQL update that bypasses the services is refused by the exclusion constraint (`GlobalExceptionHandlerTest` checks the mapping to `BOOKING_CONFLICT`).
 
 ## Notifications raised by the workflow
+
+In-app only (`/api/notifications`); no email, SMS or WhatsApp messages are sent.
 
 | Event | Recipient |
 |---|---|
 | Request created | Vendor |
-| Quotation sent / revised | Customer |
-| Accepted / rejected / confirmed / completed / cancelled | The other party |
-| Payment recorded | Both |
+| Quotation sent or revised | Customer |
+| Quotation accepted or declined by the customer | Vendor |
+| Accepted, rejected, confirmed or completed by the vendor | Customer |
+| Cancelled | The other party |
+| Payment recorded by the customer | Vendor (to confirm) |
+| Payment recorded or confirmed by the vendor, payment marked not received, refund | Customer |
+| New message | The other party (one unread notification per booking at a time) |
 | Event in 7 days and payment still pending (Phase 8 reminder job) | Customer |

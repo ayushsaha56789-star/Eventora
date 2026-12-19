@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
+import { SkipLinkDirective } from '../shared/directives/skip-link.directive';
 import { Role } from '../core/api/api.models';
 import { AuthService } from '../core/auth/auth.service';
 import { DemoBadge } from '../shared/ui/demo-badge';
@@ -19,6 +20,7 @@ const NAV: Record<Role, DashNavItem[]> = {
   CUSTOMER: [
     { labelKey: 'dash.nav.overview', icon: 'layout-dashboard', link: '/app' },
     { labelKey: 'dash.nav.findVendors', icon: 'search', link: '/vendors' },
+    { labelKey: 'dash.nav.favourites', icon: 'heart', link: '/app/favourites' },
     { labelKey: 'dash.nav.myEvents', icon: 'calendar-heart' },
     { labelKey: 'dash.nav.bookings', icon: 'ticket' },
     { labelKey: 'dash.nav.budget', icon: 'wallet' },
@@ -45,6 +47,7 @@ const NAV: Record<Role, DashNavItem[]> = {
   selector: 'ev-dashboard-layout',
   imports: [
     RouterOutlet,
+    SkipLinkDirective,
     RouterLink,
     RouterLinkActive,
     TranslatePipe,
@@ -58,6 +61,7 @@ const NAV: Record<Role, DashNavItem[]> = {
   template: `
     <a
       href="#dash-main"
+      evSkipLink="dash-main"
       class="sr-only-focusable fixed top-3 left-3 z-50 rounded-full bg-ink px-4 py-2 text-sm font-bold text-cream"
       >{{ 'nav.skip' | translate }}</a
     >

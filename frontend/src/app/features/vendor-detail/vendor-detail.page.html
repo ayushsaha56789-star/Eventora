@@ -1,0 +1,352 @@
+<div class="container-page pt-6">
+  <a routerLink="/vendors" class="btn btn-ghost btn-sm -ml-3">
+    <svg lucideIcon="arrow-left" [size]="16"></svg>
+    {{ 'vendor.detail.back' | translate }}
+  </a>
+</div>
+
+@if (data(); as v) {
+  <!-- Hero -->
+  <section class="container-page grid gap-8 pt-4 pb-10 lg:grid-cols-[1.1fr_1fr] lg:items-center" aria-labelledby="vendor-name">
+    <div class="relative aspect-[16/11] overflow-hidden rounded-5xl border-2 border-ink shadow-pop">
+      <ev-category-visual
+        [imageUrl]="v.coverImageUrl"
+        [icon]="v.primaryCategory.icon"
+        [seed]="v.slug"
+        [alt]="''"
+        [eager]="true"
+      />
+    </div>
+
+    <div class="flex flex-col gap-4">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="badge border border-ink bg-white text-ink">
+          <svg [lucideIcon]="v.primaryCategory.icon" [size]="13"></svg>
+          {{ 'cat.vendor.' + v.primaryCategory.code | translate: { fallback: v.primaryCategory.name } }}
+        </span>
+        @if (v.featured) {
+          <span class="badge border border-ink bg-brand-600 text-white">
+            <svg lucideIcon="sparkles" [size]="12"></svg>
+            {{ 'vendor.featured' | translate }}
+          </span>
+        }
+        @if (v.demo) {
+          <ev-demo-badge />
+        }
+      </div>
+
+      <h1 id="vendor-name" class="font-display text-4xl leading-tight font-semibold tracking-tight text-ink sm:text-5xl">
+        {{ v.businessName }}
+      </h1>
+      @if (v.tagline) {
+        <p class="text-lg text-ink-soft">{{ v.tagline }}</p>
+      }
+
+      <ul class="flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-ink-soft">
+        <li class="flex items-center gap-1.5">
+          <svg lucideIcon="map-pin" [size]="16" class="text-brand-600"></svg>
+          {{ v.city }}
+        </li>
+        <li class="flex items-center gap-1.5">
+          @if (v.ratingAvg !== null && v.reviewCount > 0) {
+            <svg lucideIcon="star" [size]="16" class="fill-current text-warning"></svg>
+            <span class="text-ink">{{ v.ratingAvg.toFixed(1) }}</span>
+            ({{ 'vendor.reviews' | translate: { count: v.reviewCount } }})
+          } @else {
+            <svg lucideIcon="star" [size]="16" class="text-ink-mute"></svg>
+            {{ 'vendor.noReviews' | translate }}
+          }
+        </li>
+        @if (v.yearsInBusiness !== null && v.yearsInBusiness > 0) {
+          <li class="flex items-center gap-1.5">
+            <svg lucideIcon="award" [size]="16" class="text-brand-600"></svg>
+            {{ 'vendor.detail.years' | translate: { count: v.yearsInBusiness } }}
+          </li>
+        }
+        <li class="flex items-center gap-1.5">
+          <svg lucideIcon="package" [size]="16" class="text-brand-600"></svg>
+          {{ 'vendor.detail.packageCount' | translate: { count: packageCount() } }}
+        </li>
+      </ul>
+
+      <div class="rounded-3xl border-2 border-ink bg-cream px-5 py-4">
+        @if (v.startingPrice !== null) {
+          <p class="text-xs font-semibold text-ink-mute">
+            {{ (v.demo ? 'price.fromSample' : 'price.from') | translate }}
+          </p>
+          <p class="text-3xl font-extrabold tracking-tight text-ink">{{ v.startingPrice | price: v.startingPriceUnit }}</p>
+        } @else {
+          <p class="font-semibold text-ink-mute">{{ 'price.onRequest' | translate }}</p>
+        }
+      </div>
+
+      <div class="flex flex-wrap gap-3">
+        <a href="#packages" evSkipLink="packages" class="btn btn-primary">
+          <svg lucideIcon="package" [size]="18"></svg>
+          {{ 'vendor.detail.seePackages' | translate }}
+        </a>
+        <ev-favourite-button [vendor]="v" variant="label" />
+        <button type="button" class="btn btn-secondary" disabled aria-describedby="vendor-enquiry-note">
+          <svg lucideIcon="message-circle" [size]="18"></svg>
+          {{ 'vendor.detail.enquire' | translate }}
+        </button>
+      </div>
+      <p id="vendor-enquiry-note" class="field-hint flex items-start gap-1.5">
+        <svg lucideIcon="info" [size]="15" class="mt-0.5 shrink-0 text-brand-600"></svg>
+        {{ 'vendor.detail.enquirySoon' | translate }}
+      </p>
+    </div>
+  </section>
+
+  @if (v.demo) {
+    <div class="container-page pb-6">
+      <ev-form-alert tone="info">{{ 'vendor.detail.demoNotice' | translate }}</ev-form-alert>
+    </div>
+  }
+
+  <!-- About and policies -->
+  <section class="border-y-2 border-ink bg-white">
+    <div class="container-page grid gap-10 py-12 lg:grid-cols-[1.4fr_1fr]">
+      <div class="flex flex-col gap-6">
+        <div>
+          <h2 class="font-display text-2xl font-semibold text-ink">{{ 'vendor.detail.about' | translate }}</h2>
+          @if (v.description) {
+            <p class="mt-3 leading-relaxed whitespace-pre-line text-ink-soft">{{ v.description }}</p>
+          } @else {
+            <p class="mt-3 text-ink-mute">{{ 'vendor.detail.noDescription' | translate }}</p>
+          }
+        </div>
+
+        @if (v.categories.length) {
+          <div>
+            <h3 class="text-sm font-bold tracking-wide text-ink uppercase">{{ 'vendor.detail.offers' | translate }}</h3>
+            <ul class="mt-3 flex flex-wrap gap-2">
+              @for (c of v.categories; track c.code) {
+                <li class="chip bg-lavender">
+                  <svg [lucideIcon]="c.icon" [size]="15"></svg>
+                  {{ 'cat.vendor.' + c.code | translate: { fallback: c.name } }}
+                </li>
+              }
+            </ul>
+          </div>
+        }
+
+        <div>
+          <h3 class="text-sm font-bold tracking-wide text-ink uppercase">{{ 'vendor.detail.areas' | translate }}</h3>
+          <ul class="mt-3 flex flex-wrap gap-2">
+            @for (area of v.serviceAreas.length ? v.serviceAreas : [v.city]; track area) {
+              <li class="chip bg-peach">
+                <svg lucideIcon="map-pin" [size]="15"></svg>
+                {{ area }}
+              </li>
+            }
+          </ul>
+        </div>
+      </div>
+
+      <aside class="flex flex-col gap-5">
+        <div class="card p-5">
+          <h2 class="flex items-center gap-2 text-lg font-bold text-ink">
+            <svg lucideIcon="shield-check" [size]="20" class="text-brand-600"></svg>
+            {{ 'vendor.detail.policyTitle' | translate }}
+          </h2>
+          @if (v.cancellationPolicy) {
+            <p class="mt-2 text-sm leading-relaxed whitespace-pre-line text-ink-soft">{{ v.cancellationPolicy }}</p>
+          } @else {
+            <p class="mt-2 text-sm text-ink-mute">{{ 'vendor.detail.noPolicy' | translate }}</p>
+          }
+        </div>
+
+        @if (website() || instagram()) {
+          <div class="card p-5">
+            <h2 class="text-lg font-bold text-ink">{{ 'vendor.detail.links' | translate }}</h2>
+            <ul class="mt-3 flex flex-col gap-2 text-sm font-semibold">
+              @if (website(); as href) {
+                <li>
+                  <a
+                    [href]="href"
+                    target="_blank"
+                    rel="noopener noreferrer nofollow"
+                    class="inline-flex items-center gap-2 text-brand-700 hover:underline"
+                  >
+                    <svg lucideIcon="globe" [size]="16"></svg>
+                    {{ 'vendor.detail.website' | translate }}: {{ websiteHost() }}
+                    <svg lucideIcon="external-link" [size]="14"></svg>
+                    <span class="sr-only">{{ 'common.newTab' | translate }}</span>
+                  </a>
+                </li>
+              }
+              @if (instagram(); as ig) {
+                <li>
+                  <a
+                    [href]="ig.href"
+                    target="_blank"
+                    rel="noopener noreferrer nofollow"
+                    class="inline-flex items-center gap-2 text-brand-700 hover:underline"
+                  >
+                    <svg lucideIcon="at-sign" [size]="16"></svg>
+                    {{ 'vendor.detail.instagram' | translate }}: {{ ig.handle }}
+                    <svg lucideIcon="external-link" [size]="14"></svg>
+                    <span class="sr-only">{{ 'common.newTab' | translate }}</span>
+                  </a>
+                </li>
+              }
+            </ul>
+          </div>
+        }
+
+        <div class="rounded-3xl border-2 border-dashed border-ink/30 bg-cream p-5">
+          <h2 class="flex items-center gap-2 text-lg font-bold text-ink">
+            <svg lucideIcon="hourglass" [size]="19" class="text-brand-600"></svg>
+            {{ 'common.comingSoon' | translate }}
+          </h2>
+          <ul class="mt-3 flex flex-col gap-2 text-sm text-ink-soft">
+            <li class="flex items-center gap-2"><svg lucideIcon="camera" [size]="16"></svg>{{ 'vendor.detail.soonGallery' | translate }}</li>
+            <li class="flex items-center gap-2"><svg lucideIcon="star" [size]="16"></svg>{{ 'vendor.detail.soonReviews' | translate }}</li>
+            <li class="flex items-center gap-2"><svg lucideIcon="message-circle" [size]="16"></svg>{{ 'vendor.detail.soonEnquiry' | translate }}</li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- Services and packages -->
+  <section id="packages" class="container-page scroll-mt-24 py-12" aria-labelledby="packages-title">
+    <h2 id="packages-title" class="section-title">{{ 'vendor.detail.packagesTitle' | translate }}</h2>
+    <p class="section-lead">{{ 'vendor.detail.packagesLead' | translate }}</p>
+
+    @if (v.services.length) {
+      <div class="mt-8 flex flex-col gap-12">
+        @for (service of v.services; track service.id) {
+          <div>
+            <div class="flex flex-wrap items-center gap-3">
+              <span class="grid size-11 place-items-center rounded-2xl border-2 border-ink bg-lavender text-brand-700">
+                <svg [lucideIcon]="service.category.icon" [size]="20"></svg>
+              </span>
+              <div>
+                <h3 class="text-xl font-bold text-ink">{{ service.title }}</h3>
+                <p class="text-sm font-semibold text-ink-mute">
+                  {{ 'cat.vendor.' + service.category.code | translate: { fallback: service.category.name } }}
+                </p>
+              </div>
+            </div>
+            @if (service.description) {
+              <p class="mt-3 max-w-3xl text-ink-soft">{{ service.description }}</p>
+            }
+
+            @if (service.packages.length) {
+              <ul class="mt-5 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+                @for (p of service.packages; track p.id) {
+                  <li>
+                    <article
+                      class="flex h-full flex-col gap-4 rounded-3xl border-2 border-ink bg-white p-5 shadow-pop-sm"
+                      [attr.aria-labelledby]="'pkg-' + p.id"
+                    >
+                      <div class="flex items-start justify-between gap-3">
+                        <h4 [id]="'pkg-' + p.id" class="text-lg leading-snug font-bold text-ink">{{ p.name }}</h4>
+                        @if (p.demo) {
+                          <ev-demo-badge />
+                        }
+                      </div>
+                      @if (p.description) {
+                        <p class="text-sm text-ink-soft">{{ p.description }}</p>
+                      }
+
+                      <div class="rounded-2xl bg-cream px-4 py-3">
+                        <p class="text-xs font-semibold text-ink-mute">
+                          {{ (p.demo ? 'price.samplePrice' : 'price.price') | translate }}
+                        </p>
+                        <p class="text-2xl font-extrabold tracking-tight text-ink">{{ p.price | price: p.priceUnit }}</p>
+                        <div class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-ink-soft">
+                          @if (guestsKey(p.minGuests, p.maxGuests); as key) {
+                            <span class="flex items-center gap-1">
+                              <svg lucideIcon="users-round" [size]="13"></svg>
+                              {{ key | translate: { min: p.minGuests, max: p.maxGuests } }}
+                            </span>
+                          }
+                          @if (p.durationHours) {
+                            <span class="flex items-center gap-1">
+                              <svg lucideIcon="clock" [size]="13"></svg>
+                              {{ 'package.duration' | translate: { hours: p.durationHours } }}
+                            </span>
+                          }
+                        </div>
+                      </div>
+
+                      @if (p.inclusions.length) {
+                        <div>
+                          <p class="text-xs font-bold tracking-wide text-ink uppercase">{{ 'package.inclusions' | translate }}</p>
+                          <ul class="mt-2 flex flex-col gap-1.5 text-sm text-ink-soft">
+                            @for (item of p.inclusions; track $index) {
+                              <li class="flex items-start gap-2">
+                                <svg lucideIcon="check" [size]="16" class="mt-0.5 shrink-0 text-success"></svg>
+                                <span>{{ item }}</span>
+                              </li>
+                            }
+                          </ul>
+                        </div>
+                      }
+
+                      @if (p.extraCharges) {
+                        <p class="text-sm text-ink-soft">
+                          <span class="font-bold text-ink">{{ 'package.extraCharges' | translate }}:</span>
+                          {{ p.extraCharges }}
+                        </p>
+                      }
+                      @if (p.cancellationPolicy && p.cancellationPolicy !== v.cancellationPolicy) {
+                        <p class="text-sm text-ink-soft">
+                          <span class="font-bold text-ink">{{ 'package.cancellation' | translate }}:</span>
+                          {{ p.cancellationPolicy }}
+                        </p>
+                      }
+
+                      <div class="mt-auto flex justify-end border-t border-line pt-4">
+                        <ev-compare-toggle [item]="compareItem(v, p)" />
+                      </div>
+                    </article>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="mt-4 text-sm text-ink-mute">{{ 'vendor.detail.noServicePackages' | translate }}</p>
+            }
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="mt-8">
+        <ev-empty-state
+          icon="package"
+          [heading]="'vendor.detail.noPackagesTitle' | translate"
+          [body]="'vendor.detail.noPackagesBody' | translate"
+        />
+      </div>
+    }
+  </section>
+} @else if (notFound()) {
+  <section class="container-page py-16">
+    <ev-empty-state
+      icon="search"
+      [heading]="'vendor.detail.notFoundTitle' | translate"
+      [body]="'vendor.detail.notFoundBody' | translate"
+    >
+      <a routerLink="/vendors" class="btn btn-primary">{{ 'vendor.detail.browse' | translate }}</a>
+    </ev-empty-state>
+  </section>
+} @else if (error(); as err) {
+  <section class="container-page py-16">
+    <ev-error-state [error]="err" (retry)="vendor.reload()" />
+  </section>
+} @else {
+  <section class="container-page grid gap-8 pt-4 pb-16 lg:grid-cols-[1.1fr_1fr]" aria-busy="true">
+    <span class="sr-only" role="status">{{ 'vendor.detail.loading' | translate }}</span>
+    <div class="skeleton aspect-[16/11] rounded-5xl"></div>
+    <div class="flex flex-col gap-4" aria-hidden="true">
+      <div class="skeleton h-6 w-40"></div>
+      <div class="skeleton h-12 w-3/4"></div>
+      <div class="skeleton h-5 w-2/3"></div>
+      <div class="skeleton h-24"></div>
+      <div class="skeleton h-12 w-1/2"></div>
+    </div>
+  </section>
+}

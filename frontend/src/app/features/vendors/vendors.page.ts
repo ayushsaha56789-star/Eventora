@@ -1,15 +1,46 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  linkedSignal,
+  signal,
+} from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
-import { EVENT_GROUPS, VendorSearchParams } from '../../core/api/api.models';
+import { EVENT_GROUPS, VENDOR_SORTS, VendorSearchParams } from '../../core/api/api.models';
 import { ApiError, toApiError } from '../../core/api/api-error';
 import { CatalogApi, VendorApi } from '../../core/api/eventora-api';
 import { CITY_SUGGESTIONS } from '../../core/cities';
+import { formatInr } from '../../core/format/price';
 import { EmptyState, ErrorState } from '../../shared/ui/status-blocks';
 import { VendorCard } from '../../shared/ui/vendor-card';
+import {
+  GUESTS_MAX,
+  PRICE_MAX,
+  RATING_CHOICES,
+  RangeErrors,
+  orderedRange,
+  parseRatingParam,
+  parseSortParam,
+  parseWholeParam,
+  validateRange,
+} from './vendor-filters';
+
+type FilterKey = 'q' | 'category' | 'eventType' | 'city' | 'price' | 'guests' | 'rating';
+
+interface ActiveFilter {
+  key: FilterKey;
+  labelKey: string;
+  params: Record<string, unknown>;
+  /** Plain-text name for the remove button's label. */
+  name: string;
+}
 
 export const VENDORS_PAGE_SIZE = 12;
 
@@ -53,19 +84,39 @@ export class VendorsPage {
   readonly category = input<string>();
   readonly eventType = input<string>();
   readonly city = input<string>();
+  readonly minPrice = input<string>();
+  readonly maxPrice = input<string>();
+  readonly guests = input<string>();
+  readonly rating = input<string>();
+  readonly sort = input<string>();
   readonly page = input<string>();
 
   protected readonly cities = CITY_SUGGESTIONS;
+  protected readonly sorts = VENDOR_SORTS;
+  protected readonly ratingChoices = RATING_CHOICES;
+  protected readonly priceMax = PRICE_MAX;
+  protected readonly guestsMax = GUESTS_MAX;
   protected readonly currentPage = computed(() => parsePageParam(this.page()));
 
-  protected readonly searchParams = computed<VendorSearchParams>(() => ({
-    q: this.q()?.trim() || undefined,
-    category: this.category() || undefined,
-    eventType: this.eventType() || undefined,
-    city: this.city()?.trim() || undefined,
-    page: this.currentPage() - 1,
-    size: VENDORS_PAGE_SIZE,
-  }));
+  protected readonly searchParams = computed<VendorSearchParams>(() => {
+    const price = orderedRange(
+      parseWholeParam(this.minPrice(), 0, PRICE_MAX),
+      parseWholeParam(this.maxPrice(), 0, PRICE_MAX),
+    );
+    return {
+      q: this.q()?.trim() || undefined,
+      category: this.category() || undefined,
+      eventType: this.eventType() || undefined,
+      city: this.city()?.trim() || undefined,
+      minPrice: price.min,
+      maxPrice: price.max,
+      guests: parseWholeParam(this.guests(), 1, GUESTS_MAX),
+      rating: parseRatingParam(this.rating()),
+      sort: parseSortParam(this.sort()),
+      page: this.currentPage() - 1,
+      size: VENDORS_PAGE_SIZE,
+    };
+  });
 
   protected readonly results = rxResource({
     params: () => this.searchParams(),
@@ -86,27 +137,65 @@ export class VendorsPage {
     );
   });
 
-  // Editable copies of the text filters; applied on submit.
+  // Editable copies of the typed filters; applied on submit.
   protected readonly draftQuery = signal('');
   protected readonly draftCity = signal('');
+  protected readonly draftMinPrice = signal('');
+  protected readonly draftMaxPrice = signal('');
+  protected readonly draftGuests = signal('');
+  protected readonly rangeErrors = signal<RangeErrors>({});
 
-  protected readonly activeFilters = computed(() => {
-    const filters: { key: 'q' | 'category' | 'eventType' | 'city'; labelKey: string; value: string; fallback: string }[] =
-      [];
+  /** Budget, guests and rating live behind "More filters"; it opens whenever one of them is set. */
+  protected readonly moreFiltersActive = computed(() => {
+    const p = this.searchParams();
+    return p.minPrice !== undefined || p.maxPrice !== undefined || p.guests !== undefined || p.rating !== undefined;
+  });
+  protected readonly moreOpen = linkedSignal(() => this.moreFiltersActive());
+
+  protected readonly isPriceSort = computed(() => {
+    const sort = this.searchParams().sort;
+    return sort === 'price_asc' || sort === 'price_desc';
+  });
+
+  protected readonly activeFilters = computed<ActiveFilter[]>(() => {
+    const filters: ActiveFilter[] = [];
     const p = this.searchParams();
     if (p.q) {
-      filters.push({ key: 'q', labelKey: 'vendors.filters.keyword', value: p.q, fallback: p.q });
+      filters.push({ key: 'q', labelKey: 'vendors.filters.keyword', params: { value: p.q }, name: p.q });
     }
     if (p.category) {
       const name = this.vendorCategoryName(p.category);
-      filters.push({ key: 'category', labelKey: 'cat.vendor.' + p.category, value: p.category, fallback: name });
+      filters.push({ key: 'category', labelKey: 'cat.vendor.' + p.category, params: { fallback: name }, name });
     }
     if (p.eventType) {
       const name = this.eventCategoryName(p.eventType);
-      filters.push({ key: 'eventType', labelKey: 'cat.event.' + p.eventType, value: p.eventType, fallback: name });
+      filters.push({ key: 'eventType', labelKey: 'cat.event.' + p.eventType, params: { fallback: name }, name });
     }
     if (p.city) {
-      filters.push({ key: 'city', labelKey: 'vendors.filters.inCity', value: p.city, fallback: p.city });
+      filters.push({ key: 'city', labelKey: 'vendors.filters.inCity', params: { value: p.city }, name: p.city });
+    }
+    if (p.minPrice !== undefined || p.maxPrice !== undefined) {
+      const min = p.minPrice !== undefined ? formatInr(p.minPrice) : '';
+      const max = p.maxPrice !== undefined ? formatInr(p.maxPrice) : '';
+      const labelKey =
+        min && max ? 'vendors.filters.priceBetween' : min ? 'vendors.filters.priceFrom' : 'vendors.filters.priceUpTo';
+      filters.push({ key: 'price', labelKey, params: { min, max }, name: [min, max].filter(Boolean).join(' – ') });
+    }
+    if (p.guests !== undefined) {
+      filters.push({
+        key: 'guests',
+        labelKey: 'vendors.filters.guestsChip',
+        params: { count: p.guests },
+        name: String(p.guests),
+      });
+    }
+    if (p.rating !== undefined) {
+      filters.push({
+        key: 'rating',
+        labelKey: 'vendors.filters.ratingChip',
+        params: { value: p.rating },
+        name: String(p.rating),
+      });
     }
     return filters;
   });
@@ -117,27 +206,63 @@ export class VendorsPage {
   });
 
   constructor() {
-    // Keep the text boxes in step with the URL (back/forward, links from the home page).
+    // Keep the boxes in step with the URL (back/forward, links from other pages).
     effect(() => {
+      const p = this.searchParams();
       this.draftQuery.set(this.q() ?? '');
       this.draftCity.set(this.city() ?? '');
+      this.draftMinPrice.set(p.minPrice !== undefined ? String(p.minPrice) : '');
+      this.draftMaxPrice.set(p.maxPrice !== undefined ? String(p.maxPrice) : '');
+      this.draftGuests.set(p.guests !== undefined ? String(p.guests) : '');
+      this.rangeErrors.set({});
     });
   }
 
-  protected applyText(): void {
-    this.navigate({ q: this.draftQuery().trim() || null, city: this.draftCity().trim() || null });
+  /** Applies everything typed into the form: keyword, city, budget and guests. */
+  protected applyForm(): void {
+    const { values, errors } = validateRange({
+      minPrice: this.draftMinPrice(),
+      maxPrice: this.draftMaxPrice(),
+      guests: this.draftGuests(),
+    });
+    this.rangeErrors.set(errors);
+    if (Object.keys(errors).length) {
+      this.moreOpen.set(true);
+      return;
+    }
+    this.navigate({
+      q: this.draftQuery().trim() || null,
+      city: this.draftCity().trim() || null,
+      minPrice: values.minPrice !== undefined ? String(values.minPrice) : null,
+      maxPrice: values.maxPrice !== undefined ? String(values.maxPrice) : null,
+      guests: values.guests !== undefined ? String(values.guests) : null,
+    });
   }
 
-  protected setFilter(key: 'category' | 'eventType', value: string): void {
-    this.navigate({ [key]: value || null });
+  protected setFilter(key: 'category' | 'eventType' | 'rating' | 'sort', value: string): void {
+    this.navigate({ [key]: value && value !== 'recommended' ? value : null });
   }
 
-  protected removeFilter(key: 'q' | 'category' | 'eventType' | 'city'): void {
-    this.navigate({ [key]: null });
+  protected removeFilter(key: FilterKey): void {
+    if (key === 'price') {
+      this.navigate({ minPrice: null, maxPrice: null });
+    } else {
+      this.navigate({ [key]: null });
+    }
   }
 
+  /** Clears every filter but keeps the chosen sort order. */
   protected clearAll(): void {
-    this.navigate({ q: null, category: null, eventType: null, city: null });
+    this.navigate({
+      q: null,
+      category: null,
+      eventType: null,
+      city: null,
+      minPrice: null,
+      maxPrice: null,
+      guests: null,
+      rating: null,
+    });
   }
 
   protected goToPage(page: number): void {

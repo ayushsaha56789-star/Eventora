@@ -30,7 +30,11 @@
     "vendor": "Vendor dashboard",
     "admin": "Admin dashboard",
     "account": "Account settings",
-    "notFound": "Page not found"
+    "notFound": "Page not found",
+    "vendorProfile": "Vendor profile",
+    "compare": "Compare packages",
+    "eventGuide": "Event guide",
+    "favourites": "Saved vendors"
   },
   "common": {
     "retry": "Try again",
@@ -40,7 +44,9 @@
     "soon": "Soon",
     "optional": "optional",
     "previous": "Previous",
-    "next": "Next"
+    "next": "Next",
+    "dismiss": "Dismiss",
+    "newTab": "(opens in a new tab)"
   },
   "demo": {
     "badge": "Demo data",
@@ -80,12 +86,46 @@
   "package": {
     "guestsRange": "{{min}}–{{max}} guests",
     "guestsUpTo": "Up to {{max}} guests",
-    "guestsFrom": "{{min}}+ guests"
+    "guestsFrom": "{{min}}+ guests",
+    "duration": "{{hours}}-hour slot",
+    "inclusions": "What's included",
+    "extraCharges": "Extra charges",
+    "cancellation": "Cancellation"
   },
   "vendor": {
     "featured": "Featured",
     "noReviews": "No reviews yet",
-    "reviews": "{{count}} reviews"
+    "reviews": "{{count}} reviews",
+    "detail": {
+      "back": "All vendors",
+      "years": "{{count}} years in business",
+      "packageCount": "{{count}} packages",
+      "seePackages": "See packages",
+      "enquire": "Send enquiry",
+      "enquirySoon": "Enquiries and booking requests open in a coming update.",
+      "demoNotice": "This is a sample vendor made to show how Eventora works. Its prices and details are examples, not real offers.",
+      "about": "About",
+      "noDescription": "This vendor hasn't added a description yet.",
+      "offers": "Services offered",
+      "areas": "Service areas",
+      "policyTitle": "Cancellation policy",
+      "noPolicy": "This vendor hasn't published a cancellation policy yet. Ask them before you book.",
+      "links": "Online",
+      "website": "Website",
+      "instagram": "Instagram",
+      "soonGallery": "Photo gallery",
+      "soonReviews": "Verified reviews",
+      "soonEnquiry": "Enquiries and booking requests",
+      "packagesTitle": "Services and packages",
+      "packagesLead": "Prices are set by the vendor. Add up to 3 packages to compare them side by side.",
+      "noServicePackages": "No packages listed for this service yet.",
+      "noPackagesTitle": "No packages yet",
+      "noPackagesBody": "This vendor hasn't published any packages yet. Check back soon.",
+      "notFoundTitle": "We couldn't find this vendor",
+      "notFoundBody": "The link may be wrong, or the vendor is no longer listed.",
+      "browse": "Browse vendors",
+      "loading": "Loading vendor profile…"
+    }
   },
   "errors": {
     "loadTitle": "We couldn't load this",
@@ -107,7 +147,8 @@
     "CONCURRENT_UPDATE": "This was changed somewhere else. Reload and try again.",
     "DATA_CONFLICT": "This conflicts with existing data. Please check and try again.",
     "TOO_MANY_ATTEMPTS": "Too many sign-in attempts. Please wait a few minutes and try again.",
-    "INTERNAL_ERROR": "Something went wrong on our side. Please try again."
+    "INTERNAL_ERROR": "Something went wrong on our side. Please try again.",
+    "FAVOURITES_LIMIT": "You've saved the most vendors allowed (200). Remove one to save another."
   },
   "validation": {
     "server": "{{fallback}}",
@@ -172,11 +213,12 @@
     "events": {
       "eyebrow": "Event types",
       "title": "What are we celebrating?",
-      "lead": "Pick an event to see the vendors who cover it.",
+      "lead": "Pick an event to see the services it needs, a sample budget split and vendors who cover it.",
       "filterLabel": "Filter event types by group",
       "showAll": "Show all {{count}}",
       "trending": "Trending",
-      "findVendors": "Find vendors"
+      "findVendors": "Find vendors",
+      "openGuide": "Open guide"
     },
     "trending": {
       "eyebrow": "Trending now",
@@ -380,7 +422,28 @@
       "apply": "Search",
       "inCity": "In {{value}}",
       "remove": "Remove filter: {{name}}",
-      "clear": "Clear filters"
+      "clear": "Clear filters",
+      "more": "More filters",
+      "minPrice": "Min budget",
+      "maxPrice": "Max budget",
+      "noLimit": "No limit",
+      "guests": "Guests",
+      "guestsPlaceholder": "e.g. 150",
+      "rating": "Rating",
+      "anyRating": "Any rating",
+      "ratingOption": "{{value}}★ and above",
+      "priceHint": "Shows vendors with at least one package in this budget that also fits your guest count.",
+      "ratingHint": "Reviews open with bookings, so no vendor has a rating yet.",
+      "priceBetween": "{{min}} – {{max}}",
+      "priceFrom": "From {{min}}",
+      "priceUpTo": "Up to {{max}}",
+      "guestsChip": "{{count}} guests",
+      "ratingChip": "{{value}}★ and above",
+      "errors": {
+        "price": "Enter a whole rupee amount up to ₹10 crore.",
+        "priceOrder": "Max budget must be at least the min budget.",
+        "guests": "Enter a guest count from 1 to 1,00,000."
+      }
     },
     "count": "Matching vendors: {{count}}",
     "loading": "Loading vendors…",
@@ -390,14 +453,126 @@
     "empty": {
       "title": "No vendors match yet",
       "body": "Try another city or service, or clear some filters.",
-      "browseEvents": "Browse event types"
+      "browseEvents": "Browse event types",
+      "ratingBody": "No vendor has reviews yet, so the rating filter hides everyone. Remove it to see all vendors.",
+      "removeRating": "Remove rating filter"
     },
     "pastEnd": {
       "title": "There's nothing on this page",
       "body": "This page is past the end of the results.",
       "first": "Go to the first page"
     },
-    "profileSoon": "Full vendor profiles, favourites and package comparison are coming soon."
+    "sort": {
+      "label": "Sort by",
+      "recommended": "Recommended",
+      "price_asc": "Price: low to high",
+      "price_desc": "Price: high to low",
+      "rating": "Top rated",
+      "newest": "Newest",
+      "priceHint": "Sorted by each vendor's starting price."
+    }
+  },
+  "favourites": {
+    "toggle": "Save {{name}}",
+    "save": "Save vendor",
+    "savedRemove": "Remove from saved",
+    "saved": "{{name}} added to your saved vendors.",
+    "removed": "{{name}} removed from your saved vendors.",
+    "view": "View saved",
+    "saveFailed": "We couldn't save {{name}}. Please try again.",
+    "removeFailed": "We couldn't remove {{name}}. Please try again.",
+    "pageTitle": "Saved vendors",
+    "pageLead": "Vendors you've saved with the heart button, newest first.",
+    "findMore": "Find more vendors",
+    "count": "Saved: {{count}}",
+    "savedOn": "Saved {{date}}",
+    "removeNamed": "Remove {{name}} from saved vendors",
+    "remove": "Remove",
+    "emptyTitle": "No saved vendors yet",
+    "emptyBody": "Tap the heart on any vendor to keep them here while you plan.",
+    "browse": "Browse vendors",
+    "loading": "Loading saved vendors…"
+  },
+  "compare": {
+    "toggle": "Compare",
+    "toggleNamed": "Compare {{name}}",
+    "full": "You can compare up to {{max}} packages. Remove one, or compare these now.",
+    "openNow": "Compare now",
+    "trayLabel": "Packages to compare",
+    "trayCount": "Comparing {{count}} of {{max}}",
+    "removeNamed": "Remove {{name}} from comparison",
+    "clear": "Clear",
+    "eyebrow": "Compare",
+    "title": "Compare packages",
+    "lead": "See up to {{max}} packages side by side. Rows where they differ are highlighted.",
+    "emptyTitle": "Nothing to compare yet",
+    "emptyBody": "Press Compare on up to {{max}} packages on vendor profiles or the home page, then open them here.",
+    "openPicks": "Compare your {{count}} picks",
+    "browse": "Browse vendors",
+    "truncated": "Only the first {{max}} packages in this link are shown.",
+    "addOneMore": "Add at least one more package to see the differences.",
+    "differCount": "Rows that differ: {{count}}",
+    "allSame": "These packages match on every row.",
+    "onlyDifferences": "Show only differences",
+    "addAnother": "Add another package",
+    "clearPage": "Clear comparison",
+    "caption": "Package comparison",
+    "legend": "Highlighted rows differ",
+    "rows": {
+      "vendor": "Vendor",
+      "service": "Service",
+      "price": "Price",
+      "guests": "Guests",
+      "duration": "Duration",
+      "inclusions": "What's included",
+      "extraCharges": "Extra charges",
+      "cancellation": "Cancellation"
+    },
+    "differs": "Differs",
+    "lowest": "Lowest price",
+    "notStated": "Not stated",
+    "onlyHere": "Only here",
+    "noneListed": "None listed",
+    "policyOnProfile": "See the vendor's policy on their profile",
+    "disclaimer": "Prices and details are set by each vendor and can change. Sample packages are examples only.",
+    "unavailableTitle": "Some of these packages aren't available",
+    "unavailableBody": "A package in this link was removed or never existed. Clear the comparison and pick again.",
+    "loading": "Loading comparison…"
+  },
+  "events": {
+    "guide": {
+      "back": "All event types",
+      "eyebrow": "Planning guide",
+      "findVendors": "Find {{event}} vendors",
+      "planBudget": "Plan the budget",
+      "servicesTitle": "Services you'll likely need",
+      "servicesLead": "What a typical {{event}} usually books. Start with the essentials.",
+      "essential": "Essential",
+      "optional": "Optional",
+      "seeVendors": "See {{service}} vendors",
+      "noServicesTitle": "No suggestions yet",
+      "noServicesBody": "We haven't mapped services for this event yet. You can still search all vendors.",
+      "budgetEyebrow": "Budget split",
+      "budgetTitle": "A sample budget split",
+      "budgetLead": "Enter your total to see how a typical {{event}} budget is shared across services.",
+      "vendorsTitle": "Vendors for this event",
+      "vendorsLead": "Approved vendors who cover {{event}}.",
+      "seeAllVendors": "See all",
+      "noVendorsTitle": "No vendors listed yet",
+      "noVendorsBody": "No approved vendor covers this event yet. Check back soon, or browse all vendors.",
+      "checklistTitle": "Planning checklist",
+      "checklistLead": "A preview of the steps. A full checklist with due dates and reminders arrives with the event planning tools.",
+      "checklist": {
+        "basics": "Fix the date, city and a rough guest count",
+        "budget": "Set a total budget and split it across services",
+        "shortlist": "Shortlist and compare {{service}} options",
+        "book": "Send booking requests and confirm with your vendors"
+      },
+      "notFoundTitle": "We couldn't find this event type",
+      "notFoundBody": "The link may be wrong. Pick an event type from the home page.",
+      "browseEvents": "Browse event types",
+      "loading": "Loading event guide…"
+    }
   },
   "dash": {
     "quickActions": "Quick actions",
@@ -419,7 +594,8 @@
       "vendorApprovals": "Vendor approvals",
       "users": "Users",
       "categories": "Categories",
-      "account": "Account settings"
+      "account": "Account settings",
+      "favourites": "Saved vendors"
     },
     "customer": {
       "greeting": "Hi {{name}}, let's plan something",

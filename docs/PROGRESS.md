@@ -35,7 +35,7 @@ _Last updated: 2026-12-19_
   - zero setup with `./mvnw spring-boot:test-run` (embedded PostgreSQL).
 - [x] Backend integration tests on embedded PostgreSQL 17. No Docker is needed, locally or in CI.
 - [x] Angular 22 frontend scaffold (standalone components, zoneless, SCSS, Vitest)
-- [~] GitHub Actions CI ([ci.yml](../.github/workflows/ci.yml)): backend `verify`, plus the frontend build and unit tests. It is ticked after the first green run on GitHub.
+- [x] GitHub Actions CI ([ci.yml](../.github/workflows/ci.yml)): backend `verify`, plus the frontend build and unit tests. Green on GitHub since the first push.
 
 ## Phase 1: Foundation, login and homepage
 
@@ -125,34 +125,88 @@ _Last updated: 2026-12-19_
 - [x] The homepage is responsive and shows live API data with DEMO DATA labels.
 - [x] Auth and role tests pass (backend).
 - [x] Frontend tests and build pass.
-- [ ] CI is green on GitHub. It is ticked after the first run.
+- [x] CI is green on GitHub (first run, commit `ad52637`).
 
 ---
 
 ## Phase 2: Vendor marketplace
 
-- [~] Vendor detail
-  - [x] API: `GET /api/vendors/{slug}`, with no contact details exposed (VendorDetailIntegrationTest)
-  - [ ] Page `/vendors/:slug`
-- [~] Full filters and sorting
-  - [x] API: price range, guests (per-guest prices × guests, checked against one package), minimum rating and five sort orders (VendorSearchIntegrationTest)
-  - [ ] Filter panel and sort menu on `/vendors`
-- [~] Compare up to 3 packages
-  - [x] API: `GET /api/packages/compare` (PackageCompareIntegrationTest)
-  - [ ] Page `/compare`
-- [~] Customer favourites
-  - [x] API and V5 `favourites` table: idempotent, customers only, capped at 200 (FavouriteIntegrationTest)
-  - [ ] Heart button and page `/app/favourites`
-- [ ] Event type guide page `/events/:code` (uses the existing `GET /api/categories/events/{code}`)
+### Backend (done)
+
+- [x] Vendor detail API: `GET /api/vendors/{slug}`, with no contact details exposed (VendorDetailIntegrationTest).
+- [x] Search filters: price range, guests (per-guest prices × guests, checked against one package), minimum rating and five sort orders (VendorSearchIntegrationTest).
+- [x] Package comparison: `GET /api/packages/compare` (PackageCompareIntegrationTest).
+- [x] Favourites API and the V5 `favourites` table: idempotent, customers only, capped at 200 (FavouriteIntegrationTest).
+
+### Frontend (done)
+
+- [x] Vendor profile `/vendors/:slug`:
+  - about, service areas, cancellation policy, and services with their packages;
+  - outside links are `http(s)` only and open with `rel="noopener noreferrer nofollow"`;
+  - the browser tab shows the vendor's name; an unknown vendor shows "not found", and a network error offers a retry;
+  - enquiry and booking, the gallery and reviews are labelled "coming soon".
+- [x] Filters and sorting on `/vendors`:
+  - keyword, city, service, event type, budget range, guests and minimum rating, plus five sort orders;
+  - the URL holds the search, so links can be shared and the back button works; invalid values in the URL are dropped;
+  - the form is checked before anything is sent (for example a reversed budget), with an error under the field;
+  - active filters show as chips you can remove, with "clear all"; the empty state offers to clear the filters.
+- [x] Compare up to 3 packages on `/compare?ids=…`:
+  - rows that differ are highlighted, with an "only differences" switch;
+  - "Lowest price" shows only when all packages use the same price unit; "Only here" marks an inclusion no other package has;
+  - a link with more than 3 packages is cut to 3 with a notice, and packages that are gone say so;
+  - a compare tray keeps the picks on this device (`localStorage`) and stays in step across tabs.
+- [x] Favourites: a heart on vendor cards and profiles, and the page `/app/favourites` (customers only):
+  - the heart changes at once and is put back, with a notice, if the API refuses (for example the 200 limit);
+  - signed-out visitors are sent to sign in and brought back; vendors and admins don't see the heart.
+- [x] Event type guide `/events/:code`:
+  - suggested services, essentials first, each linking to matching vendors;
+  - a sample budget split rounded to ₹100 and labelled as an estimate (the percentages are the seeded sample values);
+  - up to 3 real vendors for the event, and a checklist preview labelled "coming soon". The home event cards link here.
+- [x] Every new text is in English and Hindi, with the same keys and placeholders in both files.
+- [x] Frontend tests: 159 in 27 files, all passing (`ng test`); the production build passes with a 423 kB initial bundle (budget 600 kB).
+- [x] Browser checks in Edge (headless), 81 in total, all passing:
+  - filters, sorting, the empty state, the back button, inline errors with no request sent;
+  - the vendor profile, compare (including the 4th pick refused and a shared link surviving a reload), the event guide and not-found pages;
+  - favourites as a guest, a customer (saved in the database, survives a reload, removed) and a vendor (refused);
+  - 375, 768 and 1440 px wide, with and without reduced motion: no overflow, no broken images, no console errors.
 
 ## Phase 3: Core booking workflow
 
-- [ ] Customer events
-- [ ] Booking requests, quotations, and accept or reject
-- [ ] A booking state machine that rejects invalid transitions
-- [ ] Conflict prevention: transaction, row lock and a `btree_gist` exclusion constraint, with a concurrency test
-- [ ] Simulated payments; payment status computed in Java from the ledger
-- [ ] In-app notifications; a basic vendor inbox
+### Backend (done)
+
+- [x] Customer events (`/api/events`, V6 `events` and `event_members` tables):
+  - create, list, read, replace and delete, for customers only and private to their owner;
+  - the date can't be in the past or more than 3 years ahead; times are both empty or both set, with the end after the start;
+  - an event with open bookings keeps its date and times, and an event with any booking can't be deleted (it is kept for the records);
+  - an overview with booking counts by status, the agreed and paid totals, budget left and days to go (EventIntegrationTest).
+- [x] Booking requests (`POST /api/bookings`):
+  - for approved vendors only, with or without a package;
+  - guest limits of the package are checked, and per-guest prices give an estimate;
+  - one open request per event, vendor and package (also a unique index);
+  - refused on a blocked day or over a confirmed booking.
+- [x] Quotations: the vendor sends or revises one (with line items that must add up to the amount, an advance and a "valid until" date); older versions are marked SUPERSEDED. The customer accepts the latest or declines it. Declining rejects the request, and the customer can then send a new one.
+- [x] A booking state machine ([BOOKING_WORKFLOW.md](BOOKING_WORKFLOW.md)). Invalid moves get `409 INVALID_STATUS_TRANSITION`, and each move is written to the booking history (BookingStateMachineTest, BookingFlowIntegrationTest).
+- [x] Double-booking prevention for confirmed bookings (BookingConflictIntegrationTest), in three layers:
+  - the service checks for an overlap while holding a row lock on the vendor;
+  - two confirmations at the same moment let exactly one through (concurrency test);
+  - a PostgreSQL `btree_gist` exclusion constraint refuses overlaps even if the services are bypassed, and it is mapped to `BOOKING_CONFLICT`.
+- [x] Simulated payments, with no real money and no payment gateway:
+  - the customer records a payment and the vendor confirms it; a payment recorded by the vendor is confirmed straight away;
+  - refunds are new records against a payment and can't exceed it; overpayment is refused;
+  - the payment status is computed in Java from the confirmed records, never by AI (PaymentStatusCalculatorTest, 17 cases).
+- [x] Messages between the customer and the vendor on each booking, with unread counts.
+- [x] In-app notifications: list, unread count, mark one or all as read.
+- [x] Public busy days (`GET /api/vendors/{slug}/availability`): confirmed slots and blocked days only, with nothing about customers (AvailabilityIntegrationTest). Vendors block days from their dashboard in Phase 5.
+- [x] Every booking is private to its customer and vendor; anyone else gets 404, and admins are refused for now (their tools come in Phase 7).
+- [x] DEMO DATA: the demo customer has a sample event three weeks ahead, with one booking in each of three stages (REQUESTED, QUOTATION_SENT, and CONFIRMED with a sample advance). It is created through the real services, so the history, notifications and totals are real.
+- [x] Backend tests: 106 in total, all passing (`./mvnw verify`).
+
+### Frontend
+
+- [ ] Event pages: list, create and edit, and an overview
+- [ ] Request a booking from the vendor page, including the busy-days calendar
+- [ ] Booking detail for both parties: timeline, quotation, payments, messages and actions
+- [ ] Vendor inbox of requests, and notifications in the header
 
 ## Phase 4: Planning tools
 
@@ -192,3 +246,8 @@ _Last updated: 2026-12-19_
 - **Temporary signing key in `dev`.** In the `dev` profile without `EVENTORA_JWT_SECRET`, a temporary key is generated, so logins end when the backend restarts.
 - **Demo vendor images.** Demo vendor cover images are category photos, not photos of real businesses.
 - **No email sending yet.** Email is optional, and later phases will log emails in development.
+- **Payments are simulated.** Payments are records that the customer and vendor keep; no money moves and no gateway is connected.
+- **Completing a booking.** A vendor can mark a booking complete only once it has started. There is no automatic completion yet.
+- **Notifications are in-app only.** No email, SMS or WhatsApp messages are sent.
+- **The rating filter finds no vendors yet.** No vendor has verified reviews until reviews arrive in Phase 5, and the page says so instead of showing invented ratings.
+- **Compare picks stay on one device.** They are kept in the browser (`localStorage`), not in the account. Favourites are saved in the database.

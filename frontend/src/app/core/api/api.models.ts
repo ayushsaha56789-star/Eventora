@@ -176,13 +176,91 @@ export interface PackageCard {
   demo: boolean;
 }
 
+export type VendorSort = 'recommended' | 'price_asc' | 'price_desc' | 'rating' | 'newest';
+
+export const VENDOR_SORTS: readonly VendorSort[] = ['recommended', 'price_asc', 'price_desc', 'rating', 'newest'];
+
 export interface VendorSearchParams {
   q?: string;
   category?: string;
   eventType?: string;
   city?: string;
+  /** A vendor matches when one active package fits minPrice, maxPrice and guests together. */
+  minPrice?: number;
+  maxPrice?: number;
+  guests?: number;
+  /** Minimum average rating, 0–5. Vendors without reviews never match a rating above 0. */
+  rating?: number;
+  sort?: VendorSort;
   page?: number;
   size?: number;
+}
+
+export interface VendorPackage {
+  id: number;
+  name: string;
+  description: string | null;
+  price: number;
+  priceUnit: PriceUnit;
+  minGuests: number | null;
+  maxGuests: number | null;
+  durationHours: number | null;
+  inclusions: string[];
+  extraCharges: string | null;
+  cancellationPolicy: string | null;
+  demo: boolean;
+}
+
+export interface VendorService {
+  id: number;
+  title: string;
+  description: string | null;
+  category: VendorCategory;
+  /** Active packages only, cheapest first. */
+  packages: VendorPackage[];
+}
+
+/** Public vendor profile. Contact details are never part of it. */
+export interface VendorDetail {
+  slug: string;
+  businessName: string;
+  tagline: string | null;
+  description: string | null;
+  city: string;
+  serviceAreas: string[];
+  primaryCategory: VendorCategory;
+  categories: VendorCategory[];
+  yearsInBusiness: number | null;
+  website: string | null;
+  instagram: string | null;
+  startingPrice: number | null;
+  startingPriceUnit: PriceUnit | null;
+  featured: boolean;
+  ratingAvg: number | null;
+  reviewCount: number;
+  coverImageUrl: string | null;
+  logoUrl: string | null;
+  cancellationPolicy: string | null;
+  services: VendorService[];
+  demo: boolean;
+}
+
+/** A package returned by GET /packages/compare, with its vendor. */
+export interface ComparedPackage extends VendorPackage {
+  serviceTitle: string;
+  category: VendorCategory;
+  vendor: VendorCard;
+}
+
+export interface Favourite {
+  vendor: VendorCard;
+  /** ISO-8601 instant. */
+  savedAt: string;
+}
+
+export interface FavouriteStatus {
+  slug: string;
+  favourite: boolean;
 }
 
 export interface VendorDashboard {

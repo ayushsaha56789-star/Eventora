@@ -1,14 +1,21 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import { PackageCard as PackageCardModel } from '../../core/api/api.models';
+import { CompareItem } from '../../core/compare/compare.store';
+import { guestsKey } from '../../core/format/guests';
 import { PricePipe } from '../pipes/price.pipe';
+import { CompareToggle } from './compare-toggle';
 import { DemoBadge } from './demo-badge';
 
-/** A vendor package with its price, guest range and inclusions. */
+/**
+ * A vendor package with its price, guest range and inclusions. The vendor name links to the
+ * vendor's profile; the compare button adds the package to the compare tray.
+ */
 @Component({
   selector: 'ev-package-card',
-  imports: [TranslatePipe, LucideDynamicIcon, PricePipe, DemoBadge],
+  imports: [RouterLink, TranslatePipe, LucideDynamicIcon, PricePipe, DemoBadge, CompareToggle],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
@@ -31,7 +38,12 @@ import { DemoBadge } from './demo-badge';
       <div>
         <h3 class="text-lg leading-snug font-bold text-ink">{{ p.name }}</h3>
         <p class="mt-1 text-sm text-ink-soft">
-          {{ p.vendor.businessName }} · {{ p.vendor.city }}
+          <a
+            [routerLink]="['/vendors', p.vendor.slug]"
+            class="font-semibold text-brand-700 underline-offset-2 hover:underline"
+            >{{ p.vendor.businessName }}</a
+          >
+          · {{ p.vendor.city }}
         </p>
       </div>
 
@@ -58,23 +70,20 @@ import { DemoBadge } from './demo-badge';
           }
         </ul>
       }
+
+      <div class="mt-auto flex justify-end border-t border-line pt-4">
+        <ev-compare-toggle [item]="compareItem()" />
+      </div>
     </article>
   `,
 })
 export class PackageCard {
   readonly pkg = input.required<PackageCardModel>();
 
-  protected readonly guestKey = computed(() => {
-    const { minGuests, maxGuests } = this.pkg();
-    if (minGuests !== null && maxGuests !== null) {
-      return 'package.guestsRange';
-    }
-    if (maxGuests !== null) {
-      return 'package.guestsUpTo';
-    }
-    if (minGuests !== null) {
-      return 'package.guestsFrom';
-    }
-    return null;
+  protected readonly guestKey = computed(() => guestsKey(this.pkg().minGuests, this.pkg().maxGuests));
+
+  protected readonly compareItem = computed<CompareItem>(() => {
+    const p = this.pkg();
+    return { id: p.id, name: p.name, vendorName: p.vendor.businessName, vendorSlug: p.vendor.slug, demo: p.demo };
   });
 }

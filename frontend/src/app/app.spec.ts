@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { provideTestUi } from '../testing/test-providers';
 import { App } from './app';
 
 @Component({ template: '<h1>Routed page</h1>' })
@@ -11,7 +12,7 @@ describe('App', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter([{ path: '', component: RoutedPage }])],
+      providers: [provideTestUi(), provideRouter([{ path: '', component: RoutedPage }])],
     });
   });
 

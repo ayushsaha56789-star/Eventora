@@ -5,120 +5,241 @@
     <p class="section-lead">{{ 'vendors.lead' | translate }}</p>
 
     <form
-      class="card-pop mt-8 grid gap-3 p-3 sm:p-4 md:grid-cols-2 xl:grid-cols-[1.2fr_1fr_1fr_1fr_auto]"
+      class="card-pop mt-8 p-3 sm:p-4"
       role="search"
+      novalidate
       [attr.aria-label]="'vendors.filters.label' | translate"
-      (submit)="$event.preventDefault(); applyText()"
+      (submit)="$event.preventDefault(); applyForm()"
     >
-      <div>
-        <label for="vf-q" class="field-label">{{ 'vendors.filters.keywordLabel' | translate }}</label>
-        <input
-          id="vf-q"
-          class="input"
-          type="search"
-          name="q"
-          maxlength="100"
-          [placeholder]="'vendors.filters.keywordPlaceholder' | translate"
-          [ngModel]="draftQuery()"
-          (ngModelChange)="draftQuery.set($event)"
-        />
-      </div>
-      <div>
-        <label for="vf-city" class="field-label">{{ 'vendors.filters.city' | translate }}</label>
-        <input
-          id="vf-city"
-          class="input"
-          name="city"
-          list="vf-cities"
-          maxlength="80"
-          autocomplete="address-level2"
-          [placeholder]="'vendors.filters.anyCity' | translate"
-          [ngModel]="draftCity()"
-          (ngModelChange)="draftCity.set($event)"
-        />
-        <datalist id="vf-cities">
-          @for (c of cities; track c) {
-            <option [value]="c"></option>
-          }
-        </datalist>
-      </div>
-      <div>
-        <label for="vf-category" class="field-label">{{ 'vendors.filters.service' | translate }}</label>
-        <select
-          id="vf-category"
-          class="input"
-          name="category"
-          [ngModel]="category() ?? ''"
-          (ngModelChange)="setFilter('category', $event)"
-        >
-          <option value="">{{ 'vendors.filters.anyService' | translate }}</option>
-          @if (vendorCategories.hasValue()) {
-            @for (c of vendorCategories.value(); track c.code) {
-              <option [value]="c.code">{{ 'cat.vendor.' + c.code | translate: { fallback: c.name } }}</option>
+      <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-[1.2fr_1fr_1fr_1fr_auto]">
+        <div>
+          <label for="vf-q" class="field-label">{{ 'vendors.filters.keywordLabel' | translate }}</label>
+          <input
+            id="vf-q"
+            class="input"
+            type="search"
+            name="q"
+            maxlength="80"
+            [placeholder]="'vendors.filters.keywordPlaceholder' | translate"
+            [ngModel]="draftQuery()"
+            (ngModelChange)="draftQuery.set($event)"
+          />
+        </div>
+        <div>
+          <label for="vf-city" class="field-label">{{ 'vendors.filters.city' | translate }}</label>
+          <input
+            id="vf-city"
+            class="input"
+            name="city"
+            list="vf-cities"
+            maxlength="80"
+            autocomplete="address-level2"
+            [placeholder]="'vendors.filters.anyCity' | translate"
+            [ngModel]="draftCity()"
+            (ngModelChange)="draftCity.set($event)"
+          />
+          <datalist id="vf-cities">
+            @for (c of cities; track c) {
+              <option [value]="c"></option>
             }
-          }
-        </select>
-      </div>
-      <div>
-        <label for="vf-event" class="field-label">{{ 'vendors.filters.eventType' | translate }}</label>
-        <select
-          id="vf-event"
-          class="input"
-          name="eventType"
-          [ngModel]="eventType() ?? ''"
-          (ngModelChange)="setFilter('eventType', $event)"
-        >
-          <option value="">{{ 'vendors.filters.anyEvent' | translate }}</option>
-          @for (g of eventGroups(); track g.group) {
-            <optgroup [label]="'groups.' + g.group | translate">
-              @for (c of g.items; track c.code) {
-                <option [value]="c.code">{{ 'cat.event.' + c.code | translate: { fallback: c.name } }}</option>
+          </datalist>
+        </div>
+        <div>
+          <label for="vf-category" class="field-label">{{ 'vendors.filters.service' | translate }}</label>
+          <select
+            id="vf-category"
+            class="input"
+            name="category"
+            [ngModel]="category() ?? ''"
+            (ngModelChange)="setFilter('category', $event)"
+          >
+            <option value="">{{ 'vendors.filters.anyService' | translate }}</option>
+            @if (vendorCategories.hasValue()) {
+              @for (c of vendorCategories.value(); track c.code) {
+                <option [value]="c.code">{{ 'cat.vendor.' + c.code | translate: { fallback: c.name } }}</option>
               }
-            </optgroup>
-          }
-        </select>
+            }
+          </select>
+        </div>
+        <div>
+          <label for="vf-event" class="field-label">{{ 'vendors.filters.eventType' | translate }}</label>
+          <select
+            id="vf-event"
+            class="input"
+            name="eventType"
+            [ngModel]="eventType() ?? ''"
+            (ngModelChange)="setFilter('eventType', $event)"
+          >
+            <option value="">{{ 'vendors.filters.anyEvent' | translate }}</option>
+            @for (g of eventGroups(); track g.group) {
+              <optgroup [label]="'groups.' + g.group | translate">
+                @for (c of g.items; track c.code) {
+                  <option [value]="c.code">{{ 'cat.event.' + c.code | translate: { fallback: c.name } }}</option>
+                }
+              </optgroup>
+            }
+          </select>
+        </div>
+        <div class="flex items-end md:col-span-2 xl:col-span-1">
+          <button type="submit" class="btn btn-primary w-full">
+            <svg lucideIcon="search" [size]="18"></svg>
+            {{ 'vendors.filters.apply' | translate }}
+          </button>
+        </div>
       </div>
-      <div class="flex items-end md:col-span-2 xl:col-span-1">
-        <button type="submit" class="btn btn-primary w-full">
-          <svg lucideIcon="search" [size]="18"></svg>
-          {{ 'vendors.filters.apply' | translate }}
+
+      <div class="mt-3 border-t border-line pt-3">
+        <button
+          type="button"
+          class="btn btn-ghost btn-sm"
+          aria-controls="vf-more"
+          [attr.aria-expanded]="moreOpen()"
+          (click)="moreOpen.set(!moreOpen())"
+        >
+          <svg lucideIcon="sliders-horizontal" [size]="16"></svg>
+          {{ 'vendors.filters.more' | translate }}
+          <svg lucideIcon="chevron-down" [size]="16" class="transition-transform" [class.rotate-180]="moreOpen()"></svg>
         </button>
+
+        <div id="vf-more" [hidden]="!moreOpen()" class="mt-3">
+          <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div>
+              <label for="vf-min" class="field-label">{{ 'vendors.filters.minPrice' | translate }}</label>
+              <input
+                id="vf-min"
+                class="input"
+                name="minPrice"
+                inputmode="numeric"
+                autocomplete="off"
+                maxlength="16"
+                placeholder="₹0"
+                aria-describedby="vf-price-hint"
+                [attr.aria-invalid]="rangeErrors().minPrice ? true : null"
+                [attr.aria-errormessage]="rangeErrors().minPrice ? 'vf-min-error' : null"
+                [ngModel]="draftMinPrice()"
+                (ngModelChange)="draftMinPrice.set($event)"
+              />
+              @if (rangeErrors().minPrice; as key) {
+                <p id="vf-min-error" class="field-error">{{ key | translate: { max: priceMax } }}</p>
+              }
+            </div>
+            <div>
+              <label for="vf-max" class="field-label">{{ 'vendors.filters.maxPrice' | translate }}</label>
+              <input
+                id="vf-max"
+                class="input"
+                name="maxPrice"
+                inputmode="numeric"
+                autocomplete="off"
+                maxlength="16"
+                [placeholder]="'vendors.filters.noLimit' | translate"
+                aria-describedby="vf-price-hint"
+                [attr.aria-invalid]="rangeErrors().maxPrice ? true : null"
+                [attr.aria-errormessage]="rangeErrors().maxPrice ? 'vf-max-error' : null"
+                [ngModel]="draftMaxPrice()"
+                (ngModelChange)="draftMaxPrice.set($event)"
+              />
+              @if (rangeErrors().maxPrice; as key) {
+                <p id="vf-max-error" class="field-error">{{ key | translate: { max: priceMax } }}</p>
+              }
+            </div>
+            <div>
+              <label for="vf-guests" class="field-label">{{ 'vendors.filters.guests' | translate }}</label>
+              <input
+                id="vf-guests"
+                class="input"
+                name="guests"
+                inputmode="numeric"
+                autocomplete="off"
+                maxlength="8"
+                [placeholder]="'vendors.filters.guestsPlaceholder' | translate"
+                [attr.aria-invalid]="rangeErrors().guests ? true : null"
+                [attr.aria-errormessage]="rangeErrors().guests ? 'vf-guests-error' : null"
+                [ngModel]="draftGuests()"
+                (ngModelChange)="draftGuests.set($event)"
+              />
+              @if (rangeErrors().guests; as key) {
+                <p id="vf-guests-error" class="field-error">{{ key | translate: { max: guestsMax } }}</p>
+              }
+            </div>
+            <div>
+              <label for="vf-rating" class="field-label">{{ 'vendors.filters.rating' | translate }}</label>
+              <select
+                id="vf-rating"
+                class="input"
+                name="rating"
+                aria-describedby="vf-rating-hint"
+                [ngModel]="searchParams().rating !== undefined ? '' + searchParams().rating : ''"
+                (ngModelChange)="setFilter('rating', $event)"
+              >
+                <option value="">{{ 'vendors.filters.anyRating' | translate }}</option>
+                @for (r of ratingChoices; track r) {
+                  <option [value]="'' + r">{{ 'vendors.filters.ratingOption' | translate: { value: r } }}</option>
+                }
+              </select>
+            </div>
+          </div>
+          <p id="vf-price-hint" class="field-hint mt-3">{{ 'vendors.filters.priceHint' | translate }}</p>
+          <p id="vf-rating-hint" class="field-hint">{{ 'vendors.filters.ratingHint' | translate }}</p>
+        </div>
       </div>
     </form>
   </div>
 </section>
 
 <section class="container-page py-10" aria-labelledby="vendors-results-title">
-  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-    <h2 id="vendors-results-title" class="text-lg font-bold text-ink" aria-live="polite">
-      @if (results.hasValue()) {
-        {{ 'vendors.count' | translate: { count: results.value().totalItems } }}
-      } @else if (results.isLoading()) {
-        {{ 'vendors.loading' | translate }}
-      } @else {
-        {{ 'vendors.resultsTitle' | translate }}
-      }
-    </h2>
-    @if (activeFilters().length) {
-      <div class="flex flex-wrap items-center gap-2">
-        @for (f of activeFilters(); track f.key) {
-          <span class="chip bg-white py-1 pr-1 text-sm">
-            {{ f.labelKey | translate: { fallback: f.fallback, value: f.value } }}
-            <button
-              type="button"
-              class="grid size-6 place-items-center rounded-full hover:bg-lavender"
-              [attr.aria-label]="'vendors.filters.remove' | translate: { name: f.fallback }"
-              (click)="removeFilter(f.key)"
-            >
-              <svg lucideIcon="x" [size]="14"></svg>
-            </button>
-          </span>
+  <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+    <div class="flex flex-col gap-3">
+      <h2 id="vendors-results-title" class="text-lg font-bold text-ink" aria-live="polite">
+        @if (results.hasValue()) {
+          {{ 'vendors.count' | translate: { count: results.value().totalItems } }}
+        } @else if (results.isLoading()) {
+          {{ 'vendors.loading' | translate }}
+        } @else {
+          {{ 'vendors.resultsTitle' | translate }}
         }
-        <button type="button" class="btn btn-ghost btn-sm" (click)="clearAll()">
-          {{ 'vendors.filters.clear' | translate }}
-        </button>
+      </h2>
+      @if (activeFilters().length) {
+        <div class="flex flex-wrap items-center gap-2">
+          @for (f of activeFilters(); track f.key) {
+            <span class="chip bg-white py-1 pr-1 text-sm">
+              {{ f.labelKey | translate: f.params }}
+              <button
+                type="button"
+                class="grid size-6 place-items-center rounded-full hover:bg-lavender"
+                [attr.aria-label]="'vendors.filters.remove' | translate: { name: f.name }"
+                (click)="removeFilter(f.key)"
+              >
+                <svg lucideIcon="x" [size]="14"></svg>
+              </button>
+            </span>
+          }
+          <button type="button" class="btn btn-ghost btn-sm" (click)="clearAll()">
+            {{ 'vendors.filters.clear' | translate }}
+          </button>
+        </div>
+      }
+    </div>
+
+    <div class="flex shrink-0 flex-col gap-1 lg:items-end">
+      <div class="flex items-center gap-2">
+        <label for="vf-sort" class="text-sm font-bold text-ink">{{ 'vendors.sort.label' | translate }}</label>
+        <select
+          id="vf-sort"
+          class="input w-auto py-2"
+          name="sort"
+          [ngModel]="searchParams().sort ?? 'recommended'"
+          (ngModelChange)="setFilter('sort', $event)"
+        >
+          @for (s of sorts; track s) {
+            <option [value]="s">{{ 'vendors.sort.' + s | translate }}</option>
+          }
+        </select>
       </div>
-    }
+      @if (isPriceSort()) {
+        <p class="field-hint max-w-xs lg:text-right">{{ 'vendors.sort.priceHint' | translate }}</p>
+      }
+    </div>
   </div>
 
   @if (resultsError(); as error) {
@@ -180,11 +301,22 @@
       <div class="mt-8">
         <ev-empty-state
           [heading]="(pageData.totalItems > 0 ? 'vendors.pastEnd.title' : 'vendors.empty.title') | translate"
-          [body]="(pageData.totalItems > 0 ? 'vendors.pastEnd.body' : 'vendors.empty.body') | translate"
+          [body]="
+            (pageData.totalItems > 0
+              ? 'vendors.pastEnd.body'
+              : searchParams().rating !== undefined
+                ? 'vendors.empty.ratingBody'
+                : 'vendors.empty.body'
+            ) | translate
+          "
         >
           @if (pageData.totalItems > 0) {
             <button type="button" class="btn btn-secondary" (click)="goToPage(1)">
               {{ 'vendors.pastEnd.first' | translate }}
+            </button>
+          } @else if (searchParams().rating !== undefined) {
+            <button type="button" class="btn btn-secondary" (click)="removeFilter('rating')">
+              {{ 'vendors.empty.removeRating' | translate }}
             </button>
           } @else if (activeFilters().length) {
             <button type="button" class="btn btn-secondary" (click)="clearAll()">
@@ -202,9 +334,4 @@
       }
     </div>
   }
-
-  <p class="mt-12 flex items-start gap-2 rounded-2xl bg-white px-4 py-3 text-sm text-ink-soft">
-    <svg lucideIcon="info" [size]="16" class="mt-0.5 shrink-0 text-brand-600"></svg>
-    {{ 'vendors.profileSoon' | translate }}
-  </p>
 </section>

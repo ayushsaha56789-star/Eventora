@@ -3,7 +3,9 @@ package com.eventora.common.exception;
 import com.eventora.common.api.ApiErrorResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
+import java.sql.SQLException;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,6 +34,26 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    private static final String CONCURRENT_UPDATE_MESSAGE =
+            "Someone else changed this record at the same time. Refresh and try again.";
+
+    /**
+     * Database constraints that can be hit by two requests racing past the service checks. Each maps
+     * to the same code the service would have returned, so clients see one error either way.
+     */
+    private static final List<KnownConstraint> KNOWN_CONSTRAINTS = List.of(
+            new KnownConstraint("ex_bookings_vendor_slot", "BOOKING_CONFLICT",
+                    "The vendor already has a confirmed booking at this time."),
+            new KnownConstraint("ux_bookings_open_request", "DUPLICATE_REQUEST",
+                    "You already have an open request to this vendor for this event."),
+            new KnownConstraint("ux_quotations_one_sent", "CONCURRENT_UPDATE", CONCURRENT_UPDATE_MESSAGE));
+
+    /** PostgreSQL's SQLSTATE for an exclusion constraint violation. Only bookings use one. */
+    private static final String EXCLUSION_VIOLATION = "23P01";
+
+    private record KnownConstraint(String name, String code, String message) {
+    }
 
     @ExceptionHandler(ApiException.class)
     ResponseEntity<ApiErrorResponse> handleApi(ApiException ex, HttpServletRequest request) {
@@ -110,15 +132,33 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
     ResponseEntity<ApiErrorResponse> handleOptimisticLock(ObjectOptimisticLockingFailureException ex, HttpServletRequest request) {
-        return respond(HttpStatus.CONFLICT, "CONCURRENT_UPDATE",
-                "Someone else changed this record at the same time. Refresh and try again.", Map.of(), request);
+        return respond(HttpStatus.CONFLICT, "CONCURRENT_UPDATE", CONCURRENT_UPDATE_MESSAGE, Map.of(), request);
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     ResponseEntity<ApiErrorResponse> handleDataIntegrity(DataIntegrityViolationException ex, HttpServletRequest request) {
-        log.warn("Data integrity violation on {}: {}", request.getRequestURI(), ex.getMostSpecificCause().getMessage());
+        String detail = String.valueOf(ex.getMostSpecificCause().getMessage());
+        log.warn("Data integrity violation on {}: {}", request.getRequestURI(), detail);
+        for (KnownConstraint known : KNOWN_CONSTRAINTS) {
+            if (detail.contains("\"" + known.name() + "\"")) {
+                return respond(HttpStatus.CONFLICT, known.code(), known.message(), Map.of(), request);
+            }
+        }
+        if (EXCLUSION_VIOLATION.equals(sqlState(ex))) {
+            return respond(HttpStatus.CONFLICT, "BOOKING_CONFLICT", KNOWN_CONSTRAINTS.getFirst().message(), Map.of(), request);
+        }
         return respond(HttpStatus.CONFLICT, "DATA_CONFLICT",
                 "The change conflicts with existing data.", Map.of(), request);
+    }
+
+    /** The SQLSTATE of the first {@link SQLException} in the cause chain, if any. */
+    private static String sqlState(Throwable ex) {
+        for (Throwable t = ex; t != null; t = t.getCause() == t ? null : t.getCause()) {
+            if (t instanceof SQLException sql && sql.getSQLState() != null) {
+                return sql.getSQLState();
+            }
+        }
+        return null;
     }
 
     @ExceptionHandler(Exception.class)
