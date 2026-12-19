@@ -1,0 +1,10 @@
+# Local development profile (the default).
+eventora:
+  jwt:
+    allow-generated-secret: true
+  demo-data:
+    enabled: ${EVENTORA_DEMO_DATA:true}
+
+logging:
+  level:
+    com.eventora: DEBUG

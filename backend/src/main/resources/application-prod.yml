@@ -1,0 +1,12 @@
+# Production profile: no demo data, a real JWT secret is mandatory, API docs are off.
+eventora:
+  jwt:
+    allow-generated-secret: false
+  demo-data:
+    enabled: false
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

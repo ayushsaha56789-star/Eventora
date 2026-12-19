@@ -1,0 +1,210 @@
+<section class="border-b-2 border-ink bg-lavender/70">
+  <div class="container-page py-10 sm:py-14">
+    <p class="eyebrow"><svg lucideIcon="store" [size]="15"></svg>{{ 'vendors.eyebrow' | translate }}</p>
+    <h1 class="section-title mt-3">{{ 'vendors.title' | translate }}</h1>
+    <p class="section-lead">{{ 'vendors.lead' | translate }}</p>
+
+    <form
+      class="card-pop mt-8 grid gap-3 p-3 sm:p-4 md:grid-cols-2 xl:grid-cols-[1.2fr_1fr_1fr_1fr_auto]"
+      role="search"
+      [attr.aria-label]="'vendors.filters.label' | translate"
+      (submit)="$event.preventDefault(); applyText()"
+    >
+      <div>
+        <label for="vf-q" class="field-label">{{ 'vendors.filters.keywordLabel' | translate }}</label>
+        <input
+          id="vf-q"
+          class="input"
+          type="search"
+          name="q"
+          maxlength="100"
+          [placeholder]="'vendors.filters.keywordPlaceholder' | translate"
+          [ngModel]="draftQuery()"
+          (ngModelChange)="draftQuery.set($event)"
+        />
+      </div>
+      <div>
+        <label for="vf-city" class="field-label">{{ 'vendors.filters.city' | translate }}</label>
+        <input
+          id="vf-city"
+          class="input"
+          name="city"
+          list="vf-cities"
+          maxlength="80"
+          autocomplete="address-level2"
+          [placeholder]="'vendors.filters.anyCity' | translate"
+          [ngModel]="draftCity()"
+          (ngModelChange)="draftCity.set($event)"
+        />
+        <datalist id="vf-cities">
+          @for (c of cities; track c) {
+            <option [value]="c"></option>
+          }
+        </datalist>
+      </div>
+      <div>
+        <label for="vf-category" class="field-label">{{ 'vendors.filters.service' | translate }}</label>
+        <select
+          id="vf-category"
+          class="input"
+          name="category"
+          [ngModel]="category() ?? ''"
+          (ngModelChange)="setFilter('category', $event)"
+        >
+          <option value="">{{ 'vendors.filters.anyService' | translate }}</option>
+          @if (vendorCategories.hasValue()) {
+            @for (c of vendorCategories.value(); track c.code) {
+              <option [value]="c.code">{{ 'cat.vendor.' + c.code | translate: { fallback: c.name } }}</option>
+            }
+          }
+        </select>
+      </div>
+      <div>
+        <label for="vf-event" class="field-label">{{ 'vendors.filters.eventType' | translate }}</label>
+        <select
+          id="vf-event"
+          class="input"
+          name="eventType"
+          [ngModel]="eventType() ?? ''"
+          (ngModelChange)="setFilter('eventType', $event)"
+        >
+          <option value="">{{ 'vendors.filters.anyEvent' | translate }}</option>
+          @for (g of eventGroups(); track g.group) {
+            <optgroup [label]="'groups.' + g.group | translate">
+              @for (c of g.items; track c.code) {
+                <option [value]="c.code">{{ 'cat.event.' + c.code | translate: { fallback: c.name } }}</option>
+              }
+            </optgroup>
+          }
+        </select>
+      </div>
+      <div class="flex items-end md:col-span-2 xl:col-span-1">
+        <button type="submit" class="btn btn-primary w-full">
+          <svg lucideIcon="search" [size]="18"></svg>
+          {{ 'vendors.filters.apply' | translate }}
+        </button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<section class="container-page py-10" aria-labelledby="vendors-results-title">
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <h2 id="vendors-results-title" class="text-lg font-bold text-ink" aria-live="polite">
+      @if (results.hasValue()) {
+        {{ 'vendors.count' | translate: { count: results.value().totalItems } }}
+      } @else if (results.isLoading()) {
+        {{ 'vendors.loading' | translate }}
+      } @else {
+        {{ 'vendors.resultsTitle' | translate }}
+      }
+    </h2>
+    @if (activeFilters().length) {
+      <div class="flex flex-wrap items-center gap-2">
+        @for (f of activeFilters(); track f.key) {
+          <span class="chip bg-white py-1 pr-1 text-sm">
+            {{ f.labelKey | translate: { fallback: f.fallback, value: f.value } }}
+            <button
+              type="button"
+              class="grid size-6 place-items-center rounded-full hover:bg-lavender"
+              [attr.aria-label]="'vendors.filters.remove' | translate: { name: f.fallback }"
+              (click)="removeFilter(f.key)"
+            >
+              <svg lucideIcon="x" [size]="14"></svg>
+            </button>
+          </span>
+        }
+        <button type="button" class="btn btn-ghost btn-sm" (click)="clearAll()">
+          {{ 'vendors.filters.clear' | translate }}
+        </button>
+      </div>
+    }
+  </div>
+
+  @if (resultsError(); as error) {
+    <div class="mt-8">
+      <ev-error-state [error]="error" (retry)="results.reload()" />
+    </div>
+  } @else if (results.hasValue()) {
+    @let pageData = results.value();
+    @if (pageData.items.length) {
+      <div
+        class="mt-8 grid gap-5 transition-opacity sm:grid-cols-2 lg:grid-cols-3"
+        [class.opacity-60]="results.isLoading()"
+        [attr.aria-busy]="results.isLoading()"
+      >
+        @for (v of pageData.items; track v.slug) {
+          <ev-vendor-card [vendor]="v" />
+        }
+      </div>
+
+      @if (pageData.totalPages > 1) {
+        <nav class="mt-12 flex flex-wrap items-center justify-center gap-2" [attr.aria-label]="'vendors.pagination' | translate">
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            [disabled]="currentPage() <= 1"
+            (click)="goToPage(currentPage() - 1)"
+          >
+            <svg lucideIcon="chevron-left" [size]="16"></svg>
+            {{ 'common.previous' | translate }}
+          </button>
+          @for (p of pages(); track $index) {
+            @if (p === null) {
+              <span class="px-1 text-ink-mute" aria-hidden="true">…</span>
+            } @else {
+              <button
+                type="button"
+                class="grid size-10 place-items-center rounded-full border-2 text-sm font-bold"
+                [class]="p === currentPage() ? 'border-ink bg-ink text-cream' : 'border-transparent hover:border-ink'"
+                [attr.aria-current]="p === currentPage() ? 'page' : null"
+                [attr.aria-label]="'vendors.pageN' | translate: { page: p }"
+                (click)="goToPage(p)"
+              >
+                {{ p }}
+              </button>
+            }
+          }
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            [disabled]="currentPage() >= pageData.totalPages"
+            (click)="goToPage(currentPage() + 1)"
+          >
+            {{ 'common.next' | translate }}
+            <svg lucideIcon="chevron-right" [size]="16"></svg>
+          </button>
+        </nav>
+      }
+    } @else {
+      <div class="mt-8">
+        <ev-empty-state
+          [heading]="(pageData.totalItems > 0 ? 'vendors.pastEnd.title' : 'vendors.empty.title') | translate"
+          [body]="(pageData.totalItems > 0 ? 'vendors.pastEnd.body' : 'vendors.empty.body') | translate"
+        >
+          @if (pageData.totalItems > 0) {
+            <button type="button" class="btn btn-secondary" (click)="goToPage(1)">
+              {{ 'vendors.pastEnd.first' | translate }}
+            </button>
+          } @else if (activeFilters().length) {
+            <button type="button" class="btn btn-secondary" (click)="clearAll()">
+              {{ 'vendors.filters.clear' | translate }}
+            </button>
+          }
+          <a routerLink="/" fragment="events" class="btn btn-ghost">{{ 'vendors.empty.browseEvents' | translate }}</a>
+        </ev-empty-state>
+      </div>
+    }
+  } @else {
+    <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
+      @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+        <div class="skeleton h-96"></div>
+      }
+    </div>
+  }
+
+  <p class="mt-12 flex items-start gap-2 rounded-2xl bg-white px-4 py-3 text-sm text-ink-soft">
+    <svg lucideIcon="info" [size]="16" class="mt-0.5 shrink-0 text-brand-600"></svg>
+    {{ 'vendors.profileSoon' | translate }}
+  </p>
+</section>

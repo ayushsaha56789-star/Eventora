@@ -1,0 +1,257 @@
+<ev-auth-shell titleKey="auth.register.title" leadKey="auth.register.lead">
+  @if (error(); as err) {
+    <div #alert tabindex="-1" class="mb-6 outline-none">
+      <ev-form-alert tone="danger">{{ err.i18nKey | translate: { fallback: err.message } }}</ev-form-alert>
+    </div>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="flex flex-col gap-5">
+    <fieldset>
+      <legend class="field-label">{{ 'auth.register.accountType' | translate }}</legend>
+      <div class="grid gap-3 sm:grid-cols-2">
+        @for (type of ['CUSTOMER', 'VENDOR']; track type) {
+          <label
+            class="flex cursor-pointer items-start gap-3 rounded-3xl border-2 p-4 transition-all has-focus-visible:ring-4 has-focus-visible:ring-brand-300"
+            [class]="
+              accountType() === type
+                ? 'border-ink bg-lavender shadow-pop-sm'
+                : 'border-line bg-white hover:border-brand-400'
+            "
+          >
+            <input
+              type="radio"
+              class="sr-only"
+              name="accountType"
+              [value]="type"
+              [checked]="accountType() === type"
+              (change)="chooseAccountType($any(type))"
+            />
+            <span
+              class="grid size-10 shrink-0 place-items-center rounded-2xl border-2 border-ink"
+              [class]="type === 'VENDOR' ? 'bg-peach' : 'bg-blush'"
+            >
+              <svg [lucideIcon]="type === 'VENDOR' ? 'store' : 'party-popper'" [size]="20"></svg>
+            </span>
+            <span class="min-w-0">
+              <span class="block font-bold text-ink">{{ 'auth.register.as.' + type + '.title' | translate }}</span>
+              <span class="block text-sm text-ink-soft">{{ 'auth.register.as.' + type + '.body' | translate }}</span>
+            </span>
+            @if (accountType() === type) {
+              <svg lucideIcon="circle-check" [size]="20" class="ml-auto shrink-0 text-brand-700"></svg>
+            }
+          </label>
+        }
+      </div>
+    </fieldset>
+
+    @if (isVendor()) {
+      <div class="grid gap-5 rounded-3xl border border-line bg-white p-5">
+        <p class="flex items-start gap-2 text-sm text-ink-soft">
+          <svg lucideIcon="info" [size]="16" class="mt-0.5 shrink-0 text-brand-600"></svg>
+          {{ 'auth.register.vendorNote' | translate }}
+        </p>
+        <div>
+          <label for="reg-businessName" class="field-label">{{ 'auth.fields.businessName' | translate }}</label>
+          <input
+            id="reg-businessName"
+            class="input"
+            formControlName="businessName"
+            autocomplete="organization"
+            maxlength="120"
+            [attr.aria-invalid]="showError('businessName')"
+            [attr.aria-describedby]="describedBy('businessName')"
+          />
+          @if (showError('businessName') && errorFor('businessName'); as msg) {
+            <p id="reg-businessName-error" class="field-error">{{ msg.key | translate: msg.params }}</p>
+          }
+        </div>
+        <div>
+          <label for="reg-vendorCategory" class="field-label">{{ 'auth.fields.vendorCategory' | translate }}</label>
+          <select
+            id="reg-vendorCategory"
+            class="input"
+            formControlName="vendorCategory"
+            [attr.aria-invalid]="showError('vendorCategory')"
+            [attr.aria-describedby]="describedBy('vendorCategory')"
+            [attr.aria-busy]="vendorCategories.isLoading()"
+          >
+            <option value="">{{ 'auth.register.chooseCategory' | translate }}</option>
+            @if (vendorCategories.hasValue()) {
+              @for (c of vendorCategories.value(); track c.code) {
+                <option [value]="c.code">{{ 'cat.vendor.' + c.code | translate: { fallback: c.name } }}</option>
+              }
+            }
+          </select>
+          @if (vendorCategories.error()) {
+            <p class="field-error">
+              {{ 'auth.register.categoriesFailed' | translate }}
+              <button type="button" class="font-bold underline" (click)="vendorCategories.reload()">
+                {{ 'common.retry' | translate }}
+              </button>
+            </p>
+          } @else if (showError('vendorCategory') && errorFor('vendorCategory'); as msg) {
+            <p id="reg-vendorCategory-error" class="field-error">{{ msg.key | translate: msg.params }}</p>
+          }
+        </div>
+      </div>
+    }
+
+    <div>
+      <label for="reg-fullName" class="field-label">{{ 'auth.fields.fullName' | translate }}</label>
+      <input
+        id="reg-fullName"
+        class="input"
+        formControlName="fullName"
+        autocomplete="name"
+        maxlength="120"
+        [attr.aria-invalid]="showError('fullName')"
+        [attr.aria-describedby]="describedBy('fullName')"
+      />
+      @if (showError('fullName') && errorFor('fullName'); as msg) {
+        <p id="reg-fullName-error" class="field-error">{{ msg.key | translate: msg.params }}</p>
+      }
+    </div>
+
+    <div>
+      <label for="reg-email" class="field-label">{{ 'auth.fields.email' | translate }}</label>
+      <input
+        id="reg-email"
+        type="email"
+        class="input"
+        formControlName="email"
+        autocomplete="email"
+        inputmode="email"
+        maxlength="254"
+        [attr.aria-invalid]="showError('email')"
+        [attr.aria-describedby]="describedBy('email')"
+      />
+      @if (showError('email') && errorFor('email'); as msg) {
+        <p id="reg-email-error" class="field-error">
+          {{ msg.key | translate: msg.params }}
+          @if (form.controls.email.hasError('taken')) {
+            <a routerLink="/login" class="font-bold underline">{{ 'auth.register.signInInstead' | translate }}</a>
+          }
+        </p>
+      }
+    </div>
+
+    <div>
+      <label for="reg-password" class="field-label">{{ 'auth.fields.password' | translate }}</label>
+      <div class="relative">
+        <input
+          id="reg-password"
+          class="input pr-12"
+          formControlName="password"
+          autocomplete="new-password"
+          maxlength="72"
+          [type]="showPassword() ? 'text' : 'password'"
+          [attr.aria-invalid]="showError('password')"
+          [attr.aria-describedby]="describedBy('password', 'reg-password-rules')"
+        />
+        <button
+          type="button"
+          class="absolute top-1/2 right-1.5 grid size-9 -translate-y-1/2 place-items-center rounded-full text-ink-soft hover:bg-lavender"
+          [attr.aria-label]="(showPassword() ? 'auth.hidePassword' : 'auth.showPassword') | translate"
+          [attr.aria-pressed]="showPassword()"
+          (click)="showPassword.set(!showPassword())"
+        >
+          <svg [lucideIcon]="showPassword() ? 'eye-off' : 'eye'" [size]="18"></svg>
+        </button>
+      </div>
+      <ul id="reg-password-rules" class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold">
+        @for (check of passwordChecks(); track check.key) {
+          <li class="flex items-center gap-1" [class]="check.met ? 'text-success' : 'text-ink-mute'">
+            <svg [lucideIcon]="check.met ? 'circle-check' : 'circle-x'" [size]="14" aria-hidden="true"></svg>
+            {{ check.key | translate }}
+            <span class="sr-only">{{ (check.met ? 'auth.password.met' : 'auth.password.notMet') | translate }}</span>
+          </li>
+        }
+      </ul>
+      @if (showError('password') && errorFor('password'); as msg) {
+        <p id="reg-password-error" class="field-error">{{ msg.key | translate: msg.params }}</p>
+      }
+    </div>
+
+    <div class="grid gap-5 sm:grid-cols-2">
+      <div>
+        <label for="reg-city" class="field-label">
+          {{ 'auth.fields.city' | translate }}
+          @if (!isVendor()) {
+            <span class="font-medium text-ink-mute">({{ 'common.optional' | translate }})</span>
+          }
+        </label>
+        <input
+          id="reg-city"
+          class="input"
+          formControlName="city"
+          list="reg-cities"
+          autocomplete="address-level2"
+          maxlength="80"
+          [attr.aria-invalid]="showError('city')"
+          [attr.aria-describedby]="describedBy('city')"
+        />
+        <datalist id="reg-cities">
+          @for (city of cities; track city) {
+            <option [value]="city"></option>
+          }
+        </datalist>
+        @if (showError('city') && errorFor('city'); as msg) {
+          <p id="reg-city-error" class="field-error">{{ msg.key | translate: msg.params }}</p>
+        }
+      </div>
+      <div>
+        <label for="reg-phone" class="field-label">
+          {{ 'auth.fields.phone' | translate }}
+          <span class="font-medium text-ink-mute">({{ 'common.optional' | translate }})</span>
+        </label>
+        <input
+          id="reg-phone"
+          type="tel"
+          class="input"
+          formControlName="phone"
+          autocomplete="tel"
+          inputmode="tel"
+          maxlength="20"
+          placeholder="+91 98765 43210"
+          [attr.aria-invalid]="showError('phone')"
+          [attr.aria-describedby]="describedBy('phone')"
+        />
+        @if (showError('phone') && errorFor('phone'); as msg) {
+          <p id="reg-phone-error" class="field-error">{{ msg.key | translate: msg.params }}</p>
+        }
+      </div>
+    </div>
+
+    <fieldset>
+      <legend class="field-label">{{ 'auth.fields.language' | translate }}</legend>
+      <div class="flex gap-3">
+        @for (lang of ['en', 'hi']; track lang) {
+          <label
+            class="flex cursor-pointer items-center gap-2 rounded-full border-2 px-4 py-2 text-sm font-bold has-focus-visible:ring-4 has-focus-visible:ring-brand-300"
+            [class]="form.controls.preferredLanguage.value === lang ? 'border-ink bg-lavender' : 'border-line bg-white'"
+          >
+            <input type="radio" class="accent-brand-600" formControlName="preferredLanguage" [value]="lang" />
+            {{ 'lang.' + lang | translate }}
+          </label>
+        }
+      </div>
+    </fieldset>
+
+    <button type="submit" class="btn btn-primary btn-lg mt-2 w-full" [disabled]="submitting()">
+      @if (submitting()) {
+        <svg lucideIcon="loader-circle" [size]="18" class="animate-spin"></svg>
+        {{ 'auth.register.submitting' | translate }}
+      } @else {
+        <svg lucideIcon="user-plus" [size]="18"></svg>
+        {{ (isVendor() ? 'auth.register.submitVendor' : 'auth.register.submit') | translate }}
+      }
+    </button>
+  </form>
+
+  <p class="mt-6 text-center text-ink-soft">
+    {{ 'auth.register.haveAccount' | translate }}
+    <a routerLink="/login" class="font-bold text-brand-700 underline-offset-4 hover:underline">{{
+      'auth.register.signIn' | translate
+    }}</a>
+  </p>
+</ev-auth-shell>

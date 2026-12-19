@@ -1,0 +1,182 @@
+# Eventora — Architecture
+
+## 1. Requirements summary
+
+Eventora is a marketplace and a planning workspace in one product:
+
+| Area | What it must do | Main roles |
+|---|---|---|
+| Discovery | Browse event types, search and filter vendors, compare packages, save favourites, see vendors on a map | Public, Customer |
+| Booking (MVP) | Request a service or quotation, vendor responds, customer accepts, track status and payments | Customer, Vendor |
+| Planning | Events, budget calculator, expenses, checklist, calendar, guests, invitations, RSVP, collaboration | Customer and collaborators |
+| Vendor business | Profile, media, services and packages, availability, quotations, earnings, reviews | Vendor |
+| Governance | Vendor verification, moderation, complaints, analytics, settings, audit log | Admin |
+| Assistance | AI planner for plans, themes, checklists and explanations. Optional, and the app must work without it | Customer |
+
+**Non-functional requirements:**
+- Every stage of development costs nothing.
+- The app runs fully on a local machine.
+- Every external service is optional.
+- Role-based security is enforced.
+- The app is transactionally correct: no double-booking and no invalid status changes.
+- The UI is responsive and accessible, respects reduced motion, and is ready for English and Hindi.
+
+## 2. System architecture
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    A[Angular 22 SPA<br/>Tailwind · GSAP · ECharts · Leaflet]
+  end
+  subgraph Local machine / server
+    B[Spring Boot 4.2 REST API<br/>Spring Security + JWT]
+    C[(PostgreSQL 17)]
+    F[/Local file storage<br/>uploads//]
+  end
+  subgraph Optional external services
+    G[Gemini API]
+    H[OpenStreetMap tiles<br/>+ Nominatim]
+    I[SMTP e.g. Gmail]
+    J[Razorpay test mode]
+  end
+  A -- "HTTPS JSON /api/*" --> B
+  A -- "map tiles" --> H
+  B -- JPA/Hibernate + Flyway --> C
+  B --> F
+  B -. optional .-> G
+  B -. optional .-> I
+  B -. optional .-> J
+```
+
+- **Frontend and backend are fully separate.** Angular talks to the backend only through `/api/*`. In development, the Angular dev server proxies `/api` to `localhost:8080`.
+- **The backend is a modular monolith.** It has one deployable JAR, but its packages are split by business feature. Each feature has its own controller, service, repository, entities and DTOs, so modules can be pulled apart later if needed.
+- **All business rules live in Java services.** This covers booking transitions, conflict checks, budget maths and permission checks. Controllers stay thin, and the frontend never decides business outcomes.
+- **Database schema is versioned with Flyway** (`backend/src/main/resources/db/migration`). Hibernate only validates the schema (`ddl-auto=validate`) and never changes it.
+- **Demo data is loaded by a Java seeder** that runs only when `eventora.demo-data.enabled=true`. Passwords are therefore hashed by the real `PasswordEncoder`. Every demo record has `is_demo = true` and is shown with a **DEMO** badge.
+
+## 3. Folder structure
+
+```
+Eventora/
+├── backend/                       Spring Boot REST API (Maven wrapper)
+│   ├── src/main/java/com/eventora/
+│   │   ├── EventoraBackendApplication.java
+│   │   ├── common/                shared building blocks
+│   │   │   ├── api/               ApiResponse, PageResponse, ApiError
+│   │   │   ├── exception/         domain exceptions + GlobalExceptionHandler
+│   │   │   ├── persistence/       AuditableEntity (createdAt/updatedAt)
+│   │   │   └── web/               request-id logging filter
+│   │   ├── config/                security, JWT, CORS, OpenAPI, app properties
+│   │   ├── auth/                  register, login, JWT issuing, current user
+│   │   ├── user/                  User, CustomerProfile, profile endpoints
+│   │   ├── catalog/               EventCategory, VendorCategory, suggestions
+│   │   ├── vendor/                VendorProfile, ServiceOffering, ServicePackage, media
+│   │   ├── home/                  public homepage feed
+│   │   ├── admin/                 admin endpoints (stats now, management later)
+│   │   ├── demo/                  DEMO DATA seeder (toggle by property)
+│   │   ├── event/                 Phase 3  events, members/permissions
+│   │   ├── booking/               Phase 3  bookings, quotations, payments, state machine
+│   │   ├── messaging/             Phase 3  messages, notifications
+│   │   ├── planning/              Phase 4  budget, expenses, tasks, schedule, calendar
+│   │   ├── guest/                 Phase 4  guests, invitations, RSVP
+│   │   ├── review/                Phase 5  reviews
+│   │   └── ai/                    Phase 6  Gemini client, prompts, validation, usage
+│   ├── src/main/resources/
+│   │   ├── application.yml        env-driven config (no secrets committed)
+│   │   └── db/migration/          Flyway SQL migrations V1..Vn
+│   └── src/test/java/...          unit + integration tests (embedded PostgreSQL 17, no Docker)
+├── frontend/                      Angular 22 SPA
+│   ├── public/
+│   │   ├── i18n/en.json, hi.json  all UI text (no hard-coded strings)
+│   │   └── images/                optimised local photography (see CREDITS.md)
+│   └── src/app/
+│       ├── core/                  singletons: auth, http interceptors, guards, i18n, api models
+│       ├── shared/                reusable UI: icons, cards, skeletons, reveal/counter directives
+│       ├── layout/                public shell (navbar/footer), dashboard shell (sidebar)
+│       └── features/
+│           ├── home/              homepage + section components
+│           ├── auth/              login, register
+│           ├── vendors/           marketplace (listing now; detail/compare in Phase 2)
+│           ├── customer/          customer dashboard + tools
+│           ├── vendor/            vendor dashboard
+│           ├── admin/             admin dashboard
+│           └── account/           profile settings (all roles)
+├── docs/                          plan, architecture, database, API, workflow, pages, progress
+├── docker-compose.yml             OPTIONAL PostgreSQL container (host port 5433)
+├── .env.example                   every configurable value, no real secrets
+├── .github/workflows/ci.yml       backend tests (embedded PostgreSQL) + frontend tests/build
+└── README.md
+```
+
+## 4. Cross-cutting design
+
+### API conventions
+- Base path `/api`. The style is JSON in and JSON out, and the server keeps no session state.
+- Success responses use one envelope: `{ "success": true, "data": …, "message": null, "timestamp": … }`.
+- Paginated `data` looks like `{ "items": [], "page": 0, "size": 12, "totalItems": 0, "totalPages": 0 }`.
+- Error responses: `{ "success": false, "error": { "code": "VALIDATION_FAILED", "message": "…", "fields": { "email": "…" } }, "path": "…", "timestamp": … }`.
+- Status codes:
+
+  | Code | Meaning |
+  |---|---|
+  | 200 / 201 / 204 | Success |
+  | 400 | Validation failed |
+  | 401 | Not authenticated |
+  | 403 | Wrong role, or not allowed on this event or resource |
+  | 404 | Not found |
+  | 409 | Duplicate, booking conflict, or invalid status transition |
+  | 422 | Business rule violated |
+  | 429 | Rate limited |
+  | 500 | Unexpected error |
+
+- OpenAPI/Swagger UI is at `/swagger-ui.html` and the spec at `/v3/api-docs`.
+
+### Security
+- Passwords are hashed with **BCrypt** (delegating encoder).
+- **JWT access tokens** are HS256, signed with `EVENTORA_JWT_SECRET`. The token claims are `sub` (user id), `email`, `name` and `role`.
+  - In the `dev` profile, if no secret is set, a random temporary secret is generated and a warning is logged.
+  - In any other profile, a missing secret stops the app from starting.
+- Spring Security resource-server validates the token, and the `role` claim is mapped to `ROLE_*` authorities.
+- Two layers of authorisation:
+  1. **URL rules:** `/api/admin/**` requires ADMIN, and the vendor-only endpoints require VENDOR.
+  2. **Ownership and event-permission checks in services:** the `EventMember` role of OWNER, EDITOR or VIEWER controls what each user can do on an event. This prevents users from reading or changing other people's records (IDOR).
+- Every request is validated with Bean Validation, and the database adds `CHECK` and `UNIQUE` constraints.
+- Uploads (Phase 5) are restricted by MIME type and file size, stored under random names outside the web root, and served through a controller.
+- Secrets come only from environment variables or a git-ignored `.env`. The Gemini key exists only on the backend.
+
+### Frontend
+- Standalone components, signals, zoneless change detection, and lazy-loaded feature routes.
+- Functional route guards: `authGuard`, `guestGuard`, and `roleGuard('CUSTOMER' | 'VENDOR' | 'ADMIN')`.
+- HTTP interceptors attach the JWT and handle 401 (log out and redirect to login).
+- Design tokens are defined in Tailwind v4 `@theme` in `styles.css`. Component styles use SCSS.
+- i18n uses `@ngx-translate`, with JSON files in `public/i18n/`. The chosen language is saved per user and updates `<html lang>`.
+- Motion:
+  - GSAP and ScrollTrigger handle reveals and counters.
+  - Hover and zoom effects are pure CSS.
+  - Page transitions use the View Transitions API.
+  - Everything is turned off under `prefers-reduced-motion`.
+- Fonts are self-hosted with Fontsource, so the app makes no third-party font requests: Plus Jakarta Sans (UI), Fraunces (display), Noto Sans Devanagari (Hindi).
+
+### Data integrity highlights (detail in BOOKING_WORKFLOW.md)
+- The booking state machine is enforced in Java, and every transition is recorded in `booking_status_history`.
+- Bookings use optimistic locking (`@Version`), so two people changing the same booking at once can't overwrite each other.
+- A PostgreSQL **exclusion constraint** stops two CONFIRMED bookings from overlapping for the same vendor, even under concurrent requests.
+- All money uses `NUMERIC(12,2)` and `BigDecimal`. Floating-point numbers are never used for money.
+
+## 5. External services and free-tier limitations
+
+Nothing below is required to run Eventora locally. The app checks each optional service at startup and turns the feature off cleanly when it isn't configured.
+
+| Service | Used for | Cost / free tier | Limitations & how Eventora handles them |
+|---|---|---|---|
+| **PostgreSQL 17** (native install, or the optional Docker image) | Main database | Free, open source | None. Native install on port 5432, or `docker compose up -d db` on port 5433. Tests use an embedded PostgreSQL. |
+| **Docker Desktop** | OPTIONAL: runs PostgreSQL in a container | Free for personal use, education and small businesses | Larger companies (over 250 staff or over $10M revenue) need a paid Docker licence. Alternative: install PostgreSQL natively |
+| **Gemini API** (Phase 6) | AI assistant | Free tier with a quota (requests per minute and per day, which Google changes over time) | Quota runs out → the backend returns a fallback message and the rest of the app keeps working.<br>Free-tier prompts may be used by Google to improve its products, so only event details are sent, never personal data.<br>Backend rate limiter, cache and usage log.<br>The key stays on the backend only. |
+| **OpenStreetMap tiles** (Phase 8) | Map background via Leaflet | Free | The tile usage policy forbids heavy use and bulk downloads, and attribution is required. Fine for development and small demos. Production should use a tile provider's free plan or self-hosted tiles, which is a config change only |
+| **Nominatim geocoding** (Phase 5/8) | Address → latitude/longitude when a vendor saves an address | Free | At most 1 request per second, a valid User-Agent is required, and autocomplete-style use is not allowed. Eventora geocodes only on save, caches the result, and lets vendors set the pin manually |
+| **Unsplash / Pexels images** | Marketing and demo photography | Free under their licences | Downloaded, optimised to WebP and stored locally under `frontend/public/images`. Credits are listed in `CREDITS.md`. Unsplash+ (paid) images are excluded |
+| **Gmail SMTP or another free SMTP** (Phase 8) | Optional email notifications | Free | Needs an app password, and Gmail caps sending at about 500 emails a day. Email is **off by default**, and in-app notifications always work |
+| **WhatsApp `wa.me` links** (Phase 4) | Sharing invitations | Free (just a URL) | No delivery tracking and no automation. The user's own WhatsApp opens with the message ready to send |
+| **Razorpay test mode** (optional, Phase 5+) | Demo online payment | Free test keys; no real money moves | Optional. By default, payments are recorded as simulated entries |
+| **GitHub + GitHub Actions** | Code hosting and CI | Free: unlimited minutes for public repos, 2,000 minutes a month for private repos | CI caches Maven and npm downloads to stay within the limits |
+| **Free hosting** (Phase 9 docs only) | Optional public demo | Free tiers exist, for example Render or Neon | Free tiers sleep when idle, limit storage and change over time. Documented as optional; local is the main target |

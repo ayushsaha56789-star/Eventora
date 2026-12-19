@@ -1,0 +1,623 @@
+<!-- Hero -->
+<section class="hero relative overflow-hidden">
+  <div class="hero-glow" aria-hidden="true"></div>
+  <div
+    class="container-page relative grid items-center gap-12 pt-10 pb-16 lg:grid-cols-[1.05fr_1fr] lg:gap-10 lg:pt-16 lg:pb-24"
+  >
+    <div evReveal="stagger">
+      <p class="chip border-ink/70 bg-white/80">
+        <svg lucideIcon="sparkles" [size]="15" class="text-brand-600"></svg>
+        {{ 'home.hero.eyebrow' | translate }}
+      </p>
+
+      <h1
+        class="font-display mt-6 text-[clamp(2.5rem,1.5rem+4.4vw,4.6rem)] leading-[1.03] font-semibold tracking-[-0.025em] text-ink"
+      >
+        {{ 'home.hero.titleA' | translate }}
+        <span class="marker">{{ 'home.hero.titleHighlight' | translate }}</span>
+        {{ 'home.hero.titleB' | translate }}
+      </h1>
+
+      <p class="mt-5 max-w-xl text-lg leading-relaxed text-ink-soft">{{ 'home.hero.lead' | translate }}</p>
+
+      <form
+        class="card-pop mt-8 grid gap-3 p-3 sm:grid-cols-2 sm:p-4 lg:grid-cols-[1.1fr_1fr_auto]"
+        role="search"
+        [attr.aria-label]="'home.search.label' | translate"
+        (submit)="$event.preventDefault(); search()"
+      >
+        <div>
+          <label for="hero-event" class="field-label">{{ 'home.search.eventType' | translate }}</label>
+          <select id="hero-event" class="input" name="eventType" [(ngModel)]="searchEventType">
+            <option value="">{{ 'home.search.anyEvent' | translate }}</option>
+            @for (g of categoriesByGroup(); track g.group) {
+              <optgroup [label]="'groups.' + g.group | translate">
+                @for (c of g.items; track c.code) {
+                  <option [value]="c.code">{{ 'cat.event.' + c.code | translate: { fallback: c.name } }}</option>
+                }
+              </optgroup>
+            }
+          </select>
+        </div>
+        <div>
+          <label for="hero-city" class="field-label">{{ 'home.search.city' | translate }}</label>
+          <input
+            id="hero-city"
+            class="input"
+            name="city"
+            list="hero-cities"
+            autocomplete="address-level2"
+            maxlength="80"
+            [placeholder]="'home.search.cityPlaceholder' | translate"
+            [(ngModel)]="searchCity"
+          />
+          <datalist id="hero-cities">
+            @for (city of cities; track city) {
+              <option [value]="city"></option>
+            }
+          </datalist>
+        </div>
+        <div class="flex items-end sm:col-span-2 lg:col-span-1">
+          <button type="submit" class="btn btn-primary btn-lg w-full">
+            <svg lucideIcon="search" [size]="18"></svg>
+            {{ 'home.search.submit' | translate }}
+          </button>
+        </div>
+      </form>
+
+      @if (feed.hasValue() && feed.value().trendingEvents.length) {
+        <div class="mt-6 flex flex-wrap items-center gap-2">
+          <span class="text-sm font-bold text-ink-soft">{{ 'home.hero.popular' | translate }}</span>
+          @for (c of feed.value().trendingEvents.slice(0, 5); track c.code) {
+            <a
+              class="chip border-line bg-white/70 text-sm hover:border-ink hover:bg-white"
+              [routerLink]="['/vendors']"
+              [queryParams]="{ eventType: c.code }"
+            >
+              <svg [lucideIcon]="c.icon" [size]="14" class="text-brand-600"></svg>
+              {{ 'cat.event.' + c.code | translate: { fallback: c.name } }}
+            </a>
+          }
+        </div>
+      }
+    </div>
+
+    <!-- Photo collage (decorative) -->
+    <div class="relative mx-auto w-full max-w-xl lg:max-w-none" aria-hidden="true">
+      <div class="collage-main overflow-hidden rounded-4xl border-2 border-ink shadow-pop">
+        <img
+          src="/images/hero/hero-wedding.webp"
+          alt=""
+          width="1600"
+          height="900"
+          fetchpriority="high"
+          class="aspect-[4/3] w-full object-cover"
+        />
+      </div>
+      <div
+        class="collage-side absolute -bottom-8 -left-4 hidden w-[46%] overflow-hidden rounded-3xl border-2 border-ink shadow-pop sm:block"
+      >
+        <img src="/images/hero/hero-birthday.webp" alt="" width="1600" height="900" loading="lazy" class="aspect-[4/3] w-full object-cover" />
+      </div>
+      <div
+        class="collage-top absolute -top-6 -right-3 hidden w-[38%] overflow-hidden rounded-3xl border-2 border-ink shadow-pop sm:block"
+      >
+        <img src="/images/hero/hero-festive.webp" alt="" width="1600" height="900" loading="lazy" class="aspect-square w-full object-cover" />
+      </div>
+      <span class="sticker sticker-a chip bg-peach shadow-pop-sm">
+        <svg lucideIcon="flower-2" [size]="15"></svg> {{ 'home.hero.stickerA' | translate }}
+      </span>
+      <span class="sticker sticker-b chip bg-lavender shadow-pop-sm">
+        <svg lucideIcon="party-popper" [size]="15"></svg> {{ 'home.hero.stickerB' | translate }}
+      </span>
+    </div>
+  </div>
+</section>
+
+<!-- Event-type ticker (decorative; the same names are listed in the sections below) -->
+@if (feed.hasValue()) {
+  <div class="overflow-hidden border-y-2 border-ink bg-ink py-3 text-cream" aria-hidden="true">
+    <div class="flex w-max animate-marquee gap-8 whitespace-nowrap">
+      @for (copy of [0, 1]; track copy) {
+        @for (c of feed.value().eventCategories; track c.code) {
+          <span class="inline-flex items-center gap-2 text-sm font-bold tracking-wide uppercase">
+            <svg [lucideIcon]="c.icon" [size]="16" class="text-peach"></svg>
+            {{ 'cat.event.' + c.code | translate: { fallback: c.name } }}
+          </span>
+        }
+      }
+    </div>
+  </div>
+}
+
+@if (feedError(); as error) {
+  <div class="container-page py-16">
+    <ev-error-state [error]="error" titleKey="home.loadError" (retry)="feed.reload()" />
+  </div>
+} @else {
+  <!-- Live stats -->
+  <section class="container-page py-14" [attr.aria-label]="'home.stats.label' | translate">
+    <div class="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-5" evReveal="stagger">
+      @for (stat of ['approvedVendors', 'cities', 'eventCategories', 'vendorCategories', 'packages']; track stat) {
+        <div class="rounded-3xl border border-line bg-white p-5 shadow-card max-md:last:col-span-2">
+          @if (feed.hasValue()) {
+            @let value = $any(feed.value().stats)[stat];
+            <p class="font-display text-4xl font-semibold tracking-tight text-brand-700">
+              <span aria-hidden="true" [evCountUp]="value"></span><span class="sr-only">{{ value }}</span>
+            </p>
+          } @else {
+            <div class="skeleton h-10 w-16"></div>
+          }
+          <p class="mt-1 text-sm font-semibold text-ink-soft">{{ 'home.stats.' + stat | translate }}</p>
+        </div>
+      }
+    </div>
+    <p class="mt-4 flex items-center gap-2 text-xs font-medium text-ink-mute">
+      <span class="relative flex size-2">
+        <span class="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-60"></span>
+        <span class="relative inline-flex size-2 rounded-full bg-success"></span>
+      </span>
+      {{ 'home.stats.live' | translate }}
+    </p>
+
+    @if (feed.hasValue() && feed.value().demoDataPresent) {
+      <div
+        class="mt-6 flex flex-col gap-3 rounded-3xl border-2 border-dashed border-ink/40 bg-peach/60 p-5 sm:flex-row sm:items-center"
+        role="note"
+      >
+        <span class="grid size-11 shrink-0 place-items-center rounded-full border-2 border-ink bg-white">
+          <svg lucideIcon="info" [size]="20"></svg>
+        </span>
+        <div>
+          <p class="font-bold text-ink">{{ 'home.demo.title' | translate }}</p>
+          <p class="text-sm text-ink-soft">{{ 'home.demo.body' | translate }}</p>
+        </div>
+      </div>
+    }
+  </section>
+
+  <!-- Event categories -->
+  <section id="events" class="container-page py-14">
+    <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between" evReveal>
+      <div>
+        <p class="eyebrow"><svg lucideIcon="party-popper" [size]="15"></svg>{{ 'home.events.eyebrow' | translate }}</p>
+        <h2 class="section-title mt-3">{{ 'home.events.title' | translate }}</h2>
+        <p class="section-lead">{{ 'home.events.lead' | translate }}</p>
+      </div>
+    </div>
+
+    <div class="mt-8 flex flex-wrap gap-2" role="group" [attr.aria-label]="'home.events.filterLabel' | translate">
+      <button
+        type="button"
+        class="chip"
+        [attr.aria-pressed]="activeGroup() === 'ALL'"
+        (click)="selectGroup('ALL')"
+      >
+        {{ 'groups.ALL' | translate }}
+      </button>
+      @for (g of categoriesByGroup(); track g.group) {
+        <button
+          type="button"
+          class="chip"
+          [attr.aria-pressed]="activeGroup() === g.group"
+          (click)="selectGroup(g.group)"
+        >
+          {{ 'groups.' + g.group | translate }}
+          <span class="text-xs opacity-70">{{ g.items.length }}</span>
+        </button>
+      }
+    </div>
+
+    @if (feed.hasValue()) {
+      <div class="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6" aria-live="polite">
+        @for (c of visibleEvents(); track c.code) {
+          <ev-event-card [category]="c" [compact]="true" />
+        }
+      </div>
+      @if (hiddenEventCount() > 0) {
+        <div class="mt-8 text-center">
+          <button type="button" class="btn btn-secondary" (click)="showAllEvents.set(true)">
+            {{ 'home.events.showAll' | translate: { count: filteredEvents().length } }}
+            <svg lucideIcon="chevron-down" [size]="16"></svg>
+          </button>
+        </div>
+      }
+    } @else {
+      <div class="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+        @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+          <div class="skeleton aspect-[3/4]"></div>
+        }
+      </div>
+    }
+  </section>
+
+  <!-- Trending -->
+  @if (feed.hasValue() && feed.value().trendingEvents.length) {
+    <section class="trending-band py-16" [attr.aria-labelledby]="'trending-title'">
+      <div class="container-page">
+        <div evReveal>
+          <p class="eyebrow"><svg lucideIcon="flame" [size]="15"></svg>{{ 'home.trending.eyebrow' | translate }}</p>
+          <h2 id="trending-title" class="section-title mt-3">{{ 'home.trending.title' | translate }}</h2>
+        </div>
+        <ul class="scroll-row mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4" evReveal="stagger">
+          @for (c of feed.value().trendingEvents; track c.code) {
+            <li class="w-[16rem] shrink-0 snap-start sm:w-[18rem]">
+              <ev-event-card [category]="c" [showTrending]="false" />
+            </li>
+          }
+        </ul>
+      </div>
+    </section>
+  }
+
+  <!-- Vendor services -->
+  <section id="services" class="container-page py-16">
+    <div evReveal>
+      <p class="eyebrow"><svg lucideIcon="store" [size]="15"></svg>{{ 'home.services.eyebrow' | translate }}</p>
+      <h2 class="section-title mt-3">{{ 'home.services.title' | translate }}</h2>
+      <p class="section-lead">{{ 'home.services.lead' | translate }}</p>
+    </div>
+    @if (feed.hasValue()) {
+      <ul class="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4" evReveal="stagger">
+        @for (s of feed.value().vendorCategories; track s.code) {
+          <li>
+            <a
+              [routerLink]="['/vendors']"
+              [queryParams]="{ category: s.code }"
+              class="group relative block aspect-[4/3] overflow-hidden rounded-3xl border-2 border-ink shadow-pop-sm transition-all hover:-translate-y-0.5 hover:shadow-pop"
+            >
+              <ev-category-visual [imageUrl]="s.imageUrl" [icon]="s.icon" [seed]="s.code" [compact]="true" />
+              <span class="absolute inset-0 bg-linear-to-t from-ink/85 via-ink/25 to-transparent"></span>
+              <span class="absolute inset-x-0 bottom-0 flex items-center gap-2 p-3 text-white sm:p-4">
+                <span class="grid size-8 shrink-0 place-items-center rounded-full bg-white/95 text-brand-700">
+                  <svg [lucideIcon]="s.icon" [size]="16"></svg>
+                </span>
+                <span class="text-sm leading-tight font-bold sm:text-base">
+                  {{ 'cat.vendor.' + s.code | translate: { fallback: s.name } }}
+                </span>
+              </span>
+            </a>
+          </li>
+        }
+      </ul>
+    } @else {
+      <div class="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+        @for (i of [1, 2, 3, 4, 5, 6, 7, 8]; track i) {
+          <div class="skeleton aspect-[4/3]"></div>
+        }
+      </div>
+    }
+  </section>
+
+  <!-- Featured vendors -->
+  <section class="bg-lavender/60 py-16">
+    <div class="container-page">
+      <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between" evReveal>
+        <div>
+          <p class="eyebrow"><svg lucideIcon="badge-check" [size]="15"></svg>{{ 'home.featured.eyebrow' | translate }}</p>
+          <h2 class="section-title mt-3">{{ 'home.featured.title' | translate }}</h2>
+          <p class="section-lead">{{ 'home.featured.lead' | translate }}</p>
+        </div>
+        <a routerLink="/vendors" class="btn btn-secondary shrink-0">
+          {{ 'home.featured.all' | translate }}
+          <svg lucideIcon="arrow-right" [size]="16"></svg>
+        </a>
+      </div>
+      @if (feed.hasValue()) {
+        @if (feed.value().featuredVendors.length) {
+          <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" evReveal="stagger">
+            @for (v of feed.value().featuredVendors.slice(0, 6); track v.slug) {
+              <ev-vendor-card [vendor]="v" />
+            }
+          </div>
+        } @else {
+          <p class="mt-10 text-ink-soft">{{ 'home.featured.none' | translate }}</p>
+        }
+      } @else {
+        <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          @for (i of [1, 2, 3]; track i) {
+            <div class="skeleton h-96"></div>
+          }
+        </div>
+      }
+    </div>
+  </section>
+
+  <!-- Budget packages -->
+  <section id="packages" class="container-page py-16">
+    <div evReveal>
+      <p class="eyebrow"><svg lucideIcon="indian-rupee" [size]="15"></svg>{{ 'home.packages.eyebrow' | translate }}</p>
+      <h2 class="section-title mt-3">{{ 'home.packages.title' | translate }}</h2>
+      <p class="section-lead">{{ 'home.packages.lead' | translate }}</p>
+    </div>
+    @if (feed.hasValue()) {
+      @if (feed.value().budgetPackages.length) {
+        <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4" evReveal="stagger">
+          @for (p of feed.value().budgetPackages; track p.id) {
+            <ev-package-card [pkg]="p" />
+          }
+        </div>
+      } @else {
+        <p class="mt-10 text-ink-soft">{{ 'home.packages.none' | translate }}</p>
+      }
+    } @else {
+      <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        @for (i of [1, 2, 3, 4]; track i) {
+          <div class="skeleton h-80"></div>
+        }
+      </div>
+    }
+  </section>
+}
+
+<!-- Budget split estimator -->
+<section id="budget" class="container-page py-16">
+  <div class="grid gap-10 rounded-5xl border-2 border-ink bg-white p-6 shadow-pop sm:p-10 lg:grid-cols-[0.9fr_1.1fr]">
+    <div evReveal>
+      <p class="eyebrow"><svg lucideIcon="calculator" [size]="15"></svg>{{ 'home.budget.eyebrow' | translate }}</p>
+      <h2 class="section-title mt-3">{{ 'home.budget.title' | translate }}</h2>
+      <p class="section-lead">{{ 'home.budget.lead' | translate }}</p>
+
+      <div class="mt-8 grid gap-5">
+        <div>
+          <label for="budget-event" class="field-label">{{ 'home.budget.eventType' | translate }}</label>
+          <select
+            id="budget-event"
+            class="input"
+            [ngModel]="budgetEvent()"
+            (ngModelChange)="budgetEvent.set($event)"
+          >
+            @for (g of categoriesByGroup(); track g.group) {
+              <optgroup [label]="'groups.' + g.group | translate">
+                @for (c of g.items; track c.code) {
+                  <option [value]="c.code">{{ 'cat.event.' + c.code | translate: { fallback: c.name } }}</option>
+                }
+              </optgroup>
+            } @empty {
+              <option value="sangeet">Sangeet</option>
+            }
+          </select>
+        </div>
+        <div>
+          <label for="budget-total" class="field-label">{{ 'home.budget.total' | translate }}</label>
+          <div class="relative">
+            <span class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 font-bold text-ink-soft">₹</span>
+            <input
+              id="budget-total"
+              class="input pl-9"
+              type="number"
+              inputmode="numeric"
+              min="0"
+              step="5000"
+              aria-describedby="budget-total-hint"
+              [ngModel]="budgetTotal()"
+              (ngModelChange)="setBudget($event)"
+            />
+          </div>
+          <p id="budget-total-hint" class="field-hint">{{ inr(budgetTotal()) }}</p>
+          <div class="mt-3 flex flex-wrap gap-2">
+            @for (amount of budgetPresets; track amount) {
+              <button
+                type="button"
+                class="chip text-sm"
+                [attr.aria-pressed]="budgetTotal() === amount"
+                (click)="setBudget(amount)"
+              >
+                {{ inr(amount) }}
+              </button>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="min-w-0" aria-live="polite">
+      @if (budgetDetail.error()) {
+        <ev-error-state [retryable]="true" (retry)="budgetDetail.reload()" />
+      } @else if (budgetRows().length) {
+        <ul class="flex flex-col gap-4">
+          @for (row of budgetRows(); track row.service.code) {
+            <li>
+              <div class="flex items-center justify-between gap-3 text-sm">
+                <span class="flex min-w-0 items-center gap-2 font-bold text-ink">
+                  <svg [lucideIcon]="row.service.icon" [size]="16" class="shrink-0 text-brand-600"></svg>
+                  <span class="truncate">{{ 'cat.vendor.' + row.service.code | translate: { fallback: row.service.name } }}</span>
+                  @if (row.essential) {
+                    <span class="badge bg-success-soft text-success">{{ 'home.budget.essential' | translate }}</span>
+                  }
+                </span>
+                <span class="shrink-0 font-extrabold text-ink">{{ inr(row.amount) }}</span>
+              </div>
+              <div class="mt-2 h-3 overflow-hidden rounded-full bg-lavender" aria-hidden="true">
+                <div
+                  class="h-full rounded-full border-r-2 border-ink bg-brand-600 transition-[width] duration-500"
+                  [style.width.%]="row.percent"
+                ></div>
+              </div>
+              <p class="mt-1 text-xs text-ink-mute">{{ row.percent }}%</p>
+            </li>
+          }
+        </ul>
+        <p class="mt-6 flex items-start gap-2 rounded-2xl bg-cream px-4 py-3 text-xs text-ink-soft">
+          <svg lucideIcon="info" [size]="15" class="mt-0.5 shrink-0"></svg>
+          {{ 'home.budget.disclaimer' | translate }}
+        </p>
+      } @else {
+        <div class="flex flex-col gap-4">
+          @for (i of [1, 2, 3, 4, 5]; track i) {
+            <div class="skeleton h-10"></div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+</section>
+
+<!-- How it works -->
+<section id="how-it-works" class="bg-blush/60 py-16">
+  <div class="container-page">
+    <div class="text-center" evReveal>
+      <p class="eyebrow justify-center"><svg lucideIcon="compass" [size]="15"></svg>{{ 'home.how.eyebrow' | translate }}</p>
+      <h2 class="section-title mx-auto mt-3 max-w-2xl">{{ 'home.how.title' | translate }}</h2>
+    </div>
+    <ol class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4" evReveal="stagger">
+      @for (step of steps; track step.key; let i = $index) {
+        <li class="relative rounded-3xl border-2 border-ink bg-white p-6 shadow-pop-sm">
+          <span class="font-display absolute -top-5 right-5 text-6xl font-semibold text-brand-200" aria-hidden="true">{{
+            i + 1
+          }}</span>
+          <span class="grid size-12 place-items-center rounded-2xl border-2 border-ink bg-peach text-ink">
+            <svg [lucideIcon]="step.icon" [size]="22"></svg>
+          </span>
+          <h3 class="mt-5 text-lg font-bold text-ink">{{ 'home.how.' + step.key + '.title' | translate }}</h3>
+          <p class="mt-2 text-sm text-ink-soft">{{ 'home.how.' + step.key + '.body' | translate }}</p>
+          <span
+            class="badge mt-4"
+            [class]="step.live ? 'bg-success-soft text-success' : 'bg-lavender text-brand-700'"
+          >
+            {{ (step.live ? 'common.availableNow' : 'common.comingSoon') | translate }}
+          </span>
+        </li>
+      }
+    </ol>
+  </div>
+</section>
+
+<!-- AI assistant preview -->
+<section class="container-page py-16">
+  <div class="grid items-center gap-10 lg:grid-cols-2">
+    <div evReveal>
+      <p class="eyebrow"><svg lucideIcon="bot" [size]="15"></svg>{{ 'home.ai.eyebrow' | translate }}</p>
+      <h2 class="section-title mt-3">{{ 'home.ai.title' | translate }}</h2>
+      <p class="section-lead">{{ 'home.ai.lead' | translate }}</p>
+      <ul class="mt-6 flex flex-col gap-3">
+        @for (point of ['one', 'two', 'three']; track point) {
+          <li class="flex items-start gap-3 text-ink-soft">
+            <span class="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-brand-600 text-white">
+              <svg lucideIcon="check" [size]="14"></svg>
+            </span>
+            {{ 'home.ai.points.' + point | translate }}
+          </li>
+        }
+      </ul>
+      <span class="badge mt-6 bg-lavender px-3 py-1 text-brand-700">
+        <svg lucideIcon="hourglass" [size]="13"></svg>
+        {{ 'common.comingSoon' | translate }}
+      </span>
+    </div>
+
+    <figure class="relative" evReveal>
+      <div class="overflow-hidden rounded-4xl border-2 border-ink shadow-pop">
+        <img
+          src="/images/misc/ai-planning.webp"
+          alt=""
+          width="1200"
+          height="800"
+          loading="lazy"
+          decoding="async"
+          class="aspect-[3/2] w-full object-cover"
+        />
+      </div>
+      <div
+        class="relative -mt-24 mr-4 ml-auto max-w-sm rounded-3xl border-2 border-ink bg-white p-4 shadow-pop sm:-mt-28"
+      >
+        <p class="mb-3 text-xs font-extrabold tracking-wider text-ink-mute uppercase">
+          {{ 'home.ai.example' | translate }}
+        </p>
+        <p class="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-brand-600 px-3 py-2 text-sm text-white">
+          {{ 'home.ai.chatUser' | translate }}
+        </p>
+        <p class="mt-2 w-fit max-w-[90%] rounded-2xl rounded-bl-md bg-lavender px-3 py-2 text-sm text-ink">
+          {{ 'home.ai.chatBot' | translate }}
+        </p>
+      </div>
+      <figcaption class="sr-only">{{ 'home.ai.example' | translate }}</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- Planning tools -->
+<section class="container-page pb-16">
+  <div evReveal>
+    <p class="eyebrow"><svg lucideIcon="list-checks" [size]="15"></svg>{{ 'home.tools.eyebrow' | translate }}</p>
+    <h2 class="section-title mt-3">{{ 'home.tools.title' | translate }}</h2>
+  </div>
+  <ul class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" evReveal="stagger">
+    @for (tool of tools; track tool.key) {
+      <li class="rounded-3xl border border-line bg-white p-6 shadow-card">
+        <span class="grid size-12 place-items-center rounded-2xl bg-blush text-brand-700">
+          <svg [lucideIcon]="tool.icon" [size]="22"></svg>
+        </span>
+        <h3 class="mt-4 font-bold text-ink">{{ 'home.tools.' + tool.key + '.title' | translate }}</h3>
+        <p class="mt-1.5 text-sm text-ink-soft">{{ 'home.tools.' + tool.key + '.body' | translate }}</p>
+        <span class="badge mt-4 bg-lavender text-brand-700">{{ 'common.comingSoon' | translate }}</span>
+      </li>
+    }
+  </ul>
+</section>
+
+<!-- FAQ -->
+<section id="faq" class="bg-white py-16">
+  <div class="container-page grid gap-10 lg:grid-cols-[0.8fr_1.2fr]">
+    <div evReveal>
+      <p class="eyebrow"><svg lucideIcon="circle-question-mark" [size]="15"></svg>{{ 'home.faq.eyebrow' | translate }}</p>
+      <h2 class="section-title mt-3">{{ 'home.faq.title' | translate }}</h2>
+    </div>
+    <div class="flex flex-col gap-3">
+      @for (q of faqs; track q) {
+        <details class="faq group rounded-3xl border-2 border-ink bg-cream px-5 py-1 open:bg-white open:shadow-pop-sm">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-bold text-ink">
+            {{ 'home.faq.' + q + '.q' | translate }}
+            <svg lucideIcon="chevron-down" [size]="20" class="shrink-0 transition-transform group-open:rotate-180"></svg>
+          </summary>
+          <p class="pb-5 text-ink-soft">{{ 'home.faq.' + q + '.a' | translate }}</p>
+        </details>
+      }
+    </div>
+  </div>
+</section>
+
+<!-- Call to action -->
+<section class="container-page py-16">
+  <div
+    class="relative grid overflow-hidden rounded-5xl border-2 border-ink bg-brand-600 text-white shadow-pop lg:grid-cols-[1.2fr_1fr]"
+    evReveal
+  >
+    <div class="relative z-10 p-8 sm:p-12">
+      <h2 class="font-display text-[clamp(2rem,1.4rem+2.4vw,3.25rem)] leading-tight font-semibold">
+        {{ 'home.cta.title' | translate }}
+      </h2>
+      <p class="mt-4 max-w-lg text-lg text-white/85">{{ 'home.cta.lead' | translate }}</p>
+      <div class="mt-8 flex flex-wrap gap-3">
+        @if (auth.isAuthenticated()) {
+          <a [routerLink]="auth.homeRoute()" class="btn btn-secondary btn-lg">
+            {{ 'nav.dashboard' | translate }}
+            <svg lucideIcon="arrow-right" [size]="18"></svg>
+          </a>
+        } @else {
+          <a routerLink="/register" class="btn btn-secondary btn-lg">
+            {{ 'home.cta.customer' | translate }}
+            <svg lucideIcon="arrow-right" [size]="18"></svg>
+          </a>
+          <a
+            routerLink="/register"
+            [queryParams]="{ as: 'vendor' }"
+            class="btn btn-lg border-2 border-white/80 text-white hover:bg-white/10"
+          >
+            <svg lucideIcon="store" [size]="18"></svg>
+            {{ 'home.cta.vendor' | translate }}
+          </a>
+        }
+      </div>
+    </div>
+    <img
+      src="/images/misc/cta-celebration.webp"
+      alt=""
+      width="1200"
+      height="800"
+      loading="lazy"
+      decoding="async"
+      class="h-64 w-full object-cover lg:h-full"
+    />
+  </div>
+</section>

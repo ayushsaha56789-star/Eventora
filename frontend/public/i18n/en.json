@@ -1,0 +1,524 @@
+{
+  "nav": {
+    "home": "Home",
+    "vendors": "Vendors",
+    "events": "Events",
+    "howItWorks": "How it works",
+    "faq": "FAQ",
+    "skip": "Skip to content",
+    "dashboard": "Dashboard",
+    "logout": "Log out",
+    "login": "Sign in",
+    "getStarted": "Get started",
+    "homeAria": "Eventora home",
+    "main": "Main",
+    "menu": "Menu",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu"
+  },
+  "lang": {
+    "label": "Language",
+    "en": "English",
+    "hi": "हिन्दी (Hindi)"
+  },
+  "titles": {
+    "home": "Plan every celebration",
+    "vendors": "Find vendors",
+    "login": "Sign in",
+    "register": "Create account",
+    "customer": "My dashboard",
+    "vendor": "Vendor dashboard",
+    "admin": "Admin dashboard",
+    "account": "Account settings",
+    "notFound": "Page not found"
+  },
+  "common": {
+    "retry": "Try again",
+    "refresh": "Refresh",
+    "comingSoon": "Coming soon",
+    "availableNow": "Available now",
+    "soon": "Soon",
+    "optional": "optional",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "demo": {
+    "badge": "Demo data",
+    "tooltip": "Sample data for trying Eventora. Not a real business, price or account."
+  },
+  "roles": {
+    "CUSTOMER": "Customer",
+    "VENDOR": "Vendor",
+    "ADMIN": "Admin"
+  },
+  "status": {
+    "PENDING": "Pending review",
+    "APPROVED": "Approved",
+    "REJECTED": "Rejected",
+    "SUSPENDED": "Suspended"
+  },
+  "groups": {
+    "ALL": "All",
+    "PERSONAL": "Personal",
+    "WEDDING": "Wedding",
+    "COLLEGE": "College",
+    "TRADITIONAL": "Traditional",
+    "CORPORATE": "Corporate",
+    "CUSTOM": "Custom"
+  },
+  "price": {
+    "from": "Starting from",
+    "fromSample": "Sample starting price",
+    "onRequest": "Price on request",
+    "perGuest": "guest",
+    "perHour": "hour",
+    "perDay": "day",
+    "price": "Price",
+    "samplePrice": "Sample price",
+    "sample": "sample"
+  },
+  "package": {
+    "guestsRange": "{{min}}–{{max}} guests",
+    "guestsUpTo": "Up to {{max}} guests",
+    "guestsFrom": "{{min}}+ guests"
+  },
+  "vendor": {
+    "featured": "Featured",
+    "noReviews": "No reviews yet",
+    "reviews": "{{count}} reviews"
+  },
+  "errors": {
+    "loadTitle": "We couldn't load this",
+    "loadBody": "Something went wrong on our side. Please try again.",
+    "reference": "Reference: {{id}}",
+    "NETWORK": "We can't reach Eventora right now. Check your connection and try again.",
+    "UNKNOWN": "Something went wrong. Please try again.",
+    "VALIDATION_FAILED": "Some details need fixing. Check the highlighted fields.",
+    "MALFORMED_REQUEST": "The request couldn't be read. Please reload the page and try again.",
+    "UNAUTHENTICATED": "Please sign in to continue.",
+    "TOKEN_INVALID": "Your session has ended. Please sign in again.",
+    "INVALID_CREDENTIALS": "That email and password don't match. Check them and try again.",
+    "FORBIDDEN": "You don't have access to this.",
+    "ACCOUNT_SUSPENDED": "This account is suspended. Please contact support.",
+    "NOT_FOUND": "We couldn't find what you were looking for.",
+    "METHOD_NOT_ALLOWED": "That action isn't supported.",
+    "UNSUPPORTED_MEDIA_TYPE": "That request format isn't supported.",
+    "EMAIL_TAKEN": "An account with this email already exists.",
+    "CONCURRENT_UPDATE": "This was changed somewhere else. Reload and try again.",
+    "DATA_CONFLICT": "This conflicts with existing data. Please check and try again.",
+    "TOO_MANY_ATTEMPTS": "Too many sign-in attempts. Please wait a few minutes and try again.",
+    "INTERNAL_ERROR": "Something went wrong on our side. Please try again."
+  },
+  "validation": {
+    "server": "{{fallback}}",
+    "invalid": "Check this value.",
+    "maxLength": "Use at most {{max}} characters.",
+    "fullNameRequired": "Enter your name.",
+    "emailRequired": "Enter your email.",
+    "email": "Enter a valid email address, like name@example.com.",
+    "passwordRequired": "Enter your password.",
+    "passwordLength": "Use 8 to 72 characters.",
+    "passwordPattern": "Use at least one letter and one number.",
+    "phoneRequired": "Enter a phone number.",
+    "phone": "Enter a valid phone number, like +91 98765 43210.",
+    "cityRequired": "Enter the city you work in.",
+    "businessNameRequired": "Enter your business name.",
+    "vendorCategoryRequired": "Choose the main service you offer."
+  },
+  "footer": {
+    "blurb": "Plan birthdays, weddings, college fests, festivals and office events with the right vendors, all in one place.",
+    "demoNote": "Vendors, prices and packages marked “Demo data” are samples for trying the app.",
+    "explore": "Explore",
+    "packages": "Budget packages",
+    "account": "Get started",
+    "planEvent": "Plan an event",
+    "listBusiness": "List your business",
+    "rights": "A student project. All rights reserved.",
+    "madeIn": "Made in India for every kind of celebration."
+  },
+  "home": {
+    "loadError": "We couldn't load the home page",
+    "hero": {
+      "eyebrow": "Plan · Discover · Celebrate",
+      "titleA": "Every celebration,",
+      "titleHighlight": "planned",
+      "titleB": "in one place.",
+      "lead": "Find venues, caterers, decorators, DJs and more for birthdays, weddings, college fests and festivals, and keep your plan on budget.",
+      "popular": "Popular:",
+      "stickerA": "Mehendi ready",
+      "stickerB": "Party mode"
+    },
+    "search": {
+      "label": "Search vendors",
+      "eventType": "What are you planning?",
+      "anyEvent": "Any event",
+      "city": "City",
+      "cityPlaceholder": "e.g. Pune",
+      "submit": "Find vendors"
+    },
+    "stats": {
+      "label": "Eventora in numbers",
+      "live": "Live numbers from the Eventora database",
+      "approvedVendors": "Approved vendors",
+      "cities": "Cities",
+      "eventCategories": "Event types",
+      "vendorCategories": "Vendor services",
+      "packages": "Packages"
+    },
+    "demo": {
+      "title": "You're looking at demo data",
+      "body": "The vendors, prices and packages shown here are fictional samples so you can try Eventora. They are labelled “Demo data” wherever they appear."
+    },
+    "events": {
+      "eyebrow": "Event types",
+      "title": "What are we celebrating?",
+      "lead": "Pick an event to see the vendors who cover it.",
+      "filterLabel": "Filter event types by group",
+      "showAll": "Show all {{count}}",
+      "trending": "Trending",
+      "findVendors": "Find vendors"
+    },
+    "trending": {
+      "eyebrow": "Trending now",
+      "title": "What people are planning"
+    },
+    "services": {
+      "eyebrow": "Vendor services",
+      "title": "Everything your event needs",
+      "lead": "From the venue to the last return gift, browse vendors by the service they offer."
+    },
+    "featured": {
+      "eyebrow": "Featured vendors",
+      "title": "Vendors worth a look",
+      "lead": "Approved vendors picked by the Eventora team.",
+      "all": "See all vendors",
+      "none": "No featured vendors yet."
+    },
+    "packages": {
+      "eyebrow": "Budget packages",
+      "title": "Packages for every budget",
+      "lead": "Ready-made bundles from vendors, so you can compare what's included at a glance.",
+      "none": "No packages yet."
+    },
+    "budget": {
+      "eyebrow": "Budget estimator",
+      "title": "Where should the money go?",
+      "lead": "Choose an event and your total budget to see a typical split across services.",
+      "eventType": "Event",
+      "total": "Total budget",
+      "essential": "Essential",
+      "disclaimer": "This is a rough guide based on typical event budgets, not a quote. Real prices depend on the vendor, city, date and guest count."
+    },
+    "how": {
+      "eyebrow": "How it works",
+      "title": "From idea to celebration in four steps",
+      "pick": {
+        "title": "Pick your event",
+        "body": "Choose from birthdays, weddings, college fests, festivals, office events or your own idea."
+      },
+      "discover": {
+        "title": "Discover vendors",
+        "body": "Filter approved vendors by service, event type and city."
+      },
+      "compare": {
+        "title": "Compare packages",
+        "body": "Put packages side by side and save the vendors you like."
+      },
+      "book": {
+        "title": "Send a booking request",
+        "body": "Ask for a date and track the vendor's reply in your dashboard."
+      }
+    },
+    "ai": {
+      "eyebrow": "AI planning assistant",
+      "title": "A planning buddy that knows Indian events",
+      "lead": "Ask in English or Hindi and get a checklist, a budget split and vendor ideas for your event.",
+      "points": {
+        "one": "Suggests the services your event needs, in the right order",
+        "two": "Splits your budget and flags what's essential",
+        "three": "Works without it too: the assistant is optional"
+      },
+      "example": "Example conversation",
+      "chatUser": "Sangeet for 150 guests in Pune, budget ₹3 lakh. Where do I start?",
+      "chatBot": "Book the venue and caterer first: together they're usually about half the budget. Then lock in the DJ and decor."
+    },
+    "tools": {
+      "eyebrow": "Planning tools",
+      "title": "Your whole plan, in one dashboard",
+      "budget": {
+        "title": "Budget tracker",
+        "body": "Set a budget per service and see what's left."
+      },
+      "guests": {
+        "title": "Guest list",
+        "body": "Keep track of invites and RSVPs."
+      },
+      "checklist": {
+        "title": "Checklist",
+        "body": "Tick off tasks as you book each vendor."
+      },
+      "timeline": {
+        "title": "Timeline",
+        "body": "See what to do and when, up to the big day."
+      }
+    },
+    "faq": {
+      "eyebrow": "FAQ",
+      "title": "Questions, answered",
+      "what": {
+        "q": "What is Eventora?",
+        "a": "Eventora helps you plan events in India: pick an event type, find vendors such as venues, caterers and decorators, and keep your plan in one place."
+      },
+      "free": {
+        "q": "Is Eventora free to use?",
+        "a": "Yes. Creating an account and browsing vendors is free. Eventora does not take payments."
+      },
+      "real": {
+        "q": "Are the vendors and prices real?",
+        "a": "Not yet. The vendors, prices and packages you see now are demo data, clearly labelled, so you can try the app. Real vendors appear once they sign up and are approved."
+      },
+      "book": {
+        "q": "Can I book a vendor?",
+        "a": "Not yet. Today you can browse vendors and packages. Booking requests, where you ask a vendor for a date and track their reply, are coming soon."
+      },
+      "vendors": {
+        "q": "I'm a vendor. How do I join?",
+        "a": "Create a vendor account with your business name, main service and city. An admin reviews every new vendor before their profile appears in search."
+      },
+      "hindi": {
+        "q": "Can I use Eventora in Hindi?",
+        "a": "Yes. Use the EN / हिं switch at the top of any page. Your choice is remembered on this device and can be saved to your account."
+      }
+    },
+    "cta": {
+      "title": "Ready to plan something special?",
+      "lead": "Create a free account to start planning, or list your business and reach people planning their next celebration.",
+      "customer": "Start planning",
+      "vendor": "List your business"
+    }
+  },
+  "auth": {
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "side": {
+      "title": "Why plan with Eventora?",
+      "one": "Every vendor is reviewed by our team before they appear",
+      "two": "35 event types, from mehendi to office parties",
+      "three": "Use it in English or Hindi"
+    },
+    "fields": {
+      "email": "Email",
+      "password": "Password",
+      "fullName": "Full name",
+      "phone": "Phone",
+      "city": "City",
+      "language": "Preferred language",
+      "businessName": "Business name",
+      "vendorCategory": "Main service"
+    },
+    "login": {
+      "title": "Welcome back",
+      "lead": "Sign in to pick up your planning where you left off.",
+      "expired": "Your session has ended. Please sign in again.",
+      "submit": "Sign in",
+      "submitting": "Signing in…",
+      "noAccount": "New to Eventora?",
+      "createOne": "Create an account"
+    },
+    "demo": {
+      "title": "Demo accounts (development only)",
+      "body": "Seeded accounts for testing. They all use the password Demo@12345.",
+      "use": "Use"
+    },
+    "password": {
+      "length": "8–72 characters",
+      "letter": "A letter",
+      "number": "A number",
+      "met": "(done)",
+      "notMet": "(not yet)"
+    },
+    "register": {
+      "title": "Create your account",
+      "lead": "It's free. Plan your events, or list your business for people planning theirs.",
+      "accountType": "I want to",
+      "as": {
+        "CUSTOMER": {
+          "title": "Plan an event",
+          "body": "Find vendors and organise your celebration."
+        },
+        "VENDOR": {
+          "title": "Offer my services",
+          "body": "List my business so people can find me."
+        }
+      },
+      "vendorNote": "New vendor accounts are reviewed by an admin before they appear in search. You can sign in straight away.",
+      "chooseCategory": "Choose a service",
+      "categoriesFailed": "We couldn't load the list of services.",
+      "signInInstead": "Sign in instead",
+      "submit": "Create account",
+      "submitVendor": "Create vendor account",
+      "submitting": "Creating your account…",
+      "haveAccount": "Already have an account?",
+      "signIn": "Sign in"
+    }
+  },
+  "vendors": {
+    "eyebrow": "Vendor directory",
+    "title": "Find the right vendors",
+    "lead": "Every vendor listed here has been approved by the Eventora team.",
+    "filters": {
+      "label": "Filter vendors",
+      "keywordLabel": "Search",
+      "keywordPlaceholder": "Name or keyword",
+      "keyword": "“{{value}}”",
+      "city": "City",
+      "anyCity": "Any city",
+      "service": "Service",
+      "anyService": "Any service",
+      "eventType": "Event type",
+      "anyEvent": "Any event",
+      "apply": "Search",
+      "inCity": "In {{value}}",
+      "remove": "Remove filter: {{name}}",
+      "clear": "Clear filters"
+    },
+    "count": "Matching vendors: {{count}}",
+    "loading": "Loading vendors…",
+    "resultsTitle": "Vendors",
+    "pagination": "Pages",
+    "pageN": "Page {{page}}",
+    "empty": {
+      "title": "No vendors match yet",
+      "body": "Try another city or service, or clear some filters.",
+      "browseEvents": "Browse event types"
+    },
+    "pastEnd": {
+      "title": "There's nothing on this page",
+      "body": "This page is past the end of the results.",
+      "first": "Go to the first page"
+    },
+    "profileSoon": "Full vendor profiles, favourites and package comparison are coming soon."
+  },
+  "dash": {
+    "quickActions": "Quick actions",
+    "demoAccount": "You're signed in with a demo account. Anything you change here is sample data.",
+    "nav": {
+      "label": "Dashboard",
+      "overview": "Overview",
+      "findVendors": "Find vendors",
+      "myEvents": "My events",
+      "bookings": "Bookings",
+      "budget": "Budget",
+      "guests": "Guests",
+      "assistant": "AI assistant",
+      "checklist": "Checklist",
+      "profile": "Business profile",
+      "services": "Services & packages",
+      "availability": "Availability",
+      "requests": "Booking requests",
+      "vendorApprovals": "Vendor approvals",
+      "users": "Users",
+      "categories": "Categories",
+      "account": "Account settings"
+    },
+    "customer": {
+      "greeting": "Hi {{name}}, let's plan something",
+      "lead": "Start by finding vendors. Your events, bookings and budget will live here soon.",
+      "findVendors": "Find vendors",
+      "findVendorsBody": "Browse approved vendors by service, event and city.",
+      "nearYou": "Vendors in {{city}}",
+      "nearYouBody": "See who works in your city.",
+      "addCity": "Add your city",
+      "addCityBody": "Save your city to see vendors near you.",
+      "estimate": "Estimate a budget",
+      "estimateBody": "See a typical split across services.",
+      "toolsTitle": "Your planning space",
+      "toolsLead": "These tools are on the way. We'll switch them on here as they're ready.",
+      "tools": {
+        "myEvents": "Create events with a date, city, guest count and budget.",
+        "bookings": "Send booking requests and track vendor replies.",
+        "budget": "Track what you've planned and spent per service.",
+        "guests": "Manage your guest list and RSVPs.",
+        "assistant": "Ask for a checklist and a budget split in English or Hindi.",
+        "checklist": "Tick off tasks as you go."
+      },
+      "ideasTitle": "Ideas people are planning"
+    },
+    "vendor": {
+      "title": "Vendor dashboard",
+      "status": {
+        "PENDING": {
+          "title": "Your business is waiting for approval",
+          "body": "An admin reviews every new vendor. Until then your profile doesn't appear in search."
+        },
+        "APPROVED": {
+          "title": "Your business is approved and listed",
+          "body": "Customers can find you in the vendor directory."
+        },
+        "REJECTED": {
+          "title": "Your business wasn't approved",
+          "body": "Your profile isn't listed. Contact the Eventora team to find out more."
+        },
+        "SUSPENDED": {
+          "title": "Your business is suspended",
+          "body": "Your profile is hidden from search. Contact the Eventora team for help."
+        }
+      },
+      "profileTitle": "Business profile",
+      "mainService": "Main service",
+      "city": "City",
+      "startingPrice": "Starting price",
+      "notSet": "Not set yet",
+      "serviceAreas": "Service areas",
+      "alsoOffers": "Also offers",
+      "numbersTitle": "Your listings",
+      "services": "Services",
+      "packages": "Packages",
+      "nextTitle": "Coming next",
+      "next": {
+        "profile": "Edit your profile, photos and service areas",
+        "services": "Add services and packages with prices",
+        "availability": "Mark the dates you're free",
+        "requests": "Reply to booking requests"
+      }
+    },
+    "admin": {
+      "greeting": "Hi {{name}}",
+      "lead": "An overview of users, vendors and the catalogue.",
+      "totals": "Totals",
+      "tiles": {
+        "users": "Users",
+        "vendors": "Vendor accounts",
+        "eventCategories": "Event types",
+        "vendorCategories": "Vendor services"
+      },
+      "usersByRole": "Users by role",
+      "vendorsByStatus": "Vendors by status",
+      "pendingNote": "Vendors waiting for review: {{count}}. Approval tools are coming soon.",
+      "demoUsers": "Demo accounts included in these numbers: {{count}}.",
+      "toolsSoon": "Vendor approvals, user management and category editing are coming soon."
+    }
+  },
+  "account": {
+    "title": "Account settings",
+    "lead": "Update your details and language.",
+    "detailsTitle": "Your details",
+    "emailHint": "Your email is used to sign in and can't be changed here.",
+    "phoneHint": "Leave empty to remove your phone number.",
+    "save": "Save changes",
+    "saving": "Saving…",
+    "saved": "Your changes are saved.",
+    "discard": "Discard changes",
+    "summaryTitle": "Account",
+    "role": "Account type",
+    "verification": "Verification",
+    "vendorProfileSoon": "Editing your business profile is coming soon.",
+    "securityTitle": "Password",
+    "securitySoon": "Changing your password is coming soon."
+  },
+  "notFound": {
+    "title": "This page took the day off",
+    "body": "The link may be broken or the page may have moved.",
+    "home": "Back to home"
+  }
+}

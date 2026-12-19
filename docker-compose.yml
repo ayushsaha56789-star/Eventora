@@ -1,0 +1,27 @@
+# Optional local services for Eventora (alternative to installing PostgreSQL yourself).
+# Start the database:   docker compose up -d db
+# Stop it:              docker compose down          (data is kept in the named volume)
+# Reset all data:       docker compose down -v
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: eventora-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-eventora}
+      POSTGRES_USER: ${DB_USERNAME:-eventora}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-eventora}
+      TZ: UTC
+    ports:
+      # Host port 5433 so it does not clash with a locally installed PostgreSQL on 5432.
+      - "${DOCKER_DB_PORT:-5433}:5432"
+    volumes:
+      - eventora-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-eventora} -d ${DB_NAME:-eventora}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  eventora-db-data:

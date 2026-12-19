@@ -1,0 +1,42 @@
+package com.eventora.user;
+
+import com.eventora.vendor.VerificationStatus;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+
+/** Response and request bodies for the signed-in user's own account. */
+public final class UserDtos {
+
+    private UserDtos() {}
+
+    /** Returned after login and registration. {@code demo} marks a DEMO DATA account. */
+    public record UserSummaryDto(Long id, String email, String fullName, Role role, String preferredLanguage,
+                                 boolean demo) {
+        public static UserSummaryDto from(User u) {
+            return new UserSummaryDto(u.getId(), u.getEmail(), u.getFullName(), u.getRole(), u.getPreferredLanguage(),
+                    u.isDemo());
+        }
+    }
+
+    /** Full account view. Exactly one of {@code customer} / {@code vendor} is present (none for admins). */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record UserProfileDto(Long id, String email, String fullName, String phone, Role role,
+                                 String preferredLanguage, boolean demo, CustomerPart customer, VendorPart vendor) {}
+
+    public record CustomerPart(String city) {}
+
+    public record VendorPart(String businessName, String slug, String city, VerificationStatus verificationStatus,
+                             String primaryCategoryCode) {}
+
+    /**
+     * Partial update: only non-null fields change. An empty {@code phone} clears it.
+     * {@code city} applies to customers only (a vendor's city is part of the vendor profile).
+     */
+    public record UpdateProfileRequest(
+            @Size(min = 1, max = 120, message = "Use 1 to 120 characters.")
+            @Pattern(regexp = ".*\\S.*", message = "Enter your name.") String fullName,
+            @Pattern(regexp = "^$|^[+0-9 ()-]{7,20}$", message = "Enter a valid phone number.") String phone,
+            @Size(max = 80, message = "Use at most 80 characters.") String city,
+            @Pattern(regexp = "^(en|hi)$", message = "Language must be en or hi.") String preferredLanguage) {}
+}

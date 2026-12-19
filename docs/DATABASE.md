@@ -1,0 +1,170 @@
+# Eventora — Database Design (PostgreSQL)
+
+## Conventions
+
+- Table names are snake_case and plural.
+- Primary keys are `id BIGINT GENERATED ALWAYS AS IDENTITY`.
+- Public links never expose numeric ids. They use random tokens or slugs, such as invitation tokens and vendor slugs.
+- Audit fields on every mutable table: `created_at TIMESTAMPTZ NOT NULL DEFAULT now()` and `updated_at TIMESTAMPTZ NOT NULL DEFAULT now()`. JPA updates `updated_at`.
+- Money uses `NUMERIC(12,2)`, mapped to `BigDecimal` in Java. Currency is INR by default.
+- Enums are stored as `VARCHAR`, with a `CHECK` constraint listing the allowed values.
+- Demo rows carry `is_demo BOOLEAN NOT NULL DEFAULT false`, and the UI shows a **DEMO** badge for them.
+- Foreign keys use `ON DELETE CASCADE` only when the child row means nothing without its parent, for example an event and its tasks. Everything else uses `RESTRICT`.
+- The schema is owned by Flyway (`V<n>__*.sql`). Hibernate runs with `ddl-auto=validate`.
+
+**Phase column:** ✅ = created in Phase 1 · `P2` … `P8` = planned phase.
+
+## Entities
+
+### Identity
+
+| # | Table | Key columns | Constraints / indexes | Phase |
+|---|---|---|---|---|
+| 1 | `users` (User) | email, password_hash, full_name, phone, role (CUSTOMER/VENDOR/ADMIN), status (ACTIVE/SUSPENDED), preferred_language (en/hi), last_login_at, is_demo | `UNIQUE(lower(email))`, `CHECK role`, `CHECK status` | ✅ |
+| 2 | `customer_profiles` (CustomerProfile) | user_id → users, city, avatar_url | `UNIQUE(user_id)` (1:1) | ✅ |
+| 3 | `vendor_profiles` (VendorProfile) | user_id → users, business_name, slug, tagline, description, city, address, latitude, longitude, phone, email, website, instagram, years_in_business, starting_price, verification_status (PENDING/APPROVED/REJECTED/SUSPENDED), verified_at, featured, rating_avg, review_count, cover_image_url, logo_url, cancellation_policy, is_demo, version | `UNIQUE(user_id)`, `UNIQUE(slug)`, index on (verification_status, city) | ✅ |
+
+### Catalogue
+
+| # | Table | Key columns | Constraints / indexes | Phase |
+|---|---|---|---|---|
+| 4 | `event_categories` (EventCategory) | code, group_code (PERSONAL/WEDDING/COLLEGE/TRADITIONAL/CORPORATE/CUSTOM), name, description, icon, image_url, trending, sort_order, active | `UNIQUE(code)` | ✅ |
+| 5 | `vendor_categories` (VendorCategory) | code, name, description, icon, image_url, sort_order, active | `UNIQUE(code)` | ✅ |
+| — | `event_category_services` (join) | event_category_id, vendor_category_id, essential, default_budget_percent | PK(event_category_id, vendor_category_id). Holds the suggested services and budget split for each event type | ✅ |
+| — | `checklist_templates` | event_category_id, title_key, days_before_event, priority, vendor_category_id | index(event_category_id) | P4 |
+
+### Marketplace
+
+| # | Table | Key columns | Constraints / indexes | Phase |
+|---|---|---|---|---|
+| — | `vendor_profile_categories` (join, M:N) | vendor_profile_id, vendor_category_id, primary_category | PK(vendor, category) | ✅ |
+| — | `vendor_service_areas` | vendor_profile_id, city | `UNIQUE(vendor_profile_id, lower(city))` | ✅ |
+| 8 | `services` (Service, Java `ServiceOffering`) | vendor_profile_id, vendor_category_id, title, description, active | index(vendor_profile_id) | ✅ |
+| 9 | `service_packages` (ServicePackage) | service_id, name, description, price, price_unit (FIXED/PER_GUEST/PER_HOUR/PER_DAY), min_guests, max_guests, duration_hours, inclusions TEXT[], extra_charges, cancellation_policy, active, is_demo | `CHECK price >= 0`, `CHECK min_guests <= max_guests`, index(price) | ✅ |
+| — | `vendor_media` | vendor_profile_id, url, kind (COVER/GALLERY/PORTFOLIO/LOGO), caption, sort_order | index(vendor_profile_id, kind) | P5 |
+| — | `favourites` (Favourite, V5) | user_id, vendor_profile_id, created_at | `UNIQUE(user_id, vendor_profile_id)`, index(vendor_profile_id); rows are deleted with the user or the vendor profile | ✅ |
+| 10 | `vendor_availability` (VendorAvailability) | vendor_profile_id, date, start_time, end_time, status (BLOCKED/LIMITED), note | `UNIQUE(vendor_profile_id, date, start_time)`, index(vendor, date) | P3 |
+
+### Events & collaboration
+
+| # | Table | Key columns | Constraints / indexes | Phase |
+|---|---|---|---|---|
+| 6 | `events` (Event) | owner_id → users, event_category_id, custom_category_name, title, description, event_date, start_time, end_time, city, venue_address, latitude, longitude, guest_count, total_budget, status (PLANNING/CONFIRMED/COMPLETED/CANCELLED) | `CHECK guest_count >= 0`, `CHECK total_budget >= 0`, index(owner_id, event_date) | P3 |
+| 7 | `event_members` (EventMember) | event_id, user_id (nullable until invite accepted), invite_email, role (OWNER/EDITOR/VIEWER), status (INVITED/ACCEPTED/DECLINED), invite_token | `UNIQUE(event_id, user_id)`, `UNIQUE(event_id, lower(invite_email))`, `UNIQUE(invite_token)`. The owner row is created with the event | P3 (invites P8) |
+| — | `shortlist_items` | event_id, vendor_profile_id, package_id, added_by_member_id, note | `UNIQUE(event_id, package_id)` | P8 |
+| — | `shortlist_votes` | shortlist_item_id, member_id, vote (UP/DOWN) | `UNIQUE(shortlist_item_id, member_id)` | P8 |
+
+### Booking
+
+| # | Table | Key columns | Constraints / indexes | Phase |
+|---|---|---|---|---|
+| 11 | `bookings` (Booking) | booking_ref, event_id, customer_id, vendor_profile_id, package_id, start_at, end_at, guest_count, customer_note, status, payment_status, agreed_amount, advance_amount, accepted_quotation_id, cancelled_by, cancel_reason, version | `UNIQUE(booking_ref)`, `CHECK end_at > start_at`.<br>**`EXCLUDE USING gist (vendor_profile_id WITH =, tstzrange(start_at, end_at) WITH &&) WHERE (status = 'CONFIRMED')`**.<br>Indexes: (customer_id, status), (vendor_profile_id, status, start_at) | P3 |
+| — | `booking_status_history` | booking_id, from_status, to_status, changed_by, note, created_at | index(booking_id) | P3 |
+| 12 | `quotations` (Quotation) | booking_id, version_no, amount, advance_amount, line_items JSONB, terms, valid_until, status (SENT/ACCEPTED/DECLINED/SUPERSEDED/EXPIRED) | `UNIQUE(booking_id, version_no)`, `CHECK amount >= 0`, `CHECK advance_amount <= amount` | P3 |
+| 13 | `messages` (Message) | booking_id, sender_id, body, read_at | index(booking_id, created_at) | P3 |
+| 14 | `payments` (Payment) | booking_id, payer_id, amount, kind (ADVANCE/INSTALMENT/FINAL/REFUND), method (CASH/UPI/BANK_TRANSFER/CARD/SIMULATED/RAZORPAY_TEST), status (RECORDED/CONFIRMED/FAILED), reference, paid_at, recorded_by | `CHECK amount > 0`, index(booking_id) | P3 |
+
+### Planning
+
+| # | Table | Key columns | Constraints / indexes | Phase |
+|---|---|---|---|---|
+| 15 | `budgets` (Budget) | event_id, total_amount, guest_count_basis, currency, notes | `UNIQUE(event_id)` (1:1 with event) | P4 |
+| 16 | `budget_categories` (BudgetCategory) | budget_id, vendor_category_id, name, allocated_amount, is_estimate, sort_order | `UNIQUE(budget_id, name)`, `CHECK allocated_amount >= 0` | P4 |
+| 17 | `expenses` (Expense) | event_id, budget_category_id, booking_id, title, amount, paid_amount, status (PLANNED/PENDING/PARTIALLY_PAID/PAID), due_date, paid_by_member_id, notes | `CHECK paid_amount <= amount`, index(event_id) | P4 |
+| 18 | `tasks` (Task) | event_id, title, description, due_date, priority (LOW/MEDIUM/HIGH), status (TODO/IN_PROGRESS/DONE), assignee_member_id, reminder_at, source (TEMPLATE/MANUAL/AI), completed_at | index(event_id, status), index(due_date) | P4 |
+| — | `schedule_items` | event_id, title, start_at, end_at, location, notes | index(event_id, start_at) | P4 |
+
+### Guests & invitations
+
+| # | Table | Key columns | Constraints / indexes | Phase |
+|---|---|---|---|---|
+| 19 | `guests` (Guest) | event_id, name, email, phone, group_label, party_size, rsvp_token | `UNIQUE(rsvp_token)`, index(event_id) | P4 |
+| 20 | `rsvps` (RSVP) | invitation_id, guest_id (nullable for the open link), name, response (ATTENDING/DECLINED), attendee_count, dietary_preference (NONE/VEG/NON_VEG/VEGAN/JAIN/OTHER), message, responded_at | `UNIQUE(guest_id)` where not null, `CHECK attendee_count >= 0` | P4 |
+| 21 | `invitations` (Invitation) | event_id, template_code, title, host_names, message, starts_at, venue_text, theme JSONB, public_token, published, rsvp_deadline, collect_dietary | `UNIQUE(public_token)`, index(event_id) | P4 |
+
+### Engagement & platform
+
+| # | Table | Key columns | Constraints / indexes | Phase |
+|---|---|---|---|---|
+| 22 | `reviews` (Review) | booking_id (nullable only for demo rows), vendor_profile_id, customer_id, rating, title, body, verified, vendor_reply, vendor_replied_at, status (PUBLISHED/HIDDEN/FLAGGED), is_demo | `UNIQUE(booking_id)`, `CHECK rating BETWEEN 1 AND 5`. `verified` is set only by the service when the booking is COMPLETED | P5 |
+| 23 | `notifications` (Notification) | user_id, type, title, body, link, read_at | index(user_id, read_at) | P3 |
+| 24 | `ai_conversations` (AIConversation) | user_id, event_id, title | index(user_id) | P6 |
+| — | `ai_messages` | conversation_id, role (USER/ASSISTANT), content, structured_json JSONB, action, model, tokens_in, tokens_out, cached, created_at | index(conversation_id, created_at) | P6 |
+| 25 | `admin_activity_logs` (AdminActivityLog) | admin_id, action, target_type, target_id, details JSONB, ip_address, created_at | index(admin_id, created_at), index(target_type, target_id) | P7 |
+| — | `complaints` | raised_by, booking_id, vendor_profile_id, subject, description, status (OPEN/IN_REVIEW/RESOLVED/CLOSED), assigned_admin_id, resolution | index(status) | P7 |
+| — | `platform_settings` | key (PK), value, description, updated_by | — | P7 |
+
+## Relationship diagrams
+
+### Identity, catalogue and marketplace (Phase 1–2)
+
+```mermaid
+erDiagram
+  users ||--o| customer_profiles : "has (customer)"
+  users ||--o| vendor_profiles : "has (vendor)"
+  vendor_profiles ||--o{ vendor_profile_categories : offers
+  vendor_categories ||--o{ vendor_profile_categories : groups
+  vendor_profiles ||--o{ vendor_service_areas : serves
+  vendor_profiles ||--o{ services : provides
+  vendor_categories ||--o{ services : "classifies"
+  services ||--o{ service_packages : "priced as"
+  vendor_profiles ||--o{ vendor_media : shows
+  event_categories ||--o{ event_category_services : suggests
+  vendor_categories ||--o{ event_category_services : "is suggested for"
+  users ||--o{ favourites : saves
+  vendor_profiles ||--o{ favourites : "saved in"
+```
+
+### Events and booking (Phase 3)
+
+```mermaid
+erDiagram
+  users ||--o{ events : owns
+  event_categories ||--o{ events : types
+  events ||--o{ event_members : "shared with"
+  users ||--o{ event_members : "member of"
+  events ||--o{ bookings : contains
+  users ||--o{ bookings : "requests (customer)"
+  vendor_profiles ||--o{ bookings : receives
+  service_packages ||--o{ bookings : "booked as"
+  bookings ||--o{ quotations : "negotiated by"
+  bookings ||--o{ booking_status_history : "audited by"
+  bookings ||--o{ messages : "discussed in"
+  bookings ||--o{ payments : "paid through"
+  vendor_profiles ||--o{ vendor_availability : blocks
+  users ||--o{ notifications : receives
+```
+
+### Planning, guests and engagement (Phase 4–8)
+
+```mermaid
+erDiagram
+  events ||--o| budgets : "planned by"
+  budgets ||--o{ budget_categories : "split into"
+  events ||--o{ expenses : records
+  budget_categories ||--o{ expenses : groups
+  bookings ||--o{ expenses : "linked to"
+  events ||--o{ tasks : "checklist"
+  event_members ||--o{ tasks : "assigned to"
+  events ||--o{ schedule_items : schedules
+  events ||--o{ guests : invites
+  events ||--o{ invitations : publishes
+  invitations ||--o{ rsvps : collects
+  guests ||--o| rsvps : answers
+  bookings ||--o| reviews : "reviewed by"
+  vendor_profiles ||--o{ reviews : receives
+  users ||--o{ ai_conversations : chats
+  ai_conversations ||--o{ ai_messages : contains
+  users ||--o{ admin_activity_logs : "performs (admin)"
+  events ||--o{ shortlist_items : shortlists
+  shortlist_items ||--o{ shortlist_votes : "voted by"
+```
+
+## Many-to-many relationships
+
+| Relationship | Join table |
+|---|---|
+| Vendor ↔ VendorCategory | `vendor_profile_categories` |
+| EventCategory ↔ VendorCategory (suggested services and default budget split) | `event_category_services` |
+| User ↔ VendorProfile (favourites) | `favourites` |
+| User ↔ Event (collaboration, with a role) | `event_members` |

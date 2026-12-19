@@ -1,0 +1,15 @@
+# Integration tests run against a throwaway embedded PostgreSQL 17 (zonky embedded-postgres; no Docker needed).
+eventora:
+  jwt:
+    secret: test-only-secret-that-is-long-enough-for-hs256-signing
+    allow-generated-secret: false
+  demo-data:
+    enabled: true
+  security:
+    login:
+      max-failures: 5
+      window: 15m
+
+logging:
+  level:
+    com.eventora: INFO

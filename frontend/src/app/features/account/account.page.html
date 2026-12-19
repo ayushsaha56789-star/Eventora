@@ -1,0 +1,171 @@
+<ev-dashboard-heading [title]="'account.title' | translate" [lead]="'account.lead' | translate" />
+
+@if (loadError(); as err) {
+  <div class="mt-8"><ev-error-state [error]="err" (retry)="profile.reload()" /></div>
+} @else if (profile.hasValue()) {
+  @let p = profile.value();
+  <div class="mt-8 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+    <section class="rounded-3xl border border-line bg-white p-6 sm:p-8" aria-labelledby="acc-form-title">
+      <h2 id="acc-form-title" class="text-lg font-bold text-ink">{{ 'account.detailsTitle' | translate }}</h2>
+
+      @if (saved()) {
+        <div #alert tabindex="-1" class="mt-5 outline-none">
+          <ev-form-alert tone="success">{{ 'account.saved' | translate }}</ev-form-alert>
+        </div>
+      } @else if (saveError(); as err) {
+        <div #alert tabindex="-1" class="mt-5 outline-none">
+          <ev-form-alert tone="danger">{{ err.i18nKey | translate: { fallback: err.message } }}</ev-form-alert>
+        </div>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="save()" novalidate class="mt-6 flex flex-col gap-5">
+        <div>
+          <label for="acc-email" class="field-label">{{ 'auth.fields.email' | translate }}</label>
+          <input id="acc-email" class="input bg-cream text-ink-soft" [value]="p.email" readonly aria-describedby="acc-email-hint" />
+          <p id="acc-email-hint" class="field-hint">{{ 'account.emailHint' | translate }}</p>
+        </div>
+
+        <div>
+          <label for="acc-fullName" class="field-label">{{ 'auth.fields.fullName' | translate }}</label>
+          <input
+            id="acc-fullName"
+            class="input"
+            formControlName="fullName"
+            autocomplete="name"
+            maxlength="120"
+            [attr.aria-invalid]="showError('fullName')"
+            [attr.aria-describedby]="showError('fullName') ? 'acc-fullName-error' : null"
+          />
+          @if (showError('fullName') && errorKey('fullName'); as msg) {
+            <p id="acc-fullName-error" class="field-error">{{ msg.key | translate: msg.params }}</p>
+          }
+        </div>
+
+        <div class="grid gap-5 sm:grid-cols-2">
+          <div>
+            <label for="acc-phone" class="field-label">
+              {{ 'auth.fields.phone' | translate }}
+              <span class="font-medium text-ink-mute">({{ 'common.optional' | translate }})</span>
+            </label>
+            <input
+              id="acc-phone"
+              type="tel"
+              class="input"
+              formControlName="phone"
+              autocomplete="tel"
+              inputmode="tel"
+              maxlength="20"
+              [attr.aria-invalid]="showError('phone')"
+              [attr.aria-describedby]="showError('phone') ? 'acc-phone-error' : 'acc-phone-hint'"
+            />
+            @if (showError('phone') && errorKey('phone'); as msg) {
+              <p id="acc-phone-error" class="field-error">{{ msg.key | translate: msg.params }}</p>
+            } @else {
+              <p id="acc-phone-hint" class="field-hint">{{ 'account.phoneHint' | translate }}</p>
+            }
+          </div>
+
+          @if (isCustomer()) {
+            <div>
+              <label for="acc-city" class="field-label">
+                {{ 'auth.fields.city' | translate }}
+                <span class="font-medium text-ink-mute">({{ 'common.optional' | translate }})</span>
+              </label>
+              <input
+                id="acc-city"
+                class="input"
+                formControlName="city"
+                list="acc-cities"
+                autocomplete="address-level2"
+                maxlength="80"
+                [attr.aria-invalid]="showError('city')"
+                [attr.aria-describedby]="showError('city') ? 'acc-city-error' : null"
+              />
+              <datalist id="acc-cities">
+                @for (c of cities; track c) {
+                  <option [value]="c"></option>
+                }
+              </datalist>
+              @if (showError('city') && errorKey('city'); as msg) {
+                <p id="acc-city-error" class="field-error">{{ msg.key | translate: msg.params }}</p>
+              }
+            </div>
+          }
+        </div>
+
+        <fieldset>
+          <legend class="field-label">{{ 'auth.fields.language' | translate }}</legend>
+          <div class="flex gap-3">
+            @for (lang of ['en', 'hi']; track lang) {
+              <label
+                class="flex cursor-pointer items-center gap-2 rounded-full border-2 px-4 py-2 text-sm font-bold has-focus-visible:ring-4 has-focus-visible:ring-brand-300"
+                [class]="form.controls.preferredLanguage.value === lang ? 'border-ink bg-lavender' : 'border-line bg-white'"
+              >
+                <input type="radio" class="accent-brand-600" formControlName="preferredLanguage" [value]="lang" />
+                {{ 'lang.' + lang | translate }}
+              </label>
+            }
+          </div>
+        </fieldset>
+
+        <div class="flex flex-wrap gap-3 pt-2">
+          <button type="submit" class="btn btn-primary" [disabled]="saving() || form.pristine">
+            @if (saving()) {
+              <svg lucideIcon="loader-circle" [size]="18" class="animate-spin"></svg>
+              {{ 'account.saving' | translate }}
+            } @else {
+              <svg lucideIcon="save" [size]="18"></svg>
+              {{ 'account.save' | translate }}
+            }
+          </button>
+          <button type="button" class="btn btn-ghost" [disabled]="saving() || form.pristine" (click)="reset()">
+            {{ 'account.discard' | translate }}
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <aside class="flex flex-col gap-4">
+      <section class="rounded-3xl border border-line bg-white p-6" aria-labelledby="acc-summary">
+        <h2 id="acc-summary" class="font-bold text-ink">{{ 'account.summaryTitle' | translate }}</h2>
+        <dl class="mt-4 flex flex-col gap-3 text-sm">
+          <div class="flex justify-between gap-3">
+            <dt class="text-ink-mute">{{ 'account.role' | translate }}</dt>
+            <dd class="font-bold text-ink">{{ 'roles.' + p.role | translate }}</dd>
+          </div>
+          @if (p.vendor; as v) {
+            <div class="flex justify-between gap-3">
+              <dt class="text-ink-mute">{{ 'auth.fields.businessName' | translate }}</dt>
+              <dd class="text-right font-bold text-ink">{{ v.businessName }}</dd>
+            </div>
+            <div class="flex justify-between gap-3">
+              <dt class="text-ink-mute">{{ 'dash.vendor.city' | translate }}</dt>
+              <dd class="font-bold text-ink">{{ v.city ?? '—' }}</dd>
+            </div>
+            <div class="flex justify-between gap-3">
+              <dt class="text-ink-mute">{{ 'account.verification' | translate }}</dt>
+              <dd class="font-bold text-ink">{{ 'status.' + v.verificationStatus | translate }}</dd>
+            </div>
+          }
+        </dl>
+        @if (p.vendor) {
+          <p class="mt-4 flex items-start gap-2 rounded-2xl bg-cream px-3 py-2.5 text-xs text-ink-soft">
+            <svg lucideIcon="info" [size]="14" class="mt-0.5 shrink-0"></svg>
+            {{ 'account.vendorProfileSoon' | translate }}
+          </p>
+        }
+      </section>
+      <section class="rounded-3xl border border-line bg-white p-6" aria-labelledby="acc-security">
+        <h2 id="acc-security" class="flex items-center gap-2 font-bold text-ink">
+          <svg lucideIcon="lock" [size]="16"></svg>{{ 'account.securityTitle' | translate }}
+        </h2>
+        <p class="mt-2 text-sm text-ink-soft">{{ 'account.securitySoon' | translate }}</p>
+      </section>
+    </aside>
+  </div>
+} @else {
+  <div class="mt-8 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+    <div class="skeleton h-[32rem]"></div>
+    <div class="skeleton h-64"></div>
+  </div>
+}
