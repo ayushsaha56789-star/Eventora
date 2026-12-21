@@ -48,7 +48,14 @@
     "guests": "Guests",
     "invitation": "Invitation",
     "rsvp": "Your invitation",
-    "assistant": "AI assistant"
+    "assistant": "AI assistant",
+    "studioProfile": "Business profile",
+    "studioPhotos": "Photos",
+    "studioServices": "Services & packages",
+    "studioCalendar": "Calendar",
+    "messages": "Messages",
+    "studioEarnings": "Earnings",
+    "studioReviews": "Reviews"
   },
   "common": {
     "retry": "Try again",
@@ -208,7 +215,15 @@
     "AI_UNAVAILABLE": "The AI can't be reached right now. Please try again in a few minutes.",
     "AI_ACTION_UNAVAILABLE": "This tool needs the AI, which is off right now.",
     "AI_ALREADY_APPLIED": "These tasks are already on your checklist.",
-    "AI_BAD_RESPONSE": "The AI's answer couldn't be used. Please try again."
+    "AI_BAD_RESPONSE": "The AI's answer couldn't be used. Please try again.",
+    "FILE_TOO_LARGE": "That file is too big. Photos can be up to 5 MB.",
+    "MEDIA_LIMIT": "You already have the most photos allowed (24). Delete one to add another.",
+    "SERVICES_LIMIT": "You already have the most services allowed (20).",
+    "PACKAGES_LIMIT": "This service already has the most packages allowed (12).",
+    "PACKAGE_IN_USE": "A booking uses this package, so it can't be deleted. Pause it instead.",
+    "SERVICE_IN_USE": "A booking uses this service, so it can't be deleted. Pause it instead.",
+    "REVIEW_NOT_ALLOWED": "You can review a vendor once your booking with them is completed.",
+    "ALREADY_REVIEWED": "You've already reviewed this booking."
   },
   "validation": {
     "server": "{{fallback}}",
@@ -837,13 +852,17 @@
       "checklist": "Checklist",
       "profile": "Business profile",
       "services": "Services & packages",
-      "availability": "Availability",
+      "availability": "Calendar",
       "requests": "Booking requests",
       "vendorApprovals": "Vendor approvals",
       "users": "Users",
       "categories": "Categories",
       "account": "Account settings",
-      "favourites": "Saved vendors"
+      "favourites": "Saved vendors",
+      "photos": "Photos",
+      "messages": "Messages",
+      "earnings": "Earnings",
+      "reviews": "Reviews"
     },
     "customer": {
       "greeting": "Hi {{name}}, let's plan something",
@@ -907,10 +926,14 @@
       "packages": "Packages",
       "nextTitle": "Your tools",
       "next": {
-        "profile": "Edit your profile, photos and service areas",
+        "profile": "Edit your business profile and service areas",
         "services": "Add services and packages with prices",
-        "availability": "Mark the dates you're free",
-        "requests": "Reply to booking requests"
+        "availability": "Block the days you are busy",
+        "requests": "Reply to booking requests",
+        "photos": "Upload photos of your best work",
+        "messages": "Chat with your customers",
+        "earnings": "See your earnings and booking numbers",
+        "reviews": "Read and reply to reviews"
       },
       "newRequests": "New booking requests"
     },
@@ -1861,6 +1884,752 @@
       "committed": "Committed",
       "paid": "Paid",
       "remaining": "Remaining"
+    }
+  },
+  "pending": {
+    "badge": "Next server update",
+    "title": "Built and waiting for its server part",
+    "body": "This page is ready. The server side arrives with the next backend update. Until then nothing here is saved, and nothing pretends to be."
+  },
+  "studioCalendar": {
+    "title": "Calendar",
+    "lead": "Block the days you're off, keep private notes, and see every confirmed booking at a glance.",
+    "today": "Today",
+    "previous": "Previous month",
+    "next": "Next month",
+    "gridHint": "Tip: arrow keys move between days, Page Up / Page Down change the month, Enter opens a day.",
+    "loading": "Loading this day…",
+    "allDay": "All day",
+    "midnight": "midnight",
+    "state": {
+      "free": "Free",
+      "blocked": "Blocked by you",
+      "booked": "Booked",
+      "past": "Past"
+    },
+    "cell": {
+      "free": "free",
+      "blocked": "blocked by you",
+      "booked": "booked",
+      "past": "past, can't be changed",
+      "slots": "confirmed bookings: {{count}}",
+      "note": "has a private note",
+      "today": "today",
+      "todayShort": "Today",
+      "blockedShort": "Blocked",
+      "bookedShort": "{{count}} booked"
+    },
+    "legend": {
+      "title": "Calendar key",
+      "free": "Free",
+      "booked": "Confirmed booking",
+      "blocked": "Blocked by you",
+      "past": "Past",
+      "today": "Today"
+    },
+    "summary": {
+      "booked": "Booked days: {{count}}",
+      "blocked": "Blocked days: {{count}}"
+    },
+    "panel": {
+      "region": "Selected day",
+      "eyebrow": "Your day",
+      "promptTitle": "Pick a day",
+      "prompt": "Tap any upcoming day to block it with a private note, or to see who's booked.",
+      "promptReadOnly": "Tap a day to see what's booked on it.",
+      "freeText": "Nothing booked yet. Customers can send requests for this day.",
+      "blockedText": "You've blocked this day, so customers can't send new requests for it.",
+      "bookedText": "You have confirmed bookings on this day. You can still block it to stop new requests.",
+      "pastText": "This day has passed, so it can't be changed.",
+      "slotsTitle": "Booked times",
+      "whoTitle": "Who's booked",
+      "noteLabel": "Private note",
+      "noteHint": "Only you can see this note.",
+      "notePlaceholder": "e.g. Family function, gear servicing",
+      "block": "Block this day",
+      "saveNote": "Save note",
+      "unblock": "Unblock",
+      "unblockConfirm": "Unblock {{date}}? Customers can request it again, and your note is removed.",
+      "unblockYes": "Yes, unblock",
+      "keep": "Keep it blocked",
+      "explain": "A blocked day turns away new requests. Bookings you've already confirmed stay as they are.",
+      "blockedNotice": "{{date}} is blocked.",
+      "noteSavedNotice": "Note saved for {{date}}.",
+      "unblockedNotice": "{{date}} is open for requests again.",
+      "viewBookings": "See confirmed bookings",
+      "readOnly": "Blocking days and private notes go live with the next server update. For now this calendar is read-only."
+    },
+    "upcoming": {
+      "title": "Upcoming confirmed bookings",
+      "listLabel": "Confirmed bookings in {{month}}",
+      "empty": "No upcoming confirmed bookings in {{month}}.",
+      "loadFailed": "We couldn't load your confirmed bookings.",
+      "more": "Only your {{count}} most recent confirmed bookings are checked here. See all of them in Bookings.",
+      "seeAll": "All confirmed bookings",
+      "loading": "Loading confirmed bookings…"
+    },
+    "pending": {
+      "heading": "Blocking days goes live with the next server update",
+      "readOnly": "Below are your booked and blocked days as customers see them, read-only for now."
+    }
+  },
+  "messages": {
+    "title": "Messages",
+    "leadVendor": "Every customer chat in one place. Reply fast, win the booking.",
+    "leadCustomer": "Chat with your vendors about every booking, all in one place.",
+    "unreadTotal": "Unread: {{count}}",
+    "allRead": "All caught up",
+    "conversations": "Conversations",
+    "searchLabel": "Search conversations",
+    "searchPlaceholderVendor": "Search by customer, event or booking ref",
+    "searchPlaceholderCustomer": "Search by vendor, event or booking ref",
+    "clearSearch": "Clear search",
+    "count": "Conversations: {{count}}",
+    "noMatch": "Nothing matches “{{query}}”.",
+    "unread": "{{count}} new",
+    "emptyTitleVendor": "No conversations yet",
+    "emptyTitleCustomer": "No conversations yet",
+    "emptyBodyVendor": "When a customer sends a booking request, your chat with them shows up here.",
+    "emptyBodyCustomer": "Send a booking request to a vendor and you can chat with them right here.",
+    "ctaVendor": "Polish your profile",
+    "ctaCustomer": "Find vendors",
+    "pickTitle": "Pick a conversation",
+    "pickBody": "Choose a booking on the left to read the chat and reply.",
+    "threadRegion": "Conversation",
+    "back": "Back to conversations",
+    "openBooking": "Open booking",
+    "readOnly": "This booking is closed, so the chat is read-only.",
+    "notFoundTitle": "We couldn't open that conversation",
+    "notFoundBody": "It may belong to another account, or the link is wrong.",
+    "loading": "Loading conversations…",
+    "loadingThread": "Loading the conversation…",
+    "more": "Showing your {{count}} most recent bookings. Older ones are in Bookings.",
+    "allBookings": "All bookings"
+  },
+  "reviews": {
+    "stars": {
+      "label": "Rated {{value}} out of 5",
+      "none": "Not rated yet",
+      "option": "{{n}} out of 5: {{word}}",
+      "pick": "Tap a star to rate",
+      "word": {
+        "1": "Poor",
+        "2": "Okay",
+        "3": "Good",
+        "4": "Very good",
+        "5": "Excellent"
+      }
+    },
+    "card": {
+      "label": "Review by {{name}}, {{rating}} out of 5",
+      "posted": "Posted {{date}}",
+      "verified": "Verified booking",
+      "verifiedHint": "Written by a customer after a completed booking on Eventora",
+      "yourReply": "Your reply",
+      "replyFrom": "Reply from {{name}}",
+      "reply": "Vendor's reply",
+      "replyPosted": "Replied {{date}}",
+      "replyEdited": "Edited {{date}}"
+    },
+    "form": {
+      "eyebrow": "How did it go?",
+      "title": "Review {{vendor}}",
+      "lead": "Your booking is complete. A few honest lines help other people planning a celebration choose well.",
+      "rating": "Your rating",
+      "ratingRequired": "Choose a rating from 1 to 5 stars.",
+      "headline": "Headline",
+      "headlinePlaceholder": "e.g. Made our sangeet unforgettable",
+      "body": "Your review",
+      "bodyPlaceholder": "What went well? Was anything not quite right? Mention the service you booked.",
+      "bodyHint": "Between {{min}} and {{max}} characters.",
+      "bodyRequired": "Write a few lines about your experience.",
+      "bodyTooShort": "Write at least {{min}} characters.",
+      "count": "{{count}}/{{max}}",
+      "publicNote": "Your review appears on the vendor's public page with your first name and initial, the event type and the month. Please leave out phone numbers and other private details.",
+      "submit": "Post review",
+      "sending": "Posting…",
+      "thanksNotice": "Thank you! Your review of {{vendor}} is saved."
+    },
+    "summary": {
+      "count": "{{count}} reviews",
+      "breakdown": "Ratings breakdown",
+      "starsShort": "{{n}} ★",
+      "rowLabel": "{{n}} stars: {{count}} reviews"
+    },
+    "vendor": {
+      "title": "Verified reviews",
+      "lead": "Only customers whose booking was completed through Eventora can leave a review.",
+      "verifiedNote": "Every review here comes from a customer whose booking with this vendor was completed on Eventora.",
+      "loading": "Loading reviews…",
+      "loadError": "We couldn't load the reviews just now.",
+      "empty": "No reviews to show yet.",
+      "showing": "Showing {{shown}} of {{total}} reviews",
+      "showMore": "Show more reviews",
+      "loadingMore": "Loading more…",
+      "moreError": "We couldn't load more reviews. Please try again."
+    },
+    "reply": {
+      "write": "Reply",
+      "edit": "Edit reply",
+      "writeFor": "Reply to {{name}}'s review",
+      "editFor": "Edit your reply to {{name}}",
+      "label": "Your public reply to {{name}}",
+      "placeholder": "Thank them, and respond to what they mentioned.",
+      "hint": "Everyone can see your reply. Don't share phone numbers, emails or payment details here.",
+      "required": "Write your reply first.",
+      "post": "Post reply",
+      "update": "Update reply",
+      "saving": "Saving…",
+      "postedNotice": "Your reply to {{name}} is posted.",
+      "updatedNotice": "Your reply to {{name}} is updated."
+    },
+    "studio": {
+      "lead": "What customers say after a completed booking, and your public replies.",
+      "loading": "Loading your reviews…",
+      "pendingTitle": "Your reviews will show up here",
+      "completedLink": "See completed bookings",
+      "emptyTitle": "No reviews yet",
+      "pageEmptyTitle": "Nothing on this page",
+      "emptyBody": "Customers can review you once a booking is marked as completed.",
+      "firstPage": "Go to the first page",
+      "pages": "Review pages",
+      "pageOf": "Page {{page}} of {{total}}",
+      "summaryTitle": "Your rating",
+      "tipsTitle": "Replying well",
+      "tips": {
+        "thank": {
+          "title": "Say thank you",
+          "body": "A warm thank-you, by name, shows future customers that you care."
+        },
+        "specific": {
+          "title": "Be specific",
+          "body": "Mention something from their event. If something went wrong, own it and say what you've changed."
+        },
+        "private": {
+          "title": "Keep contact details private",
+          "body": "Replies are public. Never share phone numbers, emails or payment details here; use booking messages instead."
+        }
+      }
+    }
+  },
+  "studioEarnings": {
+    "lead": "Booked value, money received and where your requests stand, year by year.",
+    "simulated": "Payments on Eventora are simulated: nothing is charged and no real money changes hands. These figures come from the server, based on your bookings and the payment records logged on them.",
+    "pendingTitle": "Your earnings dashboard is almost here",
+    "pendingBody": "Until then, each booking's agreed amount and payment records are on its booking page.",
+    "pendingLink": "Open your bookings",
+    "years": "Choose a year",
+    "loading": "Loading your earnings…",
+    "loadingYear": "Loading figures for {{year}}…",
+    "showingYear": "Showing figures for {{year}}",
+    "yearTitle": "Your {{year}} at a glance",
+    "kpiLabel": "Key figures",
+    "kpi": {
+      "booked": "Booked value",
+      "bookedHint": "Agreed amounts of confirmed and completed bookings with event dates in {{year}}.",
+      "received": "Received",
+      "receivedHint": "Confirmed payments, minus refunds.",
+      "outstanding": "Still due",
+      "outstandingHint": "Balance customers still owe on these bookings.",
+      "refunded": "Refunded",
+      "refundedHint": "Money returned to customers.",
+      "average": "Average booking",
+      "averageHint": "Booked value per confirmed or completed booking.",
+      "notYet": "Not enough bookings yet to work this out.",
+      "conversion": "Conversion rate",
+      "conversionHint": "Answered requests that became confirmed or completed bookings.",
+      "conversionNone": "Answer a few requests and this fills in.",
+      "rating": "Rating",
+      "ratingHint": "From {{count}} verified reviews",
+      "ratingNone": "No reviews yet"
+    },
+    "chart": {
+      "title": "Month by month",
+      "lead": "Booked value and money received in {{year}}.",
+      "booked": "Booked value",
+      "received": "Received",
+      "showTable": "Show as table",
+      "hideTable": "Hide table",
+      "yearTotal": "{{year}} total",
+      "listLabel": "Months of {{year}}",
+      "monthLabel": "{{month}}: booked {{booked}}, received {{received}}",
+      "empty": "No bookings or payments in {{year}} yet",
+      "keyboardHint": "Tip: move to the chart with Tab, then use the arrow keys to step through the months.",
+      "tableCaption": "Booked value and money received by month, {{year}}",
+      "month": "Month"
+    },
+    "pipeline": {
+      "title": "Booking pipeline",
+      "lead": "Where the requests you received in {{year}} stand today.",
+      "requested": "Requested",
+      "quoted": "Quoted",
+      "accepted": "Accepted",
+      "confirmed": "Confirmed",
+      "completed": "Completed",
+      "cancelled": "Cancelled",
+      "rejected": "Declined",
+      "note": "Each request is counted once, at the step it is at right now.",
+      "open": "Open your bookings"
+    }
+  },
+  "studioPhotos": {
+    "lead": "Your best work, front and centre. Customers decide with their eyes, so show them the real thing.",
+    "pendingTitle": "Photo uploads are almost here",
+    "loading": "Loading your photos…",
+    "soon": {
+      "upload": "Drag in up to {{max}} photos, each up to {{size}}",
+      "cover": "Choose the cover photo customers see first",
+      "captions": "Add a short caption to each photo",
+      "privacy": "Location data is removed from every photo automatically"
+    },
+    "drop": {
+      "heading": "Add photos",
+      "lead": "They go up one at a time. You can keep working while they upload.",
+      "title": "Drag photos here",
+      "release": "Drop them to start uploading",
+      "or": "or",
+      "choose": "Choose photos",
+      "hint": "JPG, PNG or WebP, up to {{size}} each · {{left}} spots left",
+      "fullTitle": "Your gallery is full",
+      "fullBody": "You have the most photos allowed ({{max}}). Delete one to make room for a new one."
+    },
+    "queue": {
+      "title": "Uploads ({{count}})",
+      "waiting": "Waiting its turn",
+      "progress": "Uploading {{name}}",
+      "cancel": "Don't upload {{name}}",
+      "retry": "Try {{name}} again",
+      "dismiss": "Remove {{name}} from the list",
+      "clearFailed": "Clear the ones that didn't go up",
+      "added": "{{accepted}} ready to upload, {{refused}} not accepted.",
+      "cancelled": "{{name}} won't be uploaded.",
+      "notSent": "Not uploaded: uploads open with the next server update."
+    },
+    "errors": {
+      "type": "Only JPG, PNG or WebP photos can be uploaded.",
+      "size": "This photo is {{size}}. Photos can be up to {{max}}.",
+      "empty": "This file is empty.",
+      "limit": "No room left: a gallery holds up to {{max}} photos.",
+      "UNSUPPORTED_MEDIA_TYPE": "This file isn't a JPG, PNG or WebP photo, even if its name says so."
+    },
+    "gallery": {
+      "title": "Your gallery",
+      "lead": "The cover comes first and is the photo customers see in search.",
+      "capacity": "Photos used",
+      "count": "{{count}} of {{max}}"
+    },
+    "empty": {
+      "title": "No photos yet",
+      "body": "Add a few of your best shots. The first one becomes your cover."
+    },
+    "card": {
+      "title": "Photo {{n}}",
+      "titleCover": "Photo {{n}}, your cover",
+      "alt": "Gallery photo {{n}}",
+      "broken": "Couldn't show this photo",
+      "cover": "Cover",
+      "noCaption": "No caption yet",
+      "caption": "Caption",
+      "captionPlaceholder": "Haldi at a farmhouse in Jaipur",
+      "captionHint": "Leave it empty to remove the caption.",
+      "counter": "{{count}} / {{max}}",
+      "saveCaption": "Save caption",
+      "addCaption": "Add caption",
+      "editCaption": "Edit caption",
+      "forPhoto": "for photo {{n}}",
+      "makeCover": "Make cover",
+      "delete": "Delete photo {{n}}",
+      "confirmDelete": "Delete photo {{n}}?",
+      "confirmDeleteBody": "It disappears from your public page. This can't be undone.",
+      "confirmDeleteCover": "This is your cover. The next photo becomes the cover. This can't be undone.",
+      "deleteYes": "Yes, delete",
+      "keep": "Keep it"
+    },
+    "notices": {
+      "uploadedOne": "Photo uploaded.",
+      "uploadedMany": "{{count}} photos uploaded.",
+      "captionSaved": "Caption saved.",
+      "captionRemoved": "Caption removed.",
+      "coverSaved": "New cover photo set.",
+      "deleted": "Photo deleted."
+    },
+    "tips": {
+      "eyebrow": "Photo tips",
+      "title": "What makes a photo work",
+      "light": {
+        "title": "Good, natural light",
+        "body": "Daylight or a well-lit venue. Dark, blurry shots hide your work."
+      },
+      "landscape": {
+        "title": "Shoot landscape",
+        "body": "Wide photos fill the cards and the gallery best."
+      },
+      "clean": {
+        "title": "No watermarks or phone numbers",
+        "body": "Keep photos clean. Customers contact you through Eventora."
+      },
+      "cover": {
+        "title": "Pick a strong cover",
+        "body": "Your cover is the first thing people see in search."
+      },
+      "privacy": {
+        "title": "Location data is removed",
+        "body": "We strip location and camera details from every photo before it's shown."
+      },
+      "profileNote": "Photos sit alongside your story.",
+      "profileLink": "Edit your business profile"
+    }
+  },
+  "studioProfile": {
+    "lead": "This is what customers read before they ask you for a quote. Keep it warm, clear and up to date.",
+    "pendingTitle": "Profile editing is almost here",
+    "formTitle": "Edit your business profile",
+    "loading": "Loading your business profile…",
+    "aside": "Preview and profile tips",
+    "savedNotice": "Profile saved. Customers see the new details now.",
+    "counter": "{{count}} / {{max}}",
+    "fallback": {
+      "readOnly": "Read-only",
+      "eyebrow": "Your listing today",
+      "noAreas": "No other cities added yet",
+      "notPublicYet": "Your public page goes live once an admin approves your business.",
+      "soon": {
+        "basics": "Edit your business name, tagline and story",
+        "categories": "Pick your main service and up to 6 categories",
+        "areas": "Add the cities you travel to, up to 20",
+        "contact": "Keep private contact details for the Eventora team",
+        "online": "Link your website and Instagram",
+        "policy": "Write your cancellation policy in your own words"
+      }
+    },
+    "sections": {
+      "basics": {
+        "title": "The basics",
+        "lead": "Your name and a short story. This is the top of your public page."
+      },
+      "categories": {
+        "title": "What you offer",
+        "lead": "Your main service decides where you show up first. Add a few more if you do them well."
+      },
+      "where": {
+        "title": "Where you work",
+        "lead": "Your base city, plus other cities you're happy to travel to."
+      },
+      "contact": {
+        "title": "Contact details",
+        "lead": "So the Eventora team can reach you about bookings and payouts."
+      },
+      "online": {
+        "title": "Find you online",
+        "lead": "Customers love seeing more of your work."
+      },
+      "experience": {
+        "title": "Experience",
+        "lead": "How long you've been doing this. It builds trust."
+      },
+      "policy": {
+        "title": "Cancellation policy",
+        "lead": "Say clearly what happens if plans change. Fewer surprises, happier customers."
+      }
+    },
+    "fields": {
+      "businessName": "Business name",
+      "tagline": "Tagline",
+      "taglinePlaceholder": "Sangeet nights that never stop",
+      "description": "About your business",
+      "descriptionPlaceholder": "What you do, your style, the events you love, what's included…",
+      "descriptionHint": "Aim for at least {{min}} characters. A few honest lines beat a long list.",
+      "primaryCategory": "Main service",
+      "primaryHint": "Your main service is always one of your categories.",
+      "categories": "Categories",
+      "city": "Base city",
+      "cityHint": "The city you work from. Customers search by city.",
+      "serviceAreas": "Other cities you serve",
+      "serviceAreasHint": "Press Enter after each city. Up to {{max}}.",
+      "address": "Business address",
+      "phone": "Mobile number",
+      "phonePlaceholder": "98765 43210",
+      "phoneHint": "An Indian mobile number, 10 digits. +91 is fine.",
+      "email": "Business email",
+      "website": "Website",
+      "websiteHint": "The full link, starting with https://",
+      "instagram": "Instagram",
+      "instagramHint": "Just the handle, without @.",
+      "years": "Years in business",
+      "yearsHint": "A whole number from 0 to {{max}}.",
+      "policy": "Your policy",
+      "policyPlaceholder": "For example: full refund up to 30 days before the event, 50% up to 7 days before, no refund after that.",
+      "policyHint": "Shown on your public page. Bookings follow the terms agreed in each quotation."
+    },
+    "categories": {
+      "hint": "{{count}} of {{max}} chosen. Tap to add or remove.",
+      "main": "Main",
+      "mainLocked": "This is your main service. Change it above to remove it.",
+      "failed": "We couldn't load all categories. You can still save the ones you have."
+    },
+    "private": {
+      "badge": "Private",
+      "note": "Never shown on your public profile. Only the Eventora team sees these."
+    },
+    "stale": {
+      "title": "Your profile changed somewhere else",
+      "body": "Someone saved it from another tab or device after you opened this page. Load the latest version, then make your changes again.",
+      "reload": "Load latest version"
+    },
+    "saveBar": {
+      "unsaved": "You have unsaved changes",
+      "discarded": "Changes discarded. This is what's saved.",
+      "allSaved": "All saved · updated {{when}}",
+      "discard": "Discard changes",
+      "save": "Save profile",
+      "saving": "Saving…"
+    },
+    "preview": {
+      "badge": "Preview",
+      "title": "How customers see your card",
+      "noName": "Your business name",
+      "noTagline": "Add a tagline so customers get you in one line.",
+      "moreCities": "+{{count}} more",
+      "note": "Updates as you type. Nothing is public until you save."
+    },
+    "strength": {
+      "title": "Profile strength",
+      "valueText": "{{done}} of {{total}} done",
+      "hint": "Profiles with all of these get more enquiries. Tap one to fill it in.",
+      "allDone": "Everything's filled in. Your profile looks great!",
+      "done": "(done)",
+      "items": {
+        "tagline": "Add a tagline",
+        "description": "Write a proper introduction",
+        "areas": "Add the cities you travel to",
+        "online": "Link your website or Instagram",
+        "years": "Say how long you've been in business",
+        "policy": "Write your cancellation policy",
+        "cover": "Upload a cover photo"
+      }
+    },
+    "status": {
+      "viewPublic": "View your public page",
+      "PENDING": {
+        "title": "Waiting for admin review",
+        "body": "You can keep editing. Your profile appears in search once an admin approves your business."
+      },
+      "APPROVED": {
+        "title": "Your profile is live",
+        "body": "Customers can find you in search. Changes show up as soon as you save."
+      },
+      "REJECTED": {
+        "title": "Your business wasn't approved",
+        "body": "Your profile isn't listed. Please contact Eventora support to find out what to change."
+      },
+      "SUSPENDED": {
+        "title": "Your business is suspended",
+        "body": "Your profile is hidden from search. Please contact Eventora support for help."
+      }
+    },
+    "validation": {
+      "tooShort": "Use at least {{min}} characters.",
+      "phone": "Enter a 10-digit Indian mobile number starting with 6, 7, 8 or 9, like 98765 43210.",
+      "website": "Enter the full link starting with https://, like https://example.com",
+      "instagram": "Use only letters, numbers, dots and underscores, like beat.bazaar",
+      "categoriesMax": "Choose up to {{max}} categories.",
+      "areasMax": "Add up to {{max}} cities.",
+      "areaIsBase": "{{area}} is already your base city.",
+      "areaTooLong": "Keep a city name under {{max}} characters.",
+      "areaDuplicate": "{{area}} is already on your list."
+    },
+    "areas": {
+      "placeholder": "Type a city, then press Enter",
+      "full": "You've added the most cities ({{max}})",
+      "add": "Add",
+      "listLabel": "Cities you serve: {{count}} of {{max}}",
+      "remove": "Remove {{area}}",
+      "none": "Just your base city for now.",
+      "added": "{{area}} added.",
+      "removed": "{{area}} removed."
+    }
+  },
+  "studioServices": {
+    "lead": "Group what you offer into services, then add the packages customers can book.",
+    "addService": "Add a service",
+    "servicesFull": "You have {{max}} services, the most one profile can hold. Delete one to add another.",
+    "noCategories": "Add a category to your business profile first.",
+    "noCategoriesLink": "Open business profile",
+    "loading": "Loading your services and packages…",
+    "listTitle": "Your services",
+    "viewPublic": "See your public profile",
+    "summary": {
+      "title": "At a glance",
+      "services": "Services",
+      "ofMax": "of {{max}}",
+      "packages": "Packages",
+      "bookable": "{{count}} bookable right now",
+      "startingPrice": "Starting price",
+      "notSet": "Not set yet",
+      "startingPriceNote": "Worked out by Eventora from your live packages."
+    },
+    "status": {
+      "live": "Live",
+      "paused": "Paused"
+    },
+    "switch": {
+      "label": "Live"
+    },
+    "service": {
+      "packageCount": "{{count}}/{{max}} packages",
+      "edit": "Edit service: {{title}}",
+      "delete": "Delete service: {{title}}",
+      "pausedNote": "Paused: customers don't see this service or its packages until you switch it back on."
+    },
+    "packages": {
+      "title": "Packages",
+      "add": "Add a package",
+      "full": "{{max}} packages is the most one service can hold.",
+      "emptyTitle": "No packages yet",
+      "emptyBody": "Customers book packages, not services. Add one with a price so this service can take bookings."
+    },
+    "package": {
+      "edit": "Edit package: {{name}}",
+      "delete": "Delete package: {{name}}",
+      "inclusionsOne": "1 thing included",
+      "inclusionsMany": "{{count}} things included"
+    },
+    "empty": {
+      "title": "Let's set up your first service",
+      "body": "A service is what you do, like Mehendi or Catering. Inside it, packages are what customers book.",
+      "cta": "Add your first service"
+    },
+    "pending": {
+      "heading": "Editing services arrives with the next server update",
+      "body": "Meanwhile, here is what customers can see on your profile today."
+    },
+    "public": {
+      "title": "On your profile today",
+      "lead": "Live services and packages only. Paused ones stay hidden from customers.",
+      "notApproved": "Your profile isn't public yet. Once Eventora approves it, your live packages show here and on your profile.",
+      "noActivePackages": "No live packages in this service.",
+      "emptyTitle": "Nothing on your profile yet",
+      "emptyBody": "When you add services and packages, customers will see them here."
+    },
+    "tips": {
+      "title": "Good to know",
+      "snapshot": {
+        "title": "Bookings keep their price",
+        "body": "Changing a package doesn't touch bookings already made. They keep the price and details from the day they were booked."
+      },
+      "startingPrice": {
+        "title": "Your starting price updates itself",
+        "body": "Eventora works it out again from your live packages after every change. You never type it in by hand."
+      },
+      "pause": {
+        "title": "Pause instead of deleting",
+        "body": "Something a booking uses can't be deleted. Pause it to hide it from customers and keep the history."
+      },
+      "limits": {
+        "title": "Room to grow",
+        "body": "Up to {{services}} services, and up to {{packages}} packages in each."
+      }
+    },
+    "form": {
+      "count": "{{count}}/{{max}}",
+      "minLength": "Use at least {{min}} characters.",
+      "saving": "Saving…",
+      "saveChanges": "Save changes",
+      "notSaved": "Not saved yet.",
+      "notDeleted": "Not deleted."
+    },
+    "serviceForm": {
+      "newTitle": "New service",
+      "editTitle": "Edit service",
+      "lead": "A service groups packages of one kind, like “Bridal mehendi”.",
+      "title": "Service name",
+      "titlePlaceholder": "e.g. Bridal mehendi",
+      "titleHint": "Customers see this as the heading above its packages.",
+      "titleRequired": "Give this service a name.",
+      "category": "Category",
+      "categoryHint": "Only the categories on your business profile.",
+      "categoryRequired": "Choose a category.",
+      "categoryGone": "This category is no longer on your business profile. Pick another one.",
+      "description": "About this service",
+      "descriptionPlaceholder": "What makes it special, the style you work in, what to expect…",
+      "active": "Show to customers",
+      "activeOn": "Live: customers can see it once it has a live package.",
+      "activeOff": "Paused: hidden from customers, along with its packages.",
+      "create": "Add service"
+    },
+    "packageForm": {
+      "newTitle": "New package",
+      "editTitle": "Edit package",
+      "inService": "In {{title}}",
+      "basics": "Package basics",
+      "name": "Package name",
+      "namePlaceholder": "e.g. Full bridal, both hands and feet",
+      "nameRequired": "Give this package a name.",
+      "description": "Description",
+      "descriptionPlaceholder": "A line or two customers read before they book.",
+      "priceGroup": "Price",
+      "price": "Amount",
+      "priceRequired": "Enter the price.",
+      "unit": "Charged",
+      "preview": "Customers will see",
+      "sizeGroup": "Size and time",
+      "sizeHint": "Leave blank whatever doesn't apply.",
+      "minGuests": "Fewest guests",
+      "maxGuests": "Most guests",
+      "guestsOrder": "The most guests can't be fewer than the fewest guests.",
+      "duration": "Hours",
+      "durationHint": "In half-hour steps, like 2.5.",
+      "halfHour": "Use whole or half hours, like 3 or 3.5.",
+      "inclusionsHint": "One item per line, up to {{max}}. Press Enter for the next line.",
+      "inclusionN": "Item {{n}}",
+      "inclusionPlaceholder": "e.g. Natural henna cone",
+      "removeInclusion": "Remove item {{n}}",
+      "addInclusion": "Add an item",
+      "inclusionsFull": "That's {{max}} items, the most a package can list.",
+      "finePrint": "Fine print",
+      "extrasPlaceholder": "e.g. Travel outside the city is charged separately.",
+      "policy": "Cancellation policy",
+      "policyPlaceholder": "e.g. Full refund up to 7 days before the event.",
+      "active": "Bookable",
+      "activeOn": "Live: customers can book it.",
+      "activeOff": "Paused: hidden from customers.",
+      "snapshotNote": "Changes apply to new bookings only. Bookings already made keep the price and details they were booked with.",
+      "create": "Add package"
+    },
+    "unit": {
+      "FIXED": "Flat price",
+      "PER_GUEST": "Per guest",
+      "PER_HOUR": "Per hour",
+      "PER_DAY": "Per day"
+    },
+    "unitHint": {
+      "FIXED": "One price for the whole package.",
+      "PER_GUEST": "Multiplied by the number of guests at booking.",
+      "PER_HOUR": "Multiplied by the number of hours booked.",
+      "PER_DAY": "Multiplied by the number of days booked."
+    },
+    "delete": {
+      "service": "Delete the service “{{title}}”? This can't be undone.",
+      "serviceWithPackages": "Delete the service “{{title}}” and the packages inside it ({{count}})? This can't be undone.",
+      "package": "Delete the package “{{name}}”? This can't be undone.",
+      "yes": "Yes, delete",
+      "deleting": "Deleting…",
+      "keep": "No, keep it",
+      "close": "Close",
+      "pauseInstead": "Pause instead",
+      "alreadyPaused": "It's already paused, so customers can't see it."
+    },
+    "notice": {
+      "serviceAdded": "“{{title}}” is added.",
+      "serviceUpdated": "“{{title}}” is saved.",
+      "serviceLive": "“{{title}}” is live again.",
+      "servicePaused": "“{{title}}” is paused.",
+      "serviceDeleted": "“{{title}}” is deleted.",
+      "packageAdded": "“{{name}}” is added.",
+      "packageUpdated": "“{{name}}” is saved.",
+      "packageLive": "“{{name}}” is live again.",
+      "packagePaused": "“{{name}}” is paused.",
+      "packageDeleted": "“{{name}}” is deleted."
     }
   }
 }

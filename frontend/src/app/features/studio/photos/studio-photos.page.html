@@ -1,0 +1,321 @@
+<ev-dashboard-heading [title]="'titles.studioPhotos' | translate" [lead]="'studioPhotos.lead' | translate" />
+
+<!-- What makes a good photo: shown with the gallery and while the endpoints are pending. -->
+<ng-template #tipsPanel>
+  <aside class="card overflow-hidden" aria-labelledby="ph-tips-title">
+    <div class="relative overflow-hidden bg-linear-to-br from-brand-600 via-accent-600 to-pop-600 px-5 py-4 text-white">
+      <span class="pointer-events-none absolute -top-6 -right-6 size-24 rounded-full bg-white/15 blur-xl" aria-hidden="true"></span>
+      <p class="flex items-center gap-2 text-xs font-bold tracking-wide uppercase opacity-90">
+        <svg lucideIcon="camera" [size]="14"></svg>
+        {{ 'studioPhotos.tips.eyebrow' | translate }}
+      </p>
+      <h2 id="ph-tips-title" class="mt-1 font-display text-xl leading-tight font-semibold">{{ 'studioPhotos.tips.title' | translate }}</h2>
+    </div>
+    <ul class="flex flex-col gap-4 p-5">
+      @for (tip of tips; track tip.key) {
+        <li class="flex items-start gap-3">
+          <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-lavender text-brand-700" aria-hidden="true">
+            <svg [lucideIcon]="tip.icon" [size]="18"></svg>
+          </span>
+          <div class="min-w-0 text-sm">
+            <p class="font-bold text-ink">{{ 'studioPhotos.tips.' + tip.key + '.title' | translate }}</p>
+            <p class="mt-0.5 text-ink-soft">{{ 'studioPhotos.tips.' + tip.key + '.body' | translate }}</p>
+          </div>
+        </li>
+      }
+    </ul>
+    <p class="border-t border-line px-5 py-4 text-sm text-ink-soft">
+      {{ 'studioPhotos.tips.profileNote' | translate }}
+      <a routerLink="/vendor/profile" class="font-bold text-brand-700 underline-offset-4 hover:underline">
+        {{ 'studioPhotos.tips.profileLink' | translate }}
+      </a>
+    </p>
+  </aside>
+</ng-template>
+
+@if (pending()) {
+  <!-- The photo endpoints aren't live yet: no drop zone, so nothing pretends to upload. -->
+  <div class="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+    <ev-pending-feature icon="image-plus" [heading]="'studioPhotos.pendingTitle' | translate">
+      <ul class="mt-2 flex max-w-md flex-col gap-2 text-left text-sm text-ink-soft">
+        @for (item of ['upload', 'cover', 'captions', 'privacy']; track item) {
+          <li class="flex items-start gap-2">
+            <svg lucideIcon="circle-dashed" [size]="16" class="mt-0.5 shrink-0 text-brand-600"></svg>
+            {{ 'studioPhotos.soon.' + item | translate: { max: limits.maxPhotos, size: maxSize() } }}
+          </li>
+        }
+      </ul>
+    </ev-pending-feature>
+    <ng-container *ngTemplateOutlet="tipsPanel" />
+  </div>
+} @else if (loadError(); as err) {
+  <div class="mt-8">
+    <ev-error-state [error]="err" (retry)="media.reload()" />
+  </div>
+} @else if (media.hasValue()) {
+  <div class="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+    <div class="flex min-w-0 flex-col gap-8">
+      <!-- Upload -->
+      <section class="card p-5 sm:p-6" aria-labelledby="ph-upload-title">
+        <header class="mb-5 flex items-start gap-3">
+          <span
+            class="grid size-11 shrink-0 place-items-center rounded-2xl bg-linear-to-br from-brand-600 to-accent-600 text-white shadow-pop-sm"
+            aria-hidden="true"
+          >
+            <svg lucideIcon="upload" [size]="20"></svg>
+          </span>
+          <div class="min-w-0">
+            <h2 id="ph-upload-title" class="font-display text-xl leading-tight font-semibold text-ink">
+              {{ 'studioPhotos.drop.heading' | translate }}
+            </h2>
+            <p class="mt-1 text-sm text-ink-soft">{{ 'studioPhotos.drop.lead' | translate }}</p>
+          </div>
+        </header>
+
+        @if (uploadPending()) {
+          <div id="ph-upload-pending" tabindex="-1" class="mb-4 outline-none">
+            <ev-form-alert tone="info">{{ 'pending.body' | translate }}</ev-form-alert>
+          </div>
+        }
+
+        <div
+          data-testid="drop-zone"
+          class="relative flex flex-col items-center gap-3 rounded-3xl border-2 border-dashed px-5 py-8 text-center transition-colors duration-200 sm:py-10"
+          [class]="
+            !canQueue() || full()
+              ? 'border-line bg-surface/60'
+              : dragging()
+                ? 'border-brand-500 bg-brand-50 shadow-pop-sm'
+                : 'border-brand-300 bg-brand-50/50 hover:border-brand-400'
+          "
+          (dragenter)="onDragEnter($event)"
+          (dragover)="onDragOver($event)"
+          (dragleave)="onDragLeave()"
+          (drop)="onDrop($event)"
+        >
+          <span
+            class="grid size-16 place-items-center rounded-full bg-surface text-brand-700 shadow-card transition-transform duration-300"
+            [class]="dragging() && canQueue() ? 'motion-safe:-rotate-6 motion-safe:scale-110' : ''"
+            aria-hidden="true"
+          >
+            <svg [lucideIcon]="full() ? 'images' : 'image-plus'" [size]="28"></svg>
+          </span>
+          @if (full()) {
+            <p class="font-display text-lg font-semibold text-ink">{{ 'studioPhotos.drop.fullTitle' | translate }}</p>
+            <p class="max-w-sm text-sm text-ink-soft">{{ 'studioPhotos.drop.fullBody' | translate: { max: limits.maxPhotos } }}</p>
+          } @else {
+            <p class="font-display text-lg font-semibold text-ink">
+              {{ (dragging() && canQueue() ? 'studioPhotos.drop.release' : 'studioPhotos.drop.title') | translate }}
+            </p>
+            <p class="text-sm text-ink-mute">{{ 'studioPhotos.drop.or' | translate }}</p>
+          }
+          <button
+            id="ph-choose"
+            type="button"
+            class="btn btn-primary"
+            [disabled]="!canQueue() || full()"
+            aria-describedby="ph-drop-hint"
+            (click)="fileInput.click()"
+          >
+            <svg lucideIcon="upload" [size]="18"></svg>
+            {{ 'studioPhotos.drop.choose' | translate }}
+          </button>
+          <p id="ph-drop-hint" class="max-w-sm text-xs text-ink-mute">
+            {{ 'studioPhotos.drop.hint' | translate: { size: maxSize(), left: slotsLeft() } }}
+          </p>
+          <input
+            #fileInput
+            id="ph-file"
+            type="file"
+            class="sr-only"
+            tabindex="-1"
+            aria-hidden="true"
+            multiple
+            [accept]="accept"
+            [disabled]="!canQueue() || full()"
+            (change)="picked(fileInput)"
+          />
+        </div>
+
+        @if (queue().length > 0) {
+          <div class="mt-5">
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-sm font-bold text-ink">
+                {{ 'studioPhotos.queue.title' | translate: { count: queue().length } }}
+              </h3>
+              @if (failedCount() > 0) {
+                <button type="button" class="btn btn-ghost btn-sm" (click)="clearFailed()">
+                  <svg lucideIcon="x" [size]="16"></svg>
+                  {{ 'studioPhotos.queue.clearFailed' | translate }}
+                </button>
+              }
+            </div>
+            <ul class="flex flex-col gap-2" data-testid="queue">
+              @for (item of queue(); track item.id) {
+                <li
+                  class="flex items-center gap-3 rounded-2xl border bg-surface p-2.5 animate-pop-in motion-reduce:animate-none"
+                  [class]="item.state === 'failed' ? 'border-danger/40' : 'border-line'"
+                  [attr.data-state]="item.state"
+                >
+                  <span class="grid size-12 shrink-0 place-items-center overflow-hidden rounded-xl bg-lavender text-brand-700" aria-hidden="true">
+                    @if (item.preview) {
+                      <img [src]="item.preview" alt="" class="size-full object-cover" />
+                    } @else {
+                      <svg [lucideIcon]="item.state === 'failed' ? 'image-off' : 'image'" [size]="20"></svg>
+                    }
+                  </span>
+                  <div class="min-w-0 flex-1">
+                    <p class="truncate text-sm font-semibold text-ink" [title]="item.name">{{ item.name }}</p>
+                    @switch (item.state) {
+                      @case ('uploading') {
+                        <div class="mt-1.5 flex items-center gap-2">
+                          <div
+                            class="h-2 flex-1 overflow-hidden rounded-full bg-lavender"
+                            role="progressbar"
+                            aria-valuemin="0"
+                            aria-valuemax="100"
+                            [attr.aria-valuenow]="item.percent"
+                            [attr.aria-label]="'studioPhotos.queue.progress' | translate: { name: item.name }"
+                          >
+                            <div
+                              class="h-full rounded-full bg-linear-to-r from-brand-500 to-accent-500 transition-[width] duration-300 motion-reduce:transition-none"
+                              [style.width.%]="item.percent"
+                            ></div>
+                          </div>
+                          <span class="w-10 text-right text-xs font-bold text-brand-700 tabular-nums">{{ item.percent }}%</span>
+                        </div>
+                      }
+                      @case ('queued') {
+                        <p class="text-xs text-ink-mute">{{ 'studioPhotos.queue.waiting' | translate }}</p>
+                      }
+                      @default {
+                        @if (item.error; as e) {
+                          <p class="text-xs font-medium text-danger">{{ e.key | translate: e.params }}</p>
+                        }
+                      }
+                    }
+                  </div>
+                  <div class="flex shrink-0 items-center gap-1">
+                    @switch (item.state) {
+                      @case ('uploading') {
+                        <svg lucideIcon="loader-circle" [size]="18" class="animate-spin text-brand-700" aria-hidden="true"></svg>
+                      }
+                      @case ('queued') {
+                        <button
+                          type="button"
+                          class="btn btn-ghost btn-icon size-9"
+                          [attr.aria-label]="'studioPhotos.queue.cancel' | translate: { name: item.name }"
+                          (click)="cancel(item)"
+                        >
+                          <svg lucideIcon="x" [size]="18"></svg>
+                        </button>
+                      }
+                      @default {
+                        @if (item.retryable && canQueue()) {
+                          <button
+                            type="button"
+                            class="btn btn-ghost btn-icon size-9"
+                            [attr.aria-label]="'studioPhotos.queue.retry' | translate: { name: item.name }"
+                            (click)="retry(item)"
+                          >
+                            <svg lucideIcon="refresh-cw" [size]="18"></svg>
+                          </button>
+                        }
+                        <button
+                          type="button"
+                          class="btn btn-ghost btn-icon size-9"
+                          [attr.aria-label]="'studioPhotos.queue.dismiss' | translate: { name: item.name }"
+                          (click)="dismiss(item)"
+                        >
+                          <svg lucideIcon="x" [size]="18"></svg>
+                        </button>
+                      }
+                    }
+                  </div>
+                </li>
+              }
+            </ul>
+          </div>
+        }
+
+        <p class="sr-only" role="status" aria-live="polite">
+          @if (announcement(); as a) {
+            {{ a.key | translate: a.params }}
+          }
+        </p>
+      </section>
+
+      <!-- Gallery -->
+      <section aria-labelledby="ph-gallery-title">
+        <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h2 id="ph-gallery-title" tabindex="-1" class="font-display text-2xl leading-tight font-semibold text-ink outline-none">
+              {{ 'studioPhotos.gallery.title' | translate }}
+            </h2>
+            <p class="mt-1 text-sm text-ink-soft">{{ 'studioPhotos.gallery.lead' | translate }}</p>
+          </div>
+          <div class="w-full sm:w-56">
+            <p class="mb-1.5 flex justify-between text-xs font-semibold text-ink-mute">
+              <span>{{ 'studioPhotos.gallery.capacity' | translate }}</span>
+              <span class="text-ink tabular-nums">
+                {{ 'studioPhotos.gallery.count' | translate: { count: photos().length, max: limits.maxPhotos } }}
+              </span>
+            </p>
+            <div
+              class="h-2 overflow-hidden rounded-full bg-lavender"
+              role="progressbar"
+              aria-valuemin="0"
+              [attr.aria-valuemax]="limits.maxPhotos"
+              [attr.aria-valuenow]="photos().length"
+              [attr.aria-label]="'studioPhotos.gallery.capacity' | translate"
+            >
+              <div
+                class="h-full rounded-full bg-linear-to-r from-brand-500 via-accent-500 to-pop-400 transition-[width] duration-500 motion-reduce:transition-none"
+                [style.width.%]="capacity()"
+              ></div>
+            </div>
+          </div>
+        </div>
+
+        @if (photos().length === 0) {
+          <ev-empty-state
+            icon="images"
+            [heading]="'studioPhotos.empty.title' | translate"
+            [body]="'studioPhotos.empty.body' | translate"
+          />
+        } @else {
+          <ul class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" data-testid="gallery">
+            @for (photo of photos(); track photo.id; let i = $index) {
+              <li>
+                <ev-photo-card
+                  [photo]="photo"
+                  [index]="i"
+                  (updated)="onUpdated($event)"
+                  (reordered)="onReordered($event)"
+                  (deleted)="onDeleted($event)"
+                />
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </div>
+
+    <div class="lg:sticky lg:top-24">
+      <ng-container *ngTemplateOutlet="tipsPanel" />
+    </div>
+  </div>
+} @else {
+  <div class="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]" aria-busy="true">
+    <p class="sr-only" role="status">{{ 'studioPhotos.loading' | translate }}</p>
+    <div class="flex flex-col gap-6">
+      <div class="skeleton h-64 rounded-3xl"></div>
+      <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div class="skeleton aspect-[4/3] rounded-3xl"></div>
+        <div class="skeleton aspect-[4/3] rounded-3xl"></div>
+        <div class="skeleton aspect-[4/3] rounded-3xl"></div>
+      </div>
+    </div>
+    <div class="skeleton h-80 rounded-3xl"></div>
+  </div>
+}

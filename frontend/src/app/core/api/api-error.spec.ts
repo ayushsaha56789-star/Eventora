@@ -1,5 +1,5 @@
 import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
-import { ApiError, toApiError } from './api-error';
+import { ApiError, toApiError, isEndpointPending } from './api-error';
 
 function httpError(status: number, error: unknown, requestId?: string): HttpErrorResponse {
   const headers = requestId ? new HttpHeaders({ 'X-Request-Id': requestId }) : new HttpHeaders();
@@ -61,5 +61,19 @@ describe('toApiError', () => {
     expect(err.status).toBe(-1);
     expect(err.message).toBe('boom');
     expect(toApiError('weird').message).toBe('Something went wrong.');
+  });
+});
+
+describe('isEndpointPending', () => {
+  it('is true for an unmapped path and an unsupported method', () => {
+    expect(isEndpointPending(new ApiError(404, 'NOT_FOUND', 'No endpoint matches this path.'))).toBe(true);
+    expect(isEndpointPending(new ApiError(405, 'METHOD_NOT_ALLOWED', 'Request method not supported.'))).toBe(true);
+  });
+
+  it('is false for a missing record, other errors and non-API errors', () => {
+    expect(isEndpointPending(new ApiError(404, 'NOT_FOUND', 'Booking was not found.'))).toBe(false);
+    expect(isEndpointPending(new ApiError(0, 'NETWORK', 'The server could not be reached.'))).toBe(false);
+    expect(isEndpointPending(new Error('boom'))).toBe(false);
+    expect(isEndpointPending(null)).toBe(false);
   });
 });

@@ -347,6 +347,11 @@
     }
   </section>
 
+  <!-- Verified reviews -->
+  @if (v.reviewCount > 0) {
+    <ev-vendor-reviews [slug]="v.slug" [average]="v.ratingAvg" [count]="v.reviewCount" [vendorName]="v.businessName" />
+  }
+
   <!-- Busy days -->
   <section id="availability" class="border-t-2 border-edge bg-surface" aria-labelledby="availability-title">
     <div class="container-page grid gap-10 py-12 lg:grid-cols-[1fr_1.2fr] lg:items-start">

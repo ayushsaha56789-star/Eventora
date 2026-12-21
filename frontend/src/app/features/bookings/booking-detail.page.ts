@@ -17,6 +17,7 @@ import { BookingStatusBadge, PaymentStatusBadge } from '../../shared/ui/booking-
 import { DemoBadge } from '../../shared/ui/demo-badge';
 import { EmptyState, ErrorState } from '../../shared/ui/status-blocks';
 import { DashboardHeading } from '../dashboard/dashboard-heading';
+import { ReviewForm } from '../reviews/review-form';
 import { ActionErrorAlert, ActionRunner, ReasonForm } from './booking-action';
 import { BookingMessages } from './booking-messages';
 import { BookingPayments } from './booking-payments';
@@ -57,6 +58,7 @@ type ReasonAction = 'REJECT' | 'CANCEL';
     BookingPayments,
     BookingMessages,
     BookingTimeline,
+    ReviewForm,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './booking-detail.page.html',

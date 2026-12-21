@@ -71,7 +71,7 @@ describe('VendorDashboardPage', () => {
     expect(link?.textContent).toContain('4');
   });
 
-  it('makes "Reply to booking requests" a live link and keeps the other tools marked as soon', async () => {
+  it('links every vendor tool and marks none as soon', async () => {
     http.expectOne('/api/vendors/me').flush(ok(dashboard()));
     expectRequestedCount().flush(ok({ items: [], page: 0, size: 1, totalItems: 0, totalPages: 0 }));
     const root = await render();
@@ -81,8 +81,12 @@ describe('VendorDashboardPage', () => {
     );
     expect(reply?.getAttribute('href')).toBe('/vendor/bookings');
     expect(root.textContent).toContain('Your tools');
+    const hrefs = Array.from(root.querySelectorAll<HTMLAnchorElement>('a')).map((a) => a.getAttribute('href'));
+    for (const path of ['/vendor/messages', '/vendor/profile', '/vendor/photos', '/vendor/services', '/vendor/calendar', '/vendor/earnings', '/vendor/reviews']) {
+      expect(hrefs).toContain(path);
+    }
     const soon = Array.from(root.querySelectorAll('.badge')).filter((b) => b.textContent?.trim() === 'Soon');
-    expect(soon.length).toBe(3);
+    expect(soon.length).toBe(0);
   });
 
   it('still shows the dashboard when the request count cannot be loaded', async () => {

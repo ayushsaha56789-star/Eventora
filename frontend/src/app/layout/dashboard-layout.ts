@@ -27,15 +27,20 @@ const NAV: Record<Role, DashNavItem[]> = {
     { labelKey: 'dash.nav.favourites', icon: 'heart', link: '/app/favourites' },
     { labelKey: 'dash.nav.myEvents', icon: 'calendar-heart', link: '/app/events' },
     { labelKey: 'dash.nav.bookings', icon: 'ticket', link: '/app/bookings' },
+    { labelKey: 'dash.nav.messages', icon: 'messages-square', link: '/app/messages' },
     // Budget, checklist, guests and invitation are tabs of each event, reached from "My events".
     { labelKey: 'dash.nav.assistant', icon: 'bot', link: '/app/assistant' },
   ],
   VENDOR: [
     { labelKey: 'dash.nav.overview', icon: 'layout-dashboard', link: '/vendor', exact: true },
-    { labelKey: 'dash.nav.profile', icon: 'store' },
-    { labelKey: 'dash.nav.services', icon: 'package' },
-    { labelKey: 'dash.nav.availability', icon: 'calendar-days' },
     { labelKey: 'dash.nav.requests', icon: 'inbox', link: '/vendor/bookings' },
+    { labelKey: 'dash.nav.messages', icon: 'messages-square', link: '/vendor/messages' },
+    { labelKey: 'dash.nav.availability', icon: 'calendar-days', link: '/vendor/calendar' },
+    { labelKey: 'dash.nav.profile', icon: 'store', link: '/vendor/profile' },
+    { labelKey: 'dash.nav.photos', icon: 'images', link: '/vendor/photos' },
+    { labelKey: 'dash.nav.services', icon: 'package', link: '/vendor/services' },
+    { labelKey: 'dash.nav.earnings', icon: 'trending-up', link: '/vendor/earnings' },
+    { labelKey: 'dash.nav.reviews', icon: 'star', link: '/vendor/reviews' },
   ],
   ADMIN: [
     { labelKey: 'dash.nav.overview', icon: 'layout-dashboard', link: '/admin', exact: true },

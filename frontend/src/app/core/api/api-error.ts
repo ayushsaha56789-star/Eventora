@@ -58,3 +58,20 @@ export function toApiError(err: unknown): ApiError {
   const message = err instanceof Error ? err.message : 'Something went wrong.';
   return new ApiError(-1, 'UNKNOWN', message);
 }
+
+/**
+ * True when the backend has no endpoint for this request yet: an unmapped path
+ * (`404 NOT_FOUND`, "No endpoint matches this path.") or an unsupported method (`405`).
+ * The frontend was built before parts of the backend (Phase 5), so those pages show
+ * "goes live with the next server update" instead of an error. Any other 404, such as
+ * "Booking was not found.", is a real error.
+ */
+export function isEndpointPending(err: unknown): boolean {
+  if (!(err instanceof ApiError)) {
+    return false;
+  }
+  if (err.status === 405 || err.code === 'METHOD_NOT_ALLOWED') {
+    return true;
+  }
+  return err.status === 404 && err.code === 'NOT_FOUND' && err.message === 'No endpoint matches this path.';
+}

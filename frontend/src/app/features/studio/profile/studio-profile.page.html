@@ -1,0 +1,764 @@
+<ev-dashboard-heading [title]="'titles.studioProfile' | translate" [lead]="'studioProfile.lead' | translate" />
+
+@if (pending()) {
+  <!-- The profile endpoint isn't live yet: what the dashboard already knows, read-only. -->
+  <div class="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start">
+    <section class="card overflow-hidden" aria-labelledby="sp-summary-title">
+      @if (summary.hasValue()) {
+        @let d = summary.value();
+        <div class="relative h-36 sm:h-44">
+          <ev-category-visual [imageUrl]="d.primaryCategory.imageUrl" [icon]="d.primaryCategory.icon" [seed]="d.slug" [compact]="true" />
+          <span class="badge absolute top-3 left-3 bg-surface/90 text-ink-soft shadow-card">
+            <svg lucideIcon="eye" [size]="14"></svg>
+            {{ 'studioProfile.fallback.readOnly' | translate }}
+          </span>
+          @if (d.demo) {
+            <span class="absolute top-3 right-3"><ev-demo-badge /></span>
+          }
+        </div>
+        <div class="flex flex-col gap-5 p-6">
+          <div>
+            <p class="eyebrow">{{ 'studioProfile.fallback.eyebrow' | translate }}</p>
+            <h2 id="sp-summary-title" class="mt-1 font-display text-2xl leading-tight font-semibold break-words text-ink">{{ d.businessName }}</h2>
+            @if (d.tagline) {
+              <p class="mt-1 text-ink-soft">{{ d.tagline }}</p>
+            }
+          </div>
+          <ev-verification-banner [status]="d.verificationStatus" [slug]="d.slug" />
+          <dl class="grid gap-4 text-sm sm:grid-cols-2">
+            <div>
+              <dt class="font-semibold text-ink-mute">{{ 'studioProfile.fields.city' | translate }}</dt>
+              <dd class="mt-1 flex items-center gap-1.5 font-bold text-ink">
+                <svg lucideIcon="map-pin" [size]="16" class="text-brand-700"></svg>
+                {{ d.city }}
+              </dd>
+            </div>
+            <div>
+              <dt class="font-semibold text-ink-mute">{{ 'studioProfile.fields.primaryCategory' | translate }}</dt>
+              <dd class="mt-1 font-bold text-ink">
+                {{ 'cat.vendor.' + d.primaryCategory.code | translate: { fallback: d.primaryCategory.name } }}
+              </dd>
+            </div>
+            <div class="sm:col-span-2">
+              <dt class="font-semibold text-ink-mute">{{ 'studioProfile.fields.categories' | translate }}</dt>
+              <dd class="mt-2">
+                <ul class="flex flex-wrap gap-2">
+                  @for (c of d.categories; track c.code) {
+                    <li class="badge bg-lavender text-brand-800">
+                      {{ 'cat.vendor.' + c.code | translate: { fallback: c.name } }}
+                    </li>
+                  }
+                </ul>
+              </dd>
+            </div>
+            <div class="sm:col-span-2">
+              <dt class="font-semibold text-ink-mute">{{ 'studioProfile.fields.serviceAreas' | translate }}</dt>
+              <dd class="mt-2">
+                @if (d.serviceAreas.length > 0) {
+                  <ul class="flex flex-wrap gap-2">
+                    @for (area of d.serviceAreas; track area) {
+                      <li class="badge bg-peach text-ink">{{ area }}</li>
+                    }
+                  </ul>
+                } @else {
+                  <span class="text-ink-mute">{{ 'studioProfile.fallback.noAreas' | translate }}</span>
+                }
+              </dd>
+            </div>
+          </dl>
+          @if (d.verificationStatus !== 'APPROVED') {
+            <p class="flex items-start gap-2 text-xs text-ink-mute">
+              <svg lucideIcon="info" [size]="14" class="mt-0.5 shrink-0"></svg>
+              {{ 'studioProfile.fallback.notPublicYet' | translate }}
+            </p>
+          }
+        </div>
+      } @else if (summaryError(); as err) {
+        <div class="p-6">
+          <h2 id="sp-summary-title" class="sr-only">{{ 'studioProfile.fallback.eyebrow' | translate }}</h2>
+          <ev-error-state [error]="err" (retry)="summary.reload()" />
+        </div>
+      } @else {
+        <h2 id="sp-summary-title" class="sr-only">{{ 'studioProfile.fallback.eyebrow' | translate }}</h2>
+        <div class="skeleton h-36 rounded-none sm:h-44" aria-hidden="true"></div>
+        <div class="flex flex-col gap-3 p-6" aria-hidden="true">
+          <div class="skeleton h-7 w-2/3"></div>
+          <div class="skeleton h-4 w-1/2"></div>
+          <div class="skeleton mt-2 h-20"></div>
+        </div>
+      }
+    </section>
+
+    <ev-pending-feature icon="store" [heading]="'studioProfile.pendingTitle' | translate">
+      <ul class="mt-2 grid gap-2 text-left text-sm text-ink-soft sm:grid-cols-2">
+        @for (item of comingSoon; track item) {
+          <li class="flex items-start gap-2">
+            <svg lucideIcon="circle-dashed" [size]="16" class="mt-0.5 shrink-0 text-brand-700"></svg>
+            {{ 'studioProfile.fallback.soon.' + item | translate }}
+          </li>
+        }
+      </ul>
+    </ev-pending-feature>
+  </div>
+} @else if (loadError(); as err) {
+  <div class="mt-8"><ev-error-state [error]="err" (retry)="profile.reload()" /></div>
+} @else if (profile.hasValue()) {
+  @let p = profile.value();
+  @let v = values();
+  <div class="mt-6">
+    <ev-verification-banner [status]="p.verificationStatus" [slug]="p.slug" />
+  </div>
+
+  <div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_22rem]">
+    <form
+      [formGroup]="form"
+      (ngSubmit)="save()"
+      novalidate
+      class="flex min-w-0 flex-col gap-6"
+      aria-labelledby="sp-form-title"
+      [attr.aria-busy]="runner.busy() !== null"
+    >
+      <h2 id="sp-form-title" class="sr-only">{{ 'studioProfile.formTitle' | translate }}</h2>
+      <datalist id="sp-cities">
+        @for (city of cities; track city) {
+          <option [value]="city"></option>
+        }
+      </datalist>
+
+      <!-- Basics -->
+      <ev-profile-section
+        headingId="sp-basics"
+        icon="store"
+        [heading]="'studioProfile.sections.basics.title' | translate"
+        [lead]="'studioProfile.sections.basics.lead' | translate"
+      >
+        @let nameMsg = message(form.controls.businessName, 'validation.businessNameRequired');
+        <div>
+          <div class="flex items-baseline justify-between gap-3">
+            <label for="sp-name" class="field-label">{{ 'studioProfile.fields.businessName' | translate }}</label>
+            <span id="sp-name-count" class="text-xs tabular-nums" [class]="counterClass(v.businessName.length, limits.businessName)">
+              {{ 'studioProfile.counter' | translate: { count: v.businessName.length, max: limits.businessName } }}
+            </span>
+          </div>
+          <input
+            id="sp-name"
+            class="input"
+            formControlName="businessName"
+            autocomplete="organization"
+            [attr.maxlength]="limits.businessName"
+            [attr.aria-invalid]="!!nameMsg"
+            [attr.aria-describedby]="(nameMsg ? 'sp-name-error ' : '') + 'sp-name-count'"
+          />
+          @if (nameMsg) {
+            <p id="sp-name-error" class="field-error">{{ nameMsg.key | translate: nameMsg.params }}</p>
+          }
+        </div>
+
+        @let taglineMsg = message(form.controls.tagline);
+        <div>
+          <div class="flex items-baseline justify-between gap-3">
+            <label for="sp-tagline" class="field-label">
+              {{ 'studioProfile.fields.tagline' | translate }}
+              <span class="font-normal text-ink-mute">({{ 'common.optional' | translate }})</span>
+            </label>
+            <span id="sp-tagline-count" class="text-xs tabular-nums" [class]="counterClass(v.tagline.length, limits.tagline)">
+              {{ 'studioProfile.counter' | translate: { count: v.tagline.length, max: limits.tagline } }}
+            </span>
+          </div>
+          <input
+            id="sp-tagline"
+            class="input"
+            formControlName="tagline"
+            [attr.maxlength]="limits.tagline"
+            [placeholder]="'studioProfile.fields.taglinePlaceholder' | translate"
+            [attr.aria-invalid]="!!taglineMsg"
+            [attr.aria-describedby]="(taglineMsg ? 'sp-tagline-error ' : '') + 'sp-tagline-count'"
+          />
+          @if (taglineMsg) {
+            <p id="sp-tagline-error" class="field-error">{{ taglineMsg.key | translate: taglineMsg.params }}</p>
+          }
+        </div>
+
+        @let descriptionMsg = message(form.controls.description);
+        <div>
+          <div class="flex items-baseline justify-between gap-3">
+            <label for="sp-description" class="field-label">
+              {{ 'studioProfile.fields.description' | translate }}
+              <span class="font-normal text-ink-mute">({{ 'common.optional' | translate }})</span>
+            </label>
+            <span id="sp-description-count" class="text-xs tabular-nums" [class]="counterClass(v.description.length, limits.description)">
+              {{ 'studioProfile.counter' | translate: { count: v.description.length, max: limits.description } }}
+            </span>
+          </div>
+          <textarea
+            id="sp-description"
+            class="input min-h-36"
+            rows="6"
+            formControlName="description"
+            [attr.maxlength]="limits.description"
+            [placeholder]="'studioProfile.fields.descriptionPlaceholder' | translate"
+            [attr.aria-invalid]="!!descriptionMsg"
+            [attr.aria-describedby]="(descriptionMsg ? 'sp-description-error' : 'sp-description-hint') + ' sp-description-count'"
+          ></textarea>
+          @if (descriptionMsg) {
+            <p id="sp-description-error" class="field-error">{{ descriptionMsg.key | translate: descriptionMsg.params }}</p>
+          } @else {
+            <p id="sp-description-hint" class="field-hint">{{ 'studioProfile.fields.descriptionHint' | translate: { min: goodDescription } }}</p>
+          }
+        </div>
+      </ev-profile-section>
+
+      <!-- Categories -->
+      <ev-profile-section
+        headingId="sp-categories"
+        icon="shapes"
+        tone="from-accent-600 to-pop-600"
+        [heading]="'studioProfile.sections.categories.title' | translate"
+        [lead]="'studioProfile.sections.categories.lead' | translate"
+      >
+        @let primaryMsg = message(form.controls.primaryCategory, 'validation.vendorCategoryRequired');
+        <div>
+          <label for="sp-primary" class="field-label">{{ 'studioProfile.fields.primaryCategory' | translate }}</label>
+          <select
+            id="sp-primary"
+            class="input"
+            formControlName="primaryCategory"
+            [attr.aria-invalid]="!!primaryMsg"
+            [attr.aria-describedby]="primaryMsg ? 'sp-primary-error' : 'sp-primary-hint'"
+          >
+            @for (c of categoryOptions(); track c.code) {
+              <option [value]="c.code">{{ 'cat.vendor.' + c.code | translate: { fallback: c.name } }}</option>
+            }
+          </select>
+          @if (primaryMsg) {
+            <p id="sp-primary-error" class="field-error">{{ primaryMsg.key | translate: primaryMsg.params }}</p>
+          } @else {
+            <p id="sp-primary-hint" class="field-hint">{{ 'studioProfile.fields.primaryHint' | translate }}</p>
+          }
+        </div>
+
+        @let catsMsg = message(form.controls.categories);
+        @let atMax = v.categories.length >= limits.categories;
+        <div role="group" aria-labelledby="sp-cats-label" [attr.aria-describedby]="catsMsg ? 'sp-cats-error' : 'sp-cats-hint'">
+          <p id="sp-cats-label" class="field-label">{{ 'studioProfile.fields.categories' | translate }}</p>
+          <p id="sp-cats-hint" class="field-hint -mt-1">
+            {{ 'studioProfile.categories.hint' | translate: { count: v.categories.length, max: limits.categories } }}
+          </p>
+          <ul class="mt-3 flex flex-wrap gap-2">
+            @for (c of categoryOptions(); track c.code; let first = $first) {
+              @let picked = isPicked(c.code);
+              @let isMain = c.code === v.primaryCategory;
+              @let locked = isMain || (!picked && atMax);
+              <li>
+                <button
+                  type="button"
+                  class="chip aria-disabled:cursor-not-allowed"
+                  [class.opacity-50]="locked && !isMain"
+                  [attr.aria-pressed]="picked"
+                  [attr.aria-disabled]="locked || null"
+                  [attr.data-invalid]="first && catsMsg ? 'true' : null"
+                  [attr.title]="isMain ? ('studioProfile.categories.mainLocked' | translate) : null"
+                  (click)="toggleCategory(c.code)"
+                >
+                  <svg [lucideIcon]="picked ? 'check' : c.icon || 'sparkles'" [size]="16"></svg>
+                  {{ 'cat.vendor.' + c.code | translate: { fallback: c.name } }}
+                  @if (isMain) {
+                    <span class="rounded-full bg-surface/30 px-1.5 text-[0.65rem] font-extrabold tracking-wide uppercase">
+                      {{ 'studioProfile.categories.main' | translate }}
+                    </span>
+                  }
+                </button>
+              </li>
+            }
+          </ul>
+          @if (catsMsg) {
+            <p id="sp-cats-error" class="field-error">{{ catsMsg.key | translate: catsMsg.params }}</p>
+          }
+          @if (categoriesFailed()) {
+            <p class="mt-3 flex flex-wrap items-center gap-2 text-sm text-ink-soft">
+              <svg lucideIcon="info" [size]="16" class="shrink-0"></svg>
+              {{ 'studioProfile.categories.failed' | translate }}
+              <button type="button" class="btn btn-ghost btn-sm" (click)="categories.reload()">
+                <svg lucideIcon="refresh-cw" [size]="14"></svg>
+                {{ 'common.retry' | translate }}
+              </button>
+            </p>
+          }
+        </div>
+      </ev-profile-section>
+
+      <!-- Where you work -->
+      <ev-profile-section
+        headingId="sp-where"
+        icon="map-pin"
+        tone="from-pop-600 to-brand-600"
+        [heading]="'studioProfile.sections.where.title' | translate"
+        [lead]="'studioProfile.sections.where.lead' | translate"
+      >
+        @let cityMsg = message(form.controls.city, 'validation.cityRequired');
+        <div>
+          <label for="sp-city" class="field-label">{{ 'studioProfile.fields.city' | translate }}</label>
+          <input
+            id="sp-city"
+            class="input sm:max-w-sm"
+            formControlName="city"
+            list="sp-cities"
+            autocomplete="address-level2"
+            [attr.maxlength]="limits.city"
+            [attr.aria-invalid]="!!cityMsg"
+            [attr.aria-describedby]="cityMsg ? 'sp-city-error' : 'sp-city-hint'"
+          />
+          @if (cityMsg) {
+            <p id="sp-city-error" class="field-error">{{ cityMsg.key | translate: cityMsg.params }}</p>
+          } @else {
+            <p id="sp-city-hint" class="field-hint">{{ 'studioProfile.fields.cityHint' | translate }}</p>
+          }
+        </div>
+
+        @let areasMsg = message(form.controls.serviceAreas);
+        <div>
+          <div class="flex items-baseline justify-between gap-3">
+            <label for="sp-areas" class="field-label">
+              {{ 'studioProfile.fields.serviceAreas' | translate }}
+              <span class="font-normal text-ink-mute">({{ 'common.optional' | translate }})</span>
+            </label>
+            <span class="text-xs tabular-nums" [class]="counterClass(v.serviceAreas.length, limits.serviceAreas)">
+              {{ 'studioProfile.counter' | translate: { count: v.serviceAreas.length, max: limits.serviceAreas } }}
+            </span>
+          </div>
+          <p id="sp-areas-hint" class="field-hint mt-0 mb-2">{{ 'studioProfile.fields.serviceAreasHint' | translate: { max: limits.serviceAreas } }}</p>
+          <ev-area-chips
+            formControlName="serviceAreas"
+            inputId="sp-areas"
+            listId="sp-cities"
+            [baseCity]="v.city"
+            [invalid]="!!areasMsg"
+            [describedBy]="areasMsg ? 'sp-areas-error' : 'sp-areas-hint'"
+          />
+          @if (areasMsg) {
+            <p id="sp-areas-error" class="field-error">{{ areasMsg.key | translate: areasMsg.params }}</p>
+          }
+        </div>
+      </ev-profile-section>
+
+      <!-- Contact (private) -->
+      <ev-profile-section
+        headingId="sp-contact"
+        icon="lock"
+        tone="from-brand-700 to-brand-500"
+        [heading]="'studioProfile.sections.contact.title' | translate"
+        [lead]="'studioProfile.sections.contact.lead' | translate"
+      >
+        <span sectionBadge class="badge bg-lavender text-brand-800">
+          <svg lucideIcon="shield-check" [size]="12"></svg>
+          {{ 'studioProfile.private.badge' | translate }}
+        </span>
+        <p
+          id="sp-private-note"
+          class="flex items-start gap-2.5 rounded-2xl border border-dashed border-brand-300 bg-brand-50/60 px-4 py-3 text-sm font-semibold text-brand-800"
+        >
+          <svg lucideIcon="eye-off" [size]="18" class="mt-0.5 shrink-0"></svg>
+          {{ 'studioProfile.private.note' | translate }}
+        </p>
+
+        @let addressMsg = message(form.controls.address);
+        <div>
+          <label for="sp-address" class="field-label">
+            {{ 'studioProfile.fields.address' | translate }}
+            <span class="font-normal text-ink-mute">({{ 'common.optional' | translate }})</span>
+          </label>
+          <textarea
+            id="sp-address"
+            class="input min-h-20"
+            rows="2"
+            formControlName="address"
+            autocomplete="street-address"
+            [attr.maxlength]="limits.address"
+            [attr.aria-invalid]="!!addressMsg"
+            [attr.aria-describedby]="(addressMsg ? 'sp-address-error ' : '') + 'sp-private-note'"
+          ></textarea>
+          @if (addressMsg) {
+            <p id="sp-address-error" class="field-error">{{ addressMsg.key | translate: addressMsg.params }}</p>
+          }
+        </div>
+
+        <div class="grid gap-5 sm:grid-cols-2">
+          @let phoneMsg = message(form.controls.phone);
+          <div>
+            <label for="sp-phone" class="field-label">
+              {{ 'studioProfile.fields.phone' | translate }}
+              <span class="font-normal text-ink-mute">({{ 'common.optional' | translate }})</span>
+            </label>
+            <input
+              id="sp-phone"
+              class="input"
+              type="tel"
+              inputmode="tel"
+              formControlName="phone"
+              autocomplete="tel"
+              [attr.maxlength]="limits.phone"
+              [placeholder]="'studioProfile.fields.phonePlaceholder' | translate"
+              [attr.aria-invalid]="!!phoneMsg"
+              [attr.aria-describedby]="(phoneMsg ? 'sp-phone-error' : 'sp-phone-hint') + ' sp-private-note'"
+            />
+            @if (phoneMsg) {
+              <p id="sp-phone-error" class="field-error">{{ phoneMsg.key | translate: phoneMsg.params }}</p>
+            } @else {
+              <p id="sp-phone-hint" class="field-hint">{{ 'studioProfile.fields.phoneHint' | translate }}</p>
+            }
+          </div>
+
+          @let emailMsg = message(form.controls.email);
+          <div>
+            <label for="sp-email" class="field-label">
+              {{ 'studioProfile.fields.email' | translate }}
+              <span class="font-normal text-ink-mute">({{ 'common.optional' | translate }})</span>
+            </label>
+            <input
+              id="sp-email"
+              class="input"
+              type="email"
+              inputmode="email"
+              formControlName="email"
+              autocomplete="email"
+              [attr.maxlength]="limits.email"
+              [attr.aria-invalid]="!!emailMsg"
+              [attr.aria-describedby]="(emailMsg ? 'sp-email-error ' : '') + 'sp-private-note'"
+            />
+            @if (emailMsg) {
+              <p id="sp-email-error" class="field-error">{{ emailMsg.key | translate: emailMsg.params }}</p>
+            }
+          </div>
+        </div>
+      </ev-profile-section>
+
+      <!-- Online -->
+      <ev-profile-section
+        headingId="sp-online"
+        icon="globe"
+        tone="from-accent-500 to-brand-600"
+        [heading]="'studioProfile.sections.online.title' | translate"
+        [lead]="'studioProfile.sections.online.lead' | translate"
+      >
+        <div class="grid gap-5 sm:grid-cols-2">
+          @let websiteMsg = message(form.controls.website);
+          <div>
+            <label for="sp-website" class="field-label">
+              {{ 'studioProfile.fields.website' | translate }}
+              <span class="font-normal text-ink-mute">({{ 'common.optional' | translate }})</span>
+            </label>
+            <input
+              id="sp-website"
+              class="input"
+              type="url"
+              inputmode="url"
+              formControlName="website"
+              autocomplete="url"
+              placeholder="https://"
+              [attr.maxlength]="limits.website"
+              [attr.aria-invalid]="!!websiteMsg"
+              [attr.aria-describedby]="websiteMsg ? 'sp-website-error' : 'sp-website-hint'"
+            />
+            @if (websiteMsg) {
+              <p id="sp-website-error" class="field-error">{{ websiteMsg.key | translate: websiteMsg.params }}</p>
+            } @else {
+              <p id="sp-website-hint" class="field-hint">{{ 'studioProfile.fields.websiteHint' | translate }}</p>
+            }
+          </div>
+
+          @let instagramMsg = message(form.controls.instagram);
+          <div>
+            <label for="sp-instagram" class="field-label">
+              {{ 'studioProfile.fields.instagram' | translate }}
+              <span class="font-normal text-ink-mute">({{ 'common.optional' | translate }})</span>
+            </label>
+            <div class="relative">
+              <span class="pointer-events-none absolute inset-y-0 left-3.5 grid place-items-center text-ink-mute" aria-hidden="true">
+                <svg lucideIcon="at-sign" [size]="16"></svg>
+              </span>
+              <input
+                id="sp-instagram"
+                class="input pl-10"
+                formControlName="instagram"
+                autocomplete="off"
+                autocapitalize="none"
+                spellcheck="false"
+                [attr.maxlength]="limits.instagram"
+                (blur)="tidyInstagram()"
+                [attr.aria-invalid]="!!instagramMsg"
+                [attr.aria-describedby]="instagramMsg ? 'sp-instagram-error' : 'sp-instagram-hint'"
+              />
+            </div>
+            @if (instagramMsg) {
+              <p id="sp-instagram-error" class="field-error">{{ instagramMsg.key | translate: instagramMsg.params }}</p>
+            } @else {
+              <p id="sp-instagram-hint" class="field-hint">{{ 'studioProfile.fields.instagramHint' | translate }}</p>
+            }
+          </div>
+        </div>
+      </ev-profile-section>
+
+      <!-- Experience -->
+      <ev-profile-section
+        headingId="sp-experience"
+        icon="award"
+        tone="from-pop-600 to-accent-600"
+        [heading]="'studioProfile.sections.experience.title' | translate"
+        [lead]="'studioProfile.sections.experience.lead' | translate"
+      >
+        @let yearsMsg = message(form.controls.yearsInBusiness);
+        <div>
+          <label for="sp-years" class="field-label">
+            {{ 'studioProfile.fields.years' | translate }}
+            <span class="font-normal text-ink-mute">({{ 'common.optional' | translate }})</span>
+          </label>
+          <input
+            id="sp-years"
+            class="input max-w-40"
+            type="number"
+            inputmode="numeric"
+            min="0"
+            [max]="limits.yearsInBusiness"
+            step="1"
+            formControlName="yearsInBusiness"
+            [attr.aria-invalid]="!!yearsMsg"
+            [attr.aria-describedby]="yearsMsg ? 'sp-years-error' : 'sp-years-hint'"
+          />
+          @if (yearsMsg) {
+            <p id="sp-years-error" class="field-error">{{ yearsMsg.key | translate: yearsMsg.params }}</p>
+          } @else {
+            <p id="sp-years-hint" class="field-hint">{{ 'studioProfile.fields.yearsHint' | translate: { max: limits.yearsInBusiness } }}</p>
+          }
+        </div>
+      </ev-profile-section>
+
+      <!-- Cancellation policy -->
+      <ev-profile-section
+        headingId="sp-policy-title"
+        icon="file-text"
+        tone="from-brand-600 to-pop-600"
+        [heading]="'studioProfile.sections.policy.title' | translate"
+        [lead]="'studioProfile.sections.policy.lead' | translate"
+      >
+        @let policyMsg = message(form.controls.cancellationPolicy);
+        <div>
+          <div class="flex items-baseline justify-between gap-3">
+            <label for="sp-policy" class="field-label">
+              {{ 'studioProfile.fields.policy' | translate }}
+              <span class="font-normal text-ink-mute">({{ 'common.optional' | translate }})</span>
+            </label>
+            <span id="sp-policy-count" class="text-xs tabular-nums" [class]="counterClass(v.cancellationPolicy.length, limits.cancellationPolicy)">
+              {{ 'studioProfile.counter' | translate: { count: v.cancellationPolicy.length, max: limits.cancellationPolicy } }}
+            </span>
+          </div>
+          <textarea
+            id="sp-policy"
+            class="input min-h-28"
+            rows="4"
+            formControlName="cancellationPolicy"
+            [attr.maxlength]="limits.cancellationPolicy"
+            [placeholder]="'studioProfile.fields.policyPlaceholder' | translate"
+            [attr.aria-invalid]="!!policyMsg"
+            [attr.aria-describedby]="(policyMsg ? 'sp-policy-error' : 'sp-policy-hint') + ' sp-policy-count'"
+          ></textarea>
+          @if (policyMsg) {
+            <p id="sp-policy-error" class="field-error">{{ policyMsg.key | translate: policyMsg.params }}</p>
+          } @else {
+            <p id="sp-policy-hint" class="field-hint">{{ 'studioProfile.fields.policyHint' | translate }}</p>
+          }
+        </div>
+      </ev-profile-section>
+
+      <!-- Save -->
+      @if (savePending()) {
+        <div id="sp-save-pending" tabindex="-1" class="outline-none">
+          <ev-form-alert tone="info">{{ 'pending.body' | translate }}</ev-form-alert>
+        </div>
+      }
+      @if (runner.error(); as err) {
+        <div id="sp-save-error" tabindex="-1" class="outline-none">
+          @if (stale()) {
+            <div role="alert" class="flex flex-col gap-3 rounded-2xl border border-warning/40 bg-warning-soft px-4 py-3 text-sm sm:flex-row sm:items-center">
+              <svg lucideIcon="refresh-cw" [size]="18" class="shrink-0 text-warning"></svg>
+              <div class="min-w-0 flex-1">
+                <p class="font-bold text-ink">{{ 'studioProfile.stale.title' | translate }}</p>
+                <p class="mt-0.5 text-ink-soft">{{ 'studioProfile.stale.body' | translate }}</p>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm shrink-0 self-start sm:self-center" (click)="reloadProfile()">
+                <svg lucideIcon="refresh-cw" [size]="16"></svg>
+                {{ 'studioProfile.stale.reload' | translate }}
+              </button>
+            </div>
+          } @else {
+            <ev-action-error [error]="err" />
+            @if (otherProblems().length > 0) {
+              <ul class="mt-2 list-disc pl-10 text-sm text-danger">
+                @for (problem of otherProblems(); track $index) {
+                  <li>{{ problem }}</li>
+                }
+              </ul>
+            }
+          }
+        </div>
+      }
+
+      <div
+        class="glass sticky bottom-3 z-10 flex flex-col gap-3 rounded-3xl border border-line p-3 shadow-pop-sm sm:flex-row sm:items-center sm:pl-5"
+      >
+        <p id="sp-save-status" tabindex="-1" role="status" class="flex min-w-0 flex-1 items-center gap-2 text-sm outline-none">
+          @if (changed()) {
+            <span class="size-2.5 shrink-0 rounded-full bg-pop-600 motion-safe:animate-pulse" aria-hidden="true"></span>
+            <span class="font-semibold text-ink">{{ 'studioProfile.saveBar.unsaved' | translate }}</span>
+          } @else if (discarded()) {
+            <svg lucideIcon="undo-2" [size]="16" class="shrink-0 text-ink-mute"></svg>
+            <span class="text-ink-soft">{{ 'studioProfile.saveBar.discarded' | translate }}</span>
+          } @else {
+            <svg lucideIcon="circle-check" [size]="16" class="shrink-0 text-success"></svg>
+            <span class="text-ink-soft">
+              {{ 'studioProfile.saveBar.allSaved' | translate: { when: (p.updatedAt | evDateTime: 'relative') } }}
+            </span>
+          }
+        </p>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="btn btn-ghost btn-sm flex-1 sm:flex-none" [disabled]="!changed() || runner.busy() !== null" (click)="discard()">
+            <svg lucideIcon="undo-2" [size]="16"></svg>
+            {{ 'studioProfile.saveBar.discard' | translate }}
+          </button>
+          <button type="submit" class="btn btn-primary flex-1 sm:flex-none" [disabled]="!changed() || runner.busy() !== null">
+            @if (runner.busy()) {
+              <svg lucideIcon="loader-circle" [size]="18" class="animate-spin"></svg>
+              {{ 'studioProfile.saveBar.saving' | translate }}
+            } @else {
+              <svg lucideIcon="save" [size]="18"></svg>
+              {{ 'studioProfile.saveBar.save' | translate }}
+            }
+          </button>
+        </div>
+      </div>
+    </form>
+
+    <aside class="flex flex-col gap-6 lg:sticky lg:top-6" [attr.aria-label]="'studioProfile.aside' | translate">
+      <!-- How the public card will look -->
+      <section class="card overflow-hidden" aria-labelledby="sp-preview-title">
+        <div class="group relative aspect-[4/3]">
+          <ev-category-visual
+            [imageUrl]="p.coverImageUrl ?? primary()?.imageUrl ?? null"
+            [icon]="primary()?.icon ?? 'store'"
+            [seed]="p.slug"
+            [compact]="true"
+          />
+          <span class="badge absolute top-3 left-3 bg-surface/90 text-ink-soft shadow-card">
+            <svg lucideIcon="eye" [size]="14"></svg>
+            {{ 'studioProfile.preview.badge' | translate }}
+          </span>
+          @if (p.demo) {
+            <span class="absolute top-3 right-3"><ev-demo-badge /></span>
+          }
+        </div>
+        <div class="p-5">
+          <h2 id="sp-preview-title" class="sr-only">{{ 'studioProfile.preview.title' | translate }}</h2>
+          <p class="font-display text-xl leading-tight font-semibold break-words text-ink">
+            {{ v.businessName.trim() || ('studioProfile.preview.noName' | translate) }}
+          </p>
+          <p class="mt-1 line-clamp-2 text-sm break-words text-ink-soft">
+            {{ v.tagline.trim() || ('studioProfile.preview.noTagline' | translate) }}
+          </p>
+          <div class="mt-3 flex flex-wrap gap-2">
+            @if (primary(); as c) {
+              <span class="badge bg-lavender text-brand-800">{{ 'cat.vendor.' + c.code | translate: { fallback: c.name } }}</span>
+            }
+            @if (v.city.trim()) {
+              <span class="badge bg-peach text-ink">
+                <svg lucideIcon="map-pin" [size]="12"></svg>
+                {{ v.city.trim() }}
+                @if (v.serviceAreas.length > 0) {
+                  {{ 'studioProfile.preview.moreCities' | translate: { count: v.serviceAreas.length } }}
+                }
+              </span>
+            }
+          </div>
+          <p class="mt-3 text-xs text-ink-mute">{{ 'studioProfile.preview.note' | translate }}</p>
+        </div>
+      </section>
+
+      <!-- Profile strength -->
+      @let s = strength();
+      <section class="card p-5" aria-labelledby="sp-strength-title">
+        <div class="flex items-center justify-between gap-3">
+          <h2 id="sp-strength-title" class="flex items-center gap-2 font-bold text-ink">
+            <svg lucideIcon="sparkles" [size]="18" class="text-accent-600"></svg>
+            {{ 'studioProfile.strength.title' | translate }}
+          </h2>
+          <span class="font-display text-2xl font-semibold text-gradient" aria-hidden="true">{{ s.done }}/{{ s.total }}</span>
+        </div>
+        <div
+          class="mt-3 h-2.5 overflow-hidden rounded-full bg-lavender"
+          role="progressbar"
+          aria-valuemin="0"
+          [attr.aria-valuemax]="s.total"
+          [attr.aria-valuenow]="s.done"
+          [attr.aria-valuetext]="'studioProfile.strength.valueText' | translate: { done: s.done, total: s.total }"
+          aria-labelledby="sp-strength-title"
+        >
+          <div
+            class="h-full rounded-full bg-linear-to-r from-brand-500 via-accent-500 to-pop-400 transition-[width] duration-500 motion-reduce:transition-none"
+            [style.width.%]="s.percent"
+          ></div>
+        </div>
+        <p class="mt-2 text-xs text-ink-mute">
+          {{ (s.done === s.total ? 'studioProfile.strength.allDone' : 'studioProfile.strength.hint') | translate }}
+        </p>
+        <ul class="mt-3 flex flex-col gap-0.5">
+          @for (item of s.items; track item.key) {
+            <li>
+              @if (item.done) {
+                <p class="flex items-center gap-3 rounded-2xl px-3 py-2 text-sm text-ink-soft">
+                  <span class="grid size-6 shrink-0 place-items-center rounded-full bg-success-soft text-success">
+                    <svg lucideIcon="check" [size]="14"></svg>
+                  </span>
+                  {{ 'studioProfile.strength.items.' + item.key | translate }}
+                  <span class="sr-only">{{ 'studioProfile.strength.done' | translate }}</span>
+                </p>
+              } @else if (item.link) {
+                <a
+                  [routerLink]="item.link"
+                  class="group flex items-center gap-3 rounded-2xl px-3 py-2 text-sm font-semibold text-ink transition-colors hover:bg-brand-50"
+                >
+                  <span class="grid size-6 shrink-0 place-items-center rounded-full border-2 border-dashed border-brand-300 text-brand-700">
+                    <svg lucideIcon="plus" [size]="12"></svg>
+                  </span>
+                  <span class="min-w-0 flex-1">{{ 'studioProfile.strength.items.' + item.key | translate }}</span>
+                  <svg lucideIcon="arrow-right" [size]="16" class="shrink-0 text-brand-700 transition-transform motion-safe:group-hover:translate-x-0.5"></svg>
+                </a>
+              } @else {
+                <button
+                  type="button"
+                  class="group flex w-full cursor-pointer items-center gap-3 rounded-2xl px-3 py-2 text-left text-sm font-semibold text-ink transition-colors hover:bg-brand-50"
+                  (click)="focusField(item.target ?? '')"
+                >
+                  <span class="grid size-6 shrink-0 place-items-center rounded-full border-2 border-dashed border-brand-300 text-brand-700">
+                    <svg lucideIcon="plus" [size]="12"></svg>
+                  </span>
+                  <span class="min-w-0 flex-1">{{ 'studioProfile.strength.items.' + item.key | translate }}</span>
+                  <svg lucideIcon="pencil" [size]="14" class="shrink-0 text-brand-700"></svg>
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    </aside>
+  </div>
+} @else {
+  <div class="mt-6 flex flex-col gap-6" aria-busy="true">
+    <span class="sr-only" role="status">{{ 'studioProfile.loading' | translate }}</span>
+    <div class="skeleton h-24 rounded-3xl" aria-hidden="true"></div>
+    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]" aria-hidden="true">
+      <div class="flex flex-col gap-6">
+        <div class="skeleton h-72 rounded-3xl"></div>
+        <div class="skeleton h-48 rounded-3xl"></div>
+      </div>
+      <div class="skeleton h-80 rounded-3xl"></div>
+    </div>
+  </div>
+}

@@ -276,8 +276,36 @@ Each event has four planning tabs, linked from the event overview: Budget, Check
 
 ## Phase 5: Vendor dashboard
 
-- [ ] Profile editing, media upload (validated, local storage), services and packages
-- [ ] Availability, booking management, messaging, earnings, verified reviews
+### Frontend (built and unit-tested; most pages wait for their backend)
+
+The vendor sidebar now links every tool, and nothing is "Soon" any more. The contract the pages are built against is in [PHASE5_API.md](PHASE5_API.md). When an endpoint is not on the server yet, the page says "Built and waiting for its server part", shows what is real today, and never pretends to save.
+
+- [x] **Messages inbox**, `/vendor/messages` and `/app/messages` (customers too). **Works today** with the live booking and message endpoints:
+  - conversations sorted unread first, then newest, with a search by name, event or booking ref;
+  - the open conversation is kept in `?booking=`, so a reload opens it again;
+  - two panes on large screens, one pane with a back link on phones;
+  - closed bookings are read-only.
+- [x] **Calendar**, `/vendor/calendar`. A month grid (Monday first, India dates) that works with the keyboard and shows booked, blocked and past days with icons and text, not colour alone, plus the month's upcoming confirmed bookings.
+  - Works today: it shows the public busy days and the confirmed bookings.
+  - Waits for the backend: blocking and unblocking days with a private note.
+- [x] **Business profile**, `/vendor/profile`. Sections for basics, categories (up to 6), cities served (up to 20), private contact details, links, experience and cancellation policy, with validation in the browser (Indian mobile number, https links, Instagram handle). It also has a verification banner, a "changed elsewhere, load the latest" alert, discard and an unsaved-changes warning.
+  - Works today: a read-only summary from the live dashboard endpoint.
+  - Waits for the backend: editing.
+- [x] **Photos**, `/vendor/photos`. Drag-and-drop or choose files, with checks before upload (JPEG, PNG or WebP, up to 5 MB, 24 photos). Files upload one at a time from a queue with progress, cancel and retry. Each photo has a caption, can be made the cover, and can be deleted after a confirm. There are also photo tips.
+  - Waits for the backend: everything except the tips. Until then the drop zone is hidden, so nothing pretends to upload.
+- [x] **Services and packages**, `/vendor/services`. Service cards with their packages; add, edit, pause and delete; price unit, guests range, duration, inclusions and extra charges. Deleting something still in use offers "Pause instead". The limits are 20 services and 12 packages each.
+  - Works today: the summary, and a read-only copy of what customers see.
+  - Waits for the backend: editing.
+- [x] **Earnings**, `/vendor/earnings`. KPI tiles, a 12-month chart of booked value against received (hatched bars, a legend, arrow keys, a table view), the booking pipeline, and a year switcher. A note says payments are simulated. Every figure comes from the server.
+  - Waits for the backend: the stats themselves. Until then the page links to the bookings, where real amounts are visible.
+- [x] **Verified reviews**, built for three places:
+  - `/vendor/reviews` shows the summary and 5-to-1 bars, with a reply or edit-reply on each review;
+  - the customer's booking page gets a review form, but only when the server offers `REVIEW` on a completed booking;
+  - the public vendor page gets a reviews section when the vendor has reviews.
+
+  All three wait for the backend. No rating or review is ever invented.
+- [x] Tests: 739 frontend unit tests pass in total, of which about 255 are new for Phase 5. The production build is clean, the first load is 513 kB (budget 600 kB), and English and Hindi have the same keys.
+- [ ] **Backend:** the profile, media, services, calendar, stats and review endpoints in PHASE5_API.md. They will be built when the user moves on to the backend.
 
 ## Phase 6: AI assistant (optional Gemini)
 
@@ -326,7 +354,8 @@ Each event has four planning tabs, linked from the event overview: Budget, Check
 - **Payments are simulated.** Payments are records that the customer and vendor keep; no money moves and no gateway is connected.
 - **Completing a booking.** A vendor can mark a booking complete only once it has started. There is no automatic completion yet.
 - **Notifications are in-app only.** No email, SMS or WhatsApp messages are sent.
-- **The rating filter finds no vendors yet.** No vendor has verified reviews until reviews arrive in Phase 5, and the page says so instead of showing invented ratings.
+- **The rating filter finds no vendors yet.** No vendor has verified reviews until the Phase 5 review endpoints are built, and the page says so instead of showing invented ratings.
+- **Most Phase 5 vendor tools wait for their backend.** The messages inbox works today, and the calendar and services pages show real read-only data. Editing the profile, photos, services, blocked days, earnings and reviews goes live when the Phase 5 endpoints are built.
 - **The Phase 4 backend is not on GitHub yet.** It is built and working locally, but parked until the user moves on to the backend. Against the committed backend, the planning pages show their error state.
 - **The bookings filter by event is in the parked backend.** The event overview asks for `GET /api/bookings?eventId=…`, which only the parked backend supports. The committed backend ignores the filter, so the page keeps that event's bookings from the newest 50. For a customer with more than 50 bookings, some could be missing from the overview until the backend is pushed.
 - **Compare picks stay on one device.** They are kept in the browser (`localStorage`), not in the account. Favourites are saved in the database.

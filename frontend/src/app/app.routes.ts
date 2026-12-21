@@ -159,6 +159,13 @@ export const routes: Routes = [
           import('./features/bookings/booking-detail.page').then((m) => m.BookingDetailPage),
       },
       {
+        path: 'app/messages',
+        title: 'titles.messages',
+        canActivate: [roleGuard('CUSTOMER')],
+        data: { ...protectedArea, viewer: 'CUSTOMER' },
+        loadComponent: () => import('./features/messages/messages.page').then((m) => m.MessagesPage),
+      },
+      {
         path: 'app/assistant',
         title: 'titles.assistant',
         canActivate: [roleGuard('CUSTOMER')],
@@ -187,6 +194,61 @@ export const routes: Routes = [
         data: { ...protectedArea, viewer: 'VENDOR' },
         loadComponent: () =>
           import('./features/bookings/booking-detail.page').then((m) => m.BookingDetailPage),
+      },
+      {
+        path: 'vendor/messages',
+        title: 'titles.messages',
+        canActivate: [roleGuard('VENDOR')],
+        data: { ...protectedArea, viewer: 'VENDOR' },
+        loadComponent: () => import('./features/messages/messages.page').then((m) => m.MessagesPage),
+      },
+      {
+        path: 'vendor/profile',
+        title: 'titles.studioProfile',
+        canActivate: [roleGuard('VENDOR')],
+        data: protectedArea,
+        loadComponent: () =>
+          import('./features/studio/profile/studio-profile.page').then((m) => m.StudioProfilePage),
+      },
+      {
+        path: 'vendor/photos',
+        title: 'titles.studioPhotos',
+        canActivate: [roleGuard('VENDOR')],
+        data: protectedArea,
+        loadComponent: () =>
+          import('./features/studio/photos/studio-photos.page').then((m) => m.StudioPhotosPage),
+      },
+      {
+        path: 'vendor/services',
+        title: 'titles.studioServices',
+        canActivate: [roleGuard('VENDOR')],
+        data: protectedArea,
+        loadComponent: () =>
+          import('./features/studio/services/studio-services.page').then((m) => m.StudioServicesPage),
+      },
+      {
+        path: 'vendor/calendar',
+        title: 'titles.studioCalendar',
+        canActivate: [roleGuard('VENDOR')],
+        data: protectedArea,
+        loadComponent: () =>
+          import('./features/studio/calendar/studio-calendar.page').then((m) => m.StudioCalendarPage),
+      },
+      {
+        path: 'vendor/earnings',
+        title: 'titles.studioEarnings',
+        canActivate: [roleGuard('VENDOR')],
+        data: protectedArea,
+        loadComponent: () =>
+          import('./features/studio/earnings/studio-earnings.page').then((m) => m.StudioEarningsPage),
+      },
+      {
+        path: 'vendor/reviews',
+        title: 'titles.studioReviews',
+        canActivate: [roleGuard('VENDOR')],
+        data: protectedArea,
+        loadComponent: () =>
+          import('./features/studio/reviews/studio-reviews.page').then((m) => m.StudioReviewsPage),
       },
       {
         path: 'admin',

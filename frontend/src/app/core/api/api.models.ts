@@ -423,7 +423,9 @@ export type BookingAction =
   | 'DECLINE_QUOTATION'
   | 'RECORD_PAYMENT'
   | 'REFUND'
-  | 'MESSAGE';
+  | 'MESSAGE'
+  /** Customer only: the booking is completed and not reviewed yet (Phase 5). */
+  | 'REVIEW';
 
 export type Party = 'CUSTOMER' | 'VENDOR';
 

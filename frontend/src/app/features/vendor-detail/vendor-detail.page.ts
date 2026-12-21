@@ -18,6 +18,7 @@ import { CompareToggle } from '../../shared/ui/compare-toggle';
 import { DemoBadge } from '../../shared/ui/demo-badge';
 import { FavouriteButton } from '../../shared/ui/favourite-button';
 import { EmptyState, ErrorState, FormAlert } from '../../shared/ui/status-blocks';
+import { VendorReviews } from '../reviews/vendor-reviews';
 import { displayHost, instagramLink, websiteUrl } from './vendor-links';
 
 /**
@@ -41,6 +42,7 @@ import { displayHost, instagramLink, websiteUrl } from './vendor-links';
     EmptyState,
     ErrorState,
     FormAlert,
+    VendorReviews,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './vendor-detail.page.html',

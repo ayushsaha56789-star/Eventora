@@ -26,13 +26,14 @@ Routes are Angular routes, and each feature area is lazy-loaded.
 |---|---|---|
 | `/app` | Dashboard overview: events, bookings, expenses, pending activities | ✅ P1 (shell) |
 | `/app/events`, `/app/events/new`, `/app/events/:id`, `/app/events/:id/edit` | Events list, create and edit, and the event overview (bookings for the event, totals, days to go, planning tabs) | ✅ P3 |
-| `/app/bookings`, `/app/bookings/:id` | Booking history and detail: quotation, messages, payments, timeline | ✅ P3 |
+| `/app/bookings`, `/app/bookings/:id` | Booking history and detail: quotation, messages, payments, timeline; a review form once a booking is completed (🚧 P5) | ✅ P3 |
 | `/app/favourites` | Favourite vendors, newest first, with remove | ✅ P2 |
 | `/app/events/:id/budget` | Budget plan, spending by category, alerts, expenses, CSV export | 🚧 P4 |
 | `/app/events/:id/checklist` | Tasks, suggested tasks for the event type, progress, and `.ics` calendar export | 🚧 P4 |
 | `/app/events/:id/guests` | Guests, RSVP summary, private links shared through free `wa.me` links | 🚧 P4 |
 | `/app/events/:id/invitation` | Invitation template, wording and RSVP deadline, with a live preview | 🚧 P4 |
 | `/app/events/:id/team` | Collaborators, shortlist, votes, shared expenses | P8 |
+| `/app/messages` | Messages inbox across all the customer's bookings (same page as the vendor's) | ✅ P5 |
 | `/app/assistant` | AI Event Assistant with quick actions (shows "not available on this server yet" until `/api/ai` exists) | 🚧 P6 |
 | (header) | Notifications: a bell with the unread count and the latest notifications, in the dashboard header | ✅ P3 |
 | `/account` | Profile and language settings (all roles) | ✅ P1 |
@@ -43,13 +44,13 @@ Routes are Angular routes, and each feature area is lazy-loaded.
 |---|---|---|
 | `/vendor` | Dashboard overview: verification status, enquiries, bookings, earnings | ✅ P1 (shell) |
 | `/vendor/bookings`, `/vendor/bookings/:id` | Booking inbox: accept, reject, send quotation, confirm, complete | ✅ P3 |
-| `/vendor/profile` | Business profile, categories, service areas, location | P5 |
-| `/vendor/media` | Photos and portfolio | P5 |
-| `/vendor/services` | Services and packages | P5 |
-| `/vendor/availability` | Availability calendar | P5 |
-| `/vendor/earnings` | Payments and earnings | P5 |
-| `/vendor/reviews` | Reviews and replies | P5 |
-| `/vendor/bookings/:id` | Messages with the customer, on each booking (a separate inbox page may come in Phase 5) | ✅ P3 |
+| `/vendor/messages` | Messages inbox: every booking conversation, unread first, search, two panes on large screens | ✅ P5 |
+| `/vendor/calendar` | Month calendar: booked and blocked days, block a day with a private note, upcoming confirmed bookings | 🚧 P5 (read-only until the backend) |
+| `/vendor/profile` | Business profile, categories, cities served, private contact details, links, verification status | 🚧 P5 (read-only until the backend) |
+| `/vendor/photos` | Photo gallery: upload queue with progress, captions, cover photo, delete | 🚧 P5 |
+| `/vendor/services` | Services and packages: add, edit, pause, delete, with "Pause instead" when in use | 🚧 P5 (read-only until the backend) |
+| `/vendor/earnings` | Booked value against received by month, KPI tiles, booking pipeline, year switcher | 🚧 P5 |
+| `/vendor/reviews` | Review summary and list, with replies | 🚧 P5 |
 
 ## Admin (`/admin`, role ADMIN)
 

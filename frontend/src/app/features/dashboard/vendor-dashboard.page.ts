@@ -19,12 +19,16 @@ export const STATUS_STYLE: Record<VerificationStatus, { icon: string; classes: s
   SUSPENDED: { icon: 'shield', classes: 'border-danger/40 bg-danger-soft text-danger' },
 };
 
-/** Vendor tools; the ones with a link are live, the rest show "soon". */
+/** Vendor tools, in the order a new vendor needs them. */
 const NEXT_STEPS: readonly { key: string; icon: string; link?: string }[] = [
-  { key: 'requests', icon: 'message-circle', link: '/vendor/bookings' },
-  { key: 'profile', icon: 'store' },
-  { key: 'services', icon: 'package' },
-  { key: 'availability', icon: 'calendar-days' },
+  { key: 'requests', icon: 'inbox', link: '/vendor/bookings' },
+  { key: 'messages', icon: 'messages-square', link: '/vendor/messages' },
+  { key: 'profile', icon: 'store', link: '/vendor/profile' },
+  { key: 'photos', icon: 'images', link: '/vendor/photos' },
+  { key: 'services', icon: 'package', link: '/vendor/services' },
+  { key: 'availability', icon: 'calendar-days', link: '/vendor/calendar' },
+  { key: 'earnings', icon: 'trending-up', link: '/vendor/earnings' },
+  { key: 'reviews', icon: 'star', link: '/vendor/reviews' },
 ];
 
 @Component({

@@ -1,0 +1,479 @@
+@let busy = runner.busy();
+
+<ev-dashboard-heading [title]="'titles.studioServices' | translate" [lead]="'studioServices.lead' | translate">
+  @if (view() === 'live') {
+    @let cantAdd = servicesFull() || categories().length === 0;
+    <div class="flex flex-col items-start gap-1.5 sm:items-end">
+      <button
+        id="svc-add"
+        type="button"
+        class="btn btn-primary"
+        [disabled]="cantAdd"
+        [attr.aria-expanded]="isPanel('new-service')"
+        [attr.aria-describedby]="cantAdd ? 'svc-add-note' : null"
+        (click)="openNewService()"
+      >
+        <svg lucideIcon="plus" [size]="18"></svg>
+        {{ 'studioServices.addService' | translate }}
+      </button>
+      @if (servicesFull()) {
+        <p id="svc-add-note" class="max-w-xs text-xs text-ink-mute sm:text-right">
+          {{ 'studioServices.servicesFull' | translate: { max: limits.services } }}
+        </p>
+      } @else if (categories().length === 0) {
+        <p id="svc-add-note" class="max-w-xs text-xs text-ink-mute sm:text-right">
+          {{ 'studioServices.noCategories' | translate }}
+          <a routerLink="/vendor/profile" class="font-bold text-brand-700 underline-offset-2 hover:underline">{{ 'studioServices.noCategoriesLink' | translate }}</a>
+        </p>
+      }
+    </div>
+  }
+</ev-dashboard-heading>
+
+@switch (view()) {
+  @case ('error') {
+    <div class="mt-8"><ev-error-state [error]="loadError()" (retry)="retry()" /></div>
+  }
+
+  @case ('loading') {
+    <p class="sr-only" role="status">{{ 'studioServices.loading' | translate }}</p>
+    <div class="mt-8 grid gap-4 sm:grid-cols-3" aria-hidden="true">
+      <div class="skeleton h-32 rounded-3xl"></div>
+      <div class="skeleton h-32 rounded-3xl"></div>
+      <div class="skeleton h-32 rounded-3xl"></div>
+    </div>
+    <div class="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_19rem]" aria-hidden="true">
+      <div class="flex flex-col gap-6">
+        <div class="skeleton h-80 rounded-4xl"></div>
+        <div class="skeleton h-64 rounded-4xl"></div>
+      </div>
+      <div class="skeleton hidden h-96 rounded-3xl lg:block"></div>
+    </div>
+  }
+
+  @default {
+    @let d = dashboard()!;
+    @let live = view() === 'live';
+
+    <!-- The numbers: counted here from the list when it is live; the server's own counts otherwise. -->
+    <section class="mt-8 grid gap-4 sm:grid-cols-3" aria-labelledby="svc-summary">
+      <h2 id="svc-summary" class="sr-only">{{ 'studioServices.summary.title' | translate }}</h2>
+      <div class="rounded-3xl border border-line bg-surface p-5">
+        <p class="flex items-center gap-2 text-sm font-semibold text-ink-soft">
+          <span class="grid size-9 place-items-center rounded-xl bg-lavender text-brand-700" aria-hidden="true">
+            <svg lucideIcon="layout-grid" [size]="16"></svg>
+          </span>
+          {{ 'studioServices.summary.services' | translate }}
+        </p>
+        <p class="mt-3 font-display text-4xl font-semibold text-brand-700">
+          {{ live ? services().length : d.serviceCount }}
+          @if (live) {
+            <span class="text-base font-semibold text-ink-mute">{{ 'studioServices.summary.ofMax' | translate: { max: limits.services } }}</span>
+          }
+        </p>
+      </div>
+      <div class="rounded-3xl border border-line bg-surface p-5">
+        <p class="flex items-center gap-2 text-sm font-semibold text-ink-soft">
+          <span class="grid size-9 place-items-center rounded-xl bg-lavender text-brand-700" aria-hidden="true">
+            <svg lucideIcon="package" [size]="16"></svg>
+          </span>
+          {{ 'studioServices.summary.packages' | translate }}
+        </p>
+        <p class="mt-3 font-display text-4xl font-semibold text-brand-700">{{ live ? counts().total : d.packageCount }}</p>
+        @if (live) {
+          <p class="mt-1 text-sm text-ink-soft">{{ 'studioServices.summary.bookable' | translate: { count: counts().live } }}</p>
+        }
+      </div>
+      <div class="relative overflow-hidden rounded-3xl bg-linear-135 from-brand-600 to-accent-600 p-5 text-white shadow-pop-sm">
+        <p class="flex items-center gap-2 text-sm font-semibold text-white/90">
+          <span class="grid size-9 place-items-center rounded-xl bg-white/15" aria-hidden="true">
+            <svg lucideIcon="badge-indian-rupee" [size]="16"></svg>
+          </span>
+          {{ 'studioServices.summary.startingPrice' | translate }}
+        </p>
+        <p class="mt-3 flex flex-wrap items-baseline gap-x-2 font-display text-3xl font-semibold" aria-live="polite">
+          @if (d.startingPrice !== null) {
+            {{ d.startingPrice | price: d.startingPriceUnit }}
+            @if (d.demo) {
+              <span class="font-sans text-sm font-medium text-white/85">({{ 'price.sample' | translate }})</span>
+            }
+          } @else {
+            <span class="text-xl">{{ 'studioServices.summary.notSet' | translate }}</span>
+          }
+        </p>
+        <p class="mt-1 text-sm text-white/85">{{ 'studioServices.summary.startingPriceNote' | translate }}</p>
+        @if (d.demo) {
+          <div class="mt-2"><ev-demo-badge /></div>
+        }
+      </div>
+    </section>
+
+    <div class="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_19rem]">
+      <section class="flex min-w-0 flex-col gap-6" aria-labelledby="svc-list-heading">
+        @if (live) {
+          <h2 id="svc-list-heading" tabindex="-1" class="sr-only">{{ 'studioServices.listTitle' | translate }}</h2>
+
+          @if (isPanel('new-service')) {
+            <ev-service-form
+              [categories]="categories()"
+              idPrefix="svc-new"
+              [headingLevel]="2"
+              (saved)="serviceSaved($event)"
+              (cancelled)="close('#svc-add')"
+              (refresh)="reloadAll()"
+            />
+          }
+
+          @for (s of services(); track s.id) {
+            @let editing = isPanel('edit-service', s.id);
+            @let svcKey = 'svc-' + s.id;
+            <article
+              class="overflow-hidden rounded-4xl border-2 bg-surface shadow-card"
+              [class]="s.active ? 'border-edge' : 'border-dashed border-line'"
+              [attr.aria-labelledby]="editing ? svcKey + '-form-heading' : svcKey + '-title'"
+            >
+              @if (editing) {
+                <div class="p-3 sm:p-4">
+                  <ev-service-form
+                    [service]="s"
+                    [categories]="categories()"
+                    [idPrefix]="svcKey + '-form'"
+                    [headingLevel]="2"
+                    (saved)="serviceSaved($event)"
+                    (cancelled)="close('#' + svcKey + '-edit')"
+                    (refresh)="reloadAll()"
+                  />
+                </div>
+              } @else {
+                <div class="p-5 sm:p-6" [class]="s.active ? 'bg-linear-120 from-lavender to-blush' : 'bg-cream/70'">
+                  <div class="flex flex-wrap items-start gap-4">
+                    <span
+                      class="grid size-12 shrink-0 place-items-center rounded-2xl"
+                      [class]="s.active ? 'bg-linear-135 from-brand-600 to-accent-600 text-white shadow-glow' : 'bg-surface text-ink-mute'"
+                      aria-hidden="true"
+                    >
+                      <svg [lucideIcon]="s.category.icon || 'package'" [size]="22"></svg>
+                    </span>
+                    <div class="min-w-0 flex-1 basis-56">
+                      <h2 [id]="svcKey + '-title'" tabindex="-1" class="font-display text-2xl leading-tight font-semibold break-words text-ink outline-none">
+                        {{ s.title }}
+                      </h2>
+                      <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                        <span class="badge bg-surface text-brand-700">
+                          <svg lucideIcon="tag" [size]="12" aria-hidden="true"></svg>
+                          {{ 'cat.vendor.' + s.category.code | translate: { fallback: s.category.name } }}
+                        </span>
+                        @if (s.active) {
+                          <span class="badge bg-success-soft text-success">
+                            <svg lucideIcon="circle-check" [size]="12" aria-hidden="true"></svg>
+                            {{ 'studioServices.status.live' | translate }}
+                          </span>
+                        } @else {
+                          <span class="badge bg-warning-soft text-warning">
+                            <svg lucideIcon="circle-pause" [size]="12" aria-hidden="true"></svg>
+                            {{ 'studioServices.status.paused' | translate }}
+                          </span>
+                        }
+                        <span class="badge bg-surface text-ink-soft">
+                          {{ 'studioServices.service.packageCount' | translate: { count: s.packages.length, max: limits.packagesPerService } }}
+                        </span>
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-1">
+                      <ev-active-switch
+                        [checked]="s.active"
+                        [name]="s.title"
+                        [busy]="busy === svcKey + ':toggle'"
+                        [disabled]="busy !== null"
+                        (toggled)="setServiceActive(s, $event)"
+                      />
+                      <button
+                        [id]="svcKey + '-edit'"
+                        type="button"
+                        class="btn btn-ghost btn-icon btn-sm"
+                        [attr.aria-label]="'studioServices.service.edit' | translate: { title: s.title }"
+                        (click)="openEditService(s)"
+                      >
+                        <svg lucideIcon="pencil" [size]="18"></svg>
+                      </button>
+                      <button
+                        [id]="svcKey + '-delete'"
+                        type="button"
+                        class="btn btn-ghost btn-icon btn-sm text-danger"
+                        [attr.aria-label]="'studioServices.service.delete' | translate: { title: s.title }"
+                        [attr.aria-expanded]="isPanel('delete-service', s.id)"
+                        (click)="askDeleteService(s)"
+                      >
+                        <svg lucideIcon="trash-2" [size]="18"></svg>
+                      </button>
+                    </div>
+                  </div>
+
+                  @if (s.description) {
+                    <p class="mt-4 max-w-3xl text-sm whitespace-pre-line text-ink-soft">{{ s.description }}</p>
+                  }
+                  @if (!s.active) {
+                    <p class="mt-4 flex items-start gap-2 rounded-2xl bg-surface/80 px-3 py-2 text-sm text-ink-soft">
+                      <svg lucideIcon="eye-off" [size]="16" class="mt-0.5 shrink-0" aria-hidden="true"></svg>
+                      {{ 'studioServices.service.pausedNote' | translate }}
+                    </p>
+                  }
+
+                  @if (isPanel('delete-service', s.id)) {
+                    <ev-delete-confirm
+                      class="mt-4"
+                      [question]="serviceDeleteQuestion(s)"
+                      [questionId]="svcKey + '-confirm'"
+                      [error]="rowError(svcKey)"
+                      [active]="s.active"
+                      [deleting]="busy === svcKey + ':delete'"
+                      [pausing]="busy === svcKey + ':toggle'"
+                      [locked]="busy !== null"
+                      (confirmed)="deleteService(s)"
+                      (cancelled)="close('#' + svcKey + '-delete')"
+                      (pauseInstead)="setServiceActive(s, false, true)"
+                    />
+                  } @else if (rowError(svcKey); as err) {
+                    <div class="mt-4">
+                      @if (isPending(err)) {
+                        <p role="alert" class="flex items-start gap-2 rounded-2xl border border-brand-300 bg-brand-50 px-4 py-3 text-sm text-brand-800">
+                          <svg lucideIcon="hourglass" [size]="16" class="mt-0.5 shrink-0" aria-hidden="true"></svg>
+                          <span><span class="font-bold">{{ 'studioServices.form.notSaved' | translate }}</span> {{ 'pending.body' | translate }}</span>
+                        </p>
+                      } @else {
+                        <ev-action-error [error]="err" (refresh)="reloadAll()" />
+                      }
+                    </div>
+                  }
+                </div>
+              }
+
+              <div class="flex flex-col gap-4 p-5 sm:p-6">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                  <h3 class="flex items-center gap-2 font-bold text-ink">
+                    <svg lucideIcon="package" [size]="18" class="text-brand-600" aria-hidden="true"></svg>
+                    {{ 'studioServices.packages.title' | translate }}
+                  </h3>
+                  <button
+                    [id]="svcKey + '-add-pkg'"
+                    type="button"
+                    class="btn btn-secondary btn-sm"
+                    [disabled]="packagesFull(s)"
+                    [attr.aria-expanded]="isPanel('new-package', s.id)"
+                    [attr.aria-describedby]="packagesFull(s) ? svcKey + '-pkg-full' : null"
+                    (click)="openNewPackage(s)"
+                  >
+                    <svg lucideIcon="plus" [size]="16"></svg>
+                    {{ 'studioServices.packages.add' | translate }}
+                    <span class="sr-only">: {{ s.title }}</span>
+                  </button>
+                </div>
+                @if (packagesFull(s)) {
+                  <p [id]="svcKey + '-pkg-full'" class="-mt-2 text-sm text-ink-mute">
+                    {{ 'studioServices.packages.full' | translate: { max: limits.packagesPerService } }}
+                  </p>
+                }
+
+                <div class="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
+                  @if (isPanel('new-package', s.id)) {
+                    <ev-package-form
+                      class="col-span-full"
+                      [serviceId]="s.id"
+                      [serviceTitle]="s.title"
+                      [idPrefix]="svcKey + '-new-pkg'"
+                      [headingLevel]="4"
+                      (saved)="packageSaved(s.id, $event)"
+                      (cancelled)="close('#' + svcKey + '-add-pkg')"
+                      (refresh)="reloadAll()"
+                    />
+                  }
+
+                  @for (p of s.packages; track p.id) {
+                    @let pkgKey = 'pkg-' + p.id;
+                    @if (isPanel('edit-package', p.id)) {
+                      <ev-package-form
+                        class="col-span-full"
+                        [serviceId]="s.id"
+                        [serviceTitle]="s.title"
+                        [pkg]="p"
+                        [idPrefix]="pkgKey + '-form'"
+                        [headingLevel]="4"
+                        (saved)="packageSaved(s.id, $event)"
+                        (cancelled)="close('#' + pkgKey + '-edit')"
+                        (refresh)="reloadAll()"
+                      />
+                    } @else {
+                      <ev-package-tile [pkg]="p" [paused]="!p.active" [headingId]="pkgKey + '-name'">
+                        <div tileActions class="flex flex-col gap-3 border-t border-line pt-3">
+                          <div class="flex flex-wrap items-center justify-between gap-2">
+                            <ev-active-switch
+                              [checked]="p.active"
+                              [name]="p.name"
+                              [busy]="busy === pkgKey + ':toggle'"
+                              [disabled]="busy !== null"
+                              (toggled)="setPackageActive(s, p, $event)"
+                            />
+                            <div class="flex items-center">
+                              <button
+                                [id]="pkgKey + '-edit'"
+                                type="button"
+                                class="btn btn-ghost btn-icon btn-sm"
+                                [attr.aria-label]="'studioServices.package.edit' | translate: { name: p.name }"
+                                (click)="openEditPackage(p)"
+                              >
+                                <svg lucideIcon="pencil" [size]="18"></svg>
+                              </button>
+                              <button
+                                [id]="pkgKey + '-delete'"
+                                type="button"
+                                class="btn btn-ghost btn-icon btn-sm text-danger"
+                                [attr.aria-label]="'studioServices.package.delete' | translate: { name: p.name }"
+                                [attr.aria-expanded]="isPanel('delete-package', p.id)"
+                                (click)="askDeletePackage(p)"
+                              >
+                                <svg lucideIcon="trash-2" [size]="18"></svg>
+                              </button>
+                            </div>
+                          </div>
+
+                          @if (isPanel('delete-package', p.id)) {
+                            <ev-delete-confirm
+                              [question]="packageDeleteQuestion(p)"
+                              [questionId]="pkgKey + '-confirm'"
+                              [error]="rowError(pkgKey)"
+                              [active]="p.active"
+                              [deleting]="busy === pkgKey + ':delete'"
+                              [pausing]="busy === pkgKey + ':toggle'"
+                              [locked]="busy !== null"
+                              (confirmed)="deletePackage(s, p)"
+                              (cancelled)="close('#' + pkgKey + '-delete')"
+                              (pauseInstead)="setPackageActive(s, p, false, true)"
+                            />
+                          } @else if (rowError(pkgKey); as err) {
+                            @if (isPending(err)) {
+                              <p role="alert" class="flex items-start gap-2 rounded-2xl border border-brand-300 bg-brand-50 px-3 py-2 text-sm text-brand-800">
+                                <svg lucideIcon="hourglass" [size]="16" class="mt-0.5 shrink-0" aria-hidden="true"></svg>
+                                <span><span class="font-bold">{{ 'studioServices.form.notSaved' | translate }}</span> {{ 'pending.body' | translate }}</span>
+                              </p>
+                            } @else {
+                              <ev-action-error [error]="err" (refresh)="reloadAll()" />
+                            }
+                          }
+                        </div>
+                      </ev-package-tile>
+                    }
+                  } @empty {
+                    @if (!isPanel('new-package', s.id)) {
+                      <div class="col-span-full flex flex-col items-center gap-2 rounded-3xl border-2 border-dashed border-line px-4 py-6 text-center">
+                        <span class="grid size-11 place-items-center rounded-full bg-lavender text-brand-700" aria-hidden="true">
+                          <svg lucideIcon="package" [size]="20"></svg>
+                        </span>
+                        <p class="text-sm font-bold text-ink">{{ 'studioServices.packages.emptyTitle' | translate }}</p>
+                        <p class="max-w-sm text-sm text-ink-soft">{{ 'studioServices.packages.emptyBody' | translate }}</p>
+                      </div>
+                    }
+                  }
+                </div>
+              </div>
+            </article>
+          } @empty {
+            @if (!isPanel('new-service')) {
+              <ev-empty-state [heading]="'studioServices.empty.title' | translate" [body]="'studioServices.empty.body' | translate" icon="package">
+                <button type="button" class="btn btn-primary mt-1" [disabled]="categories().length === 0" (click)="openNewService()">
+                  <svg lucideIcon="plus" [size]="18"></svg>
+                  {{ 'studioServices.empty.cta' | translate }}
+                </button>
+              </ev-empty-state>
+            }
+          }
+        } @else {
+          <!-- Not live yet: what customers already see, read-only. -->
+          <ev-pending-feature icon="package" [heading]="'studioServices.pending.heading' | translate">
+            <p class="max-w-md text-sm text-ink-soft">{{ 'studioServices.pending.body' | translate }}</p>
+          </ev-pending-feature>
+
+          <div>
+            <h2 id="svc-list-heading" class="font-display text-2xl font-semibold text-ink">{{ 'studioServices.public.title' | translate }}</h2>
+            <p class="mt-1 text-sm text-ink-soft">{{ 'studioServices.public.lead' | translate }}</p>
+          </div>
+
+          @if (!publicProfile()) {
+            <p class="flex items-start gap-3 rounded-3xl border-2 border-dashed border-line bg-surface/70 px-5 py-4 text-sm text-ink-soft">
+              <svg lucideIcon="hourglass" [size]="18" class="mt-0.5 shrink-0 text-brand-700" aria-hidden="true"></svg>
+              {{ 'studioServices.public.notApproved' | translate }}
+            </p>
+          } @else if (publicError(); as err) {
+            <ev-error-state [error]="err" (retry)="publicDetail.reload()" />
+          } @else if (publicDetail.hasValue()) {
+            @for (svc of publicDetail.value().services; track svc.id) {
+              <article class="overflow-hidden rounded-4xl border-2 border-edge bg-surface shadow-card" [attr.aria-labelledby]="'pub-svc-' + svc.id">
+                <div class="flex flex-wrap items-start gap-4 bg-linear-120 from-lavender to-blush p-5 sm:p-6">
+                  <span class="grid size-12 shrink-0 place-items-center rounded-2xl bg-linear-135 from-brand-600 to-accent-600 text-white shadow-glow" aria-hidden="true">
+                    <svg [lucideIcon]="svc.category.icon || 'package'" [size]="22"></svg>
+                  </span>
+                  <div class="min-w-0 flex-1">
+                    <h3 [id]="'pub-svc-' + svc.id" class="font-display text-2xl leading-tight font-semibold break-words text-ink">{{ svc.title }}</h3>
+                    <span class="badge mt-2 bg-surface text-brand-700">
+                      <svg lucideIcon="tag" [size]="12" aria-hidden="true"></svg>
+                      {{ 'cat.vendor.' + svc.category.code | translate: { fallback: svc.category.name } }}
+                    </span>
+                    @if (svc.description) {
+                      <p class="mt-3 max-w-3xl text-sm whitespace-pre-line text-ink-soft">{{ svc.description }}</p>
+                    }
+                  </div>
+                </div>
+                <div class="grid gap-4 p-5 sm:grid-cols-2 sm:p-6 2xl:grid-cols-3">
+                  @for (p of svc.packages; track p.id) {
+                    <ev-package-tile [pkg]="p" [headingId]="'pub-pkg-' + p.id" />
+                  } @empty {
+                    <p class="col-span-full text-sm text-ink-soft">{{ 'studioServices.public.noActivePackages' | translate }}</p>
+                  }
+                </div>
+              </article>
+            } @empty {
+              <ev-empty-state [heading]="'studioServices.public.emptyTitle' | translate" [body]="'studioServices.public.emptyBody' | translate" icon="package" />
+            }
+          } @else {
+            <div class="skeleton h-72 rounded-4xl" aria-hidden="true"></div>
+          }
+        }
+      </section>
+
+      <aside class="flex flex-col gap-4 lg:sticky lg:top-24" aria-labelledby="svc-tips">
+        <div class="rounded-3xl border border-line bg-surface p-5 shadow-card">
+          <h2 id="svc-tips" class="flex items-center gap-2 font-bold text-ink">
+            <svg lucideIcon="sparkles" [size]="18" class="text-brand-600" aria-hidden="true"></svg>
+            {{ 'studioServices.tips.title' | translate }}
+          </h2>
+          <ul class="mt-4 flex flex-col gap-4">
+            @for (tip of tips; track tip.key) {
+              <li class="flex gap-3">
+                <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-lavender text-brand-700" aria-hidden="true">
+                  <svg [lucideIcon]="tip.icon" [size]="16"></svg>
+                </span>
+                <div class="min-w-0">
+                  <p class="text-sm font-bold text-ink">{{ 'studioServices.tips.' + tip.key + '.title' | translate }}</p>
+                  <p class="mt-0.5 text-sm text-ink-soft">
+                    {{ 'studioServices.tips.' + tip.key + '.body' | translate: { services: limits.services, packages: limits.packagesPerService } }}
+                  </p>
+                </div>
+              </li>
+            }
+          </ul>
+        </div>
+        @if (publicProfile(); as slug) {
+          <a
+            [routerLink]="['/vendors', slug]"
+            class="group flex items-center gap-3 rounded-3xl border border-line bg-surface p-4 transition hover:-translate-y-0.5 hover:border-brand-400 hover:shadow-pop-sm motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+          >
+            <span class="grid size-10 shrink-0 place-items-center rounded-2xl bg-brand-600 text-white" aria-hidden="true">
+              <svg lucideIcon="eye" [size]="18"></svg>
+            </span>
+            <span class="min-w-0 flex-1 text-sm font-bold text-ink group-hover:text-brand-700">{{ 'studioServices.viewPublic' | translate }}</span>
+            <svg lucideIcon="arrow-right" [size]="16" class="text-brand-700 transition group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true"></svg>
+          </a>
+        }
+      </aside>
+    </div>
+  }
+}
