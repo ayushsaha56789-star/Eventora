@@ -59,20 +59,20 @@ describe('StudioApi', () => {
 
   it('blocks and unblocks a day by date', () => {
     studio.blockDay('2027-02-14', 'Family wedding').subscribe();
-    const put = http.expectOne('/api/vendors/me/availability/2027-02-14');
+    const put = http.expectOne('/api/vendors/me/calendar/2027-02-14');
     expect(put.request.method).toBe('PUT');
     expect(put.request.body).toEqual({ note: 'Family wedding' });
     put.flush(ok({ date: '2027-02-14', blocked: true, booked: [], note: 'Family wedding' }));
 
     studio.unblockDay('2027-02-14').subscribe();
-    const del = http.expectOne('/api/vendors/me/availability/2027-02-14');
+    const del = http.expectOne('/api/vendors/me/calendar/2027-02-14');
     expect(del.request.method).toBe('DELETE');
     del.flush(ok(null));
   });
 
   it('asks for a month of availability and a year of stats', () => {
     studio.availability('2027-02-01', '2027-02-28').subscribe();
-    const avail = http.expectOne((r) => r.url === '/api/vendors/me/availability');
+    const avail = http.expectOne((r) => r.url === '/api/vendors/me/calendar');
     expect(avail.request.params.get('from')).toBe('2027-02-01');
     expect(avail.request.params.get('to')).toBe('2027-02-28');
     avail.flush(ok({ from: '2027-02-01', to: '2027-02-28', days: [] }));

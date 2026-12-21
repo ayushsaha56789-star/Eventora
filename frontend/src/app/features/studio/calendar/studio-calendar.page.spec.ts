@@ -63,7 +63,7 @@ describe('StudioCalendarPage', () => {
   }
 
   function expectMine(from = '2026-12-01', to = '2026-12-31'): TestRequest {
-    const req = http.expectOne((r) => r.method === 'GET' && r.url === '/api/vendors/me/availability');
+    const req = http.expectOne((r) => r.method === 'GET' && r.url === '/api/vendors/me/calendar');
     expect(paramsOf(req)).toEqual({ from, to });
     return req;
   }
@@ -196,7 +196,7 @@ describe('StudioCalendarPage', () => {
     button(panel(root), t('studioCalendar.panel.block')).click();
     await render();
 
-    const req = http.expectOne((r) => r.method === 'PUT' && r.url === '/api/vendors/me/availability/2026-12-28');
+    const req = http.expectOne((r) => r.method === 'PUT' && r.url === '/api/vendors/me/calendar/2026-12-28');
     expect(req.request.body).toEqual({ note: 'Gear servicing' });
     expect(notices.current()).toBeNull();
     req.flush(ok({ date: '2026-12-28', blocked: true, booked: [], note: 'Gear servicing' }));
@@ -227,7 +227,7 @@ describe('StudioCalendarPage', () => {
     button(panel(root), t('studioCalendar.panel.saveNote')).click();
     await render();
 
-    const req = http.expectOne((r) => r.method === 'PUT' && r.url === '/api/vendors/me/availability/2026-12-24');
+    const req = http.expectOne((r) => r.method === 'PUT' && r.url === '/api/vendors/me/calendar/2026-12-24');
     expect(req.request.body).toEqual({ note: 'Cousin wedding' });
     req.flush(ok({ date: '2026-12-24', blocked: true, booked: [], note: 'Cousin wedding' }));
     await render();
@@ -266,7 +266,7 @@ describe('StudioCalendarPage', () => {
     await render();
 
     http
-      .expectOne((r) => r.method === 'PUT' && r.url === '/api/vendors/me/availability/2026-12-28')
+      .expectOne((r) => r.method === 'PUT' && r.url === '/api/vendors/me/calendar/2026-12-28')
       .flush(fail('VALIDATION_FAILED', 'Check the form.', { note: 'Keep the note short.' }), {
         status: 400,
         statusText: 'Bad Request',
@@ -289,7 +289,7 @@ describe('StudioCalendarPage', () => {
     button(panel(root), t('studioCalendar.panel.block')).click();
     await render();
 
-    const req = http.expectOne((r) => r.method === 'PUT' && r.url === '/api/vendors/me/availability/2026-12-28');
+    const req = http.expectOne((r) => r.method === 'PUT' && r.url === '/api/vendors/me/calendar/2026-12-28');
     expect(req.request.body).toEqual({ note: null });
     req.flush(fail('INTERNAL_ERROR', 'Something broke.'), { status: 500, statusText: 'Server Error' });
     await render();
@@ -306,7 +306,7 @@ describe('StudioCalendarPage', () => {
     await render();
     button(panel(root), t('studioCalendar.panel.block')).click();
     await render();
-    pending(http.expectOne((r) => r.method === 'PUT' && r.url === '/api/vendors/me/availability/2026-12-28'));
+    pending(http.expectOne((r) => r.method === 'PUT' && r.url === '/api/vendors/me/calendar/2026-12-28'));
     await render();
 
     const status = panel(root).querySelector<HTMLElement>('[role="status"]')!;
@@ -340,7 +340,7 @@ describe('StudioCalendarPage', () => {
     button(panel(root), t('studioCalendar.panel.unblockYes')).click();
     await render();
 
-    const req = http.expectOne((r) => r.method === 'DELETE' && r.url === '/api/vendors/me/availability/2026-12-24');
+    const req = http.expectOne((r) => r.method === 'DELETE' && r.url === '/api/vendors/me/calendar/2026-12-24');
     expect(notices.current()).toBeNull();
     req.flush(ok(null));
     await render();
@@ -360,7 +360,7 @@ describe('StudioCalendarPage', () => {
     await render();
     button(panel(root), t('studioCalendar.panel.unblockYes')).click();
     await render();
-    http.expectOne((r) => r.method === 'DELETE' && r.url === '/api/vendors/me/availability/2026-12-31').flush(ok(null));
+    http.expectOne((r) => r.method === 'DELETE' && r.url === '/api/vendors/me/calendar/2026-12-31').flush(ok(null));
     await render();
 
     expect(label(root, '2026-12-31')).toContain(t('studioCalendar.cell.booked'));
@@ -512,7 +512,7 @@ describe('StudioCalendarPage', () => {
     // Later months go straight to the public calendar, without asking again.
     root.querySelector<HTMLButtonElement>(`button[aria-label="${t('studioCalendar.next')}"]`)!.click();
     await render();
-    http.expectNone((r) => r.url === '/api/vendors/me/availability' || r.url === '/api/vendors/me');
+    http.expectNone((r) => r.url === '/api/vendors/me/calendar' || r.url === '/api/vendors/me');
     const january = http.expectOne((r) => r.method === 'GET' && r.url === '/api/vendors/beat-bazaar/availability');
     expect(paramsOf(january)).toEqual({ from: '2027-01-01', to: '2027-01-31' });
     january.flush(ok({ vendorSlug: 'beat-bazaar', from: '2027-01-01', to: '2027-01-31', days: [] }));

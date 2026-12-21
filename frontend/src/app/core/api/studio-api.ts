@@ -80,15 +80,15 @@ export class StudioApi {
 
   /** Busy days between two `YYYY-MM-DD` dates (at most 93 days), with the vendor's notes. */
   availability(from: string, to: string): Observable<MyAvailability> {
-    return this.api.get<MyAvailability>('/vendors/me/availability', { from, to });
+    return this.api.get<MyAvailability>('/vendors/me/calendar', { from, to });
   }
 
   blockDay(date: string, note: string | null): Observable<MyBusyDay> {
-    return this.api.put<MyBusyDay>(`/vendors/me/availability/${date}`, { note });
+    return this.api.put<MyBusyDay>(`/vendors/me/calendar/${date}`, { note });
   }
 
   unblockDay(date: string): Observable<unknown> {
-    return this.api.delete<unknown>(`/vendors/me/availability/${date}`);
+    return this.api.delete<unknown>(`/vendors/me/calendar/${date}`);
   }
 
   stats(year: number): Observable<VendorStats> {

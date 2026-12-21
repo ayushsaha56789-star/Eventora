@@ -13,6 +13,7 @@ Where this file and the planning table in [API.md](API.md) differ, this file win
 - a vendor's reply is `PUT /api/reviews/{id}/reply` (add or replace), not `POST`;
 - `GET /api/vendors/me/reviews` is new;
 - `VendorStats` has no "rating trend".
+- the vendor's own calendar is `/api/vendors/me/calendar`, not `/api/vendors/me/availability`. The public `GET /api/vendors/{slug}/availability` would read `me` as a vendor name and answer "Vendor was not found.", which the frontend cannot tell apart from a real error.
 
 Reporting a review stays as in API.md: `POST /api/reviews/{id}/flag` with `{ "reason" }`. It belongs to the Phase 7 moderation work and is not called by the Phase 5 pages.
 
@@ -113,9 +114,9 @@ The vendor's `startingPrice` and `startingPriceUnit` are recalculated from the a
 
 | Method | Path | Body | Returns |
 |---|---|---|---|
-| GET | `/api/vendors/me/availability?from&to` | | `{ from, to, days: MyBusyDay[] }` (at most 93 days) |
-| PUT | `/api/vendors/me/availability/{date}` | `{ note }` | `MyBusyDay` |
-| DELETE | `/api/vendors/me/availability/{date}` | | `null` (200) |
+| GET | `/api/vendors/me/calendar?from&to` | | `{ from, to, days: MyBusyDay[] }` (at most 93 days) |
+| PUT | `/api/vendors/me/calendar/{date}` | `{ note }` | `MyBusyDay` |
+| DELETE | `/api/vendors/me/calendar/{date}` | | `null` (200) |
 
 - `MyBusyDay` is the public `BusyDay` (`date`, `blocked`, `booked: BusySlot[]`) plus `note` (≤ 200 or null). The note is private to the vendor.
 - Days are keyed by date (the table already has a unique key on vendor and day), so blocking and unblocking can be repeated safely.
