@@ -33,7 +33,7 @@ Routes are Angular routes, and each feature area is lazy-loaded.
 | `/app/events/:id/guests` | Guests, RSVP summary, private links shared through free `wa.me` links | 🚧 P4 |
 | `/app/events/:id/invitation` | Invitation template, wording and RSVP deadline, with a live preview | 🚧 P4 |
 | `/app/events/:id/team` | Collaborators, shortlist, votes, shared expenses | P8 |
-| `/app/assistant` | AI Event Assistant with quick actions | P6 |
+| `/app/assistant` | AI Event Assistant with quick actions (shows "not available on this server yet" until `/api/ai` exists) | 🚧 P6 |
 | (header) | Notifications: a bell with the unread count and the latest notifications, in the dashboard header | ✅ P3 |
 | `/account` | Profile and language settings (all roles) | ✅ P1 |
 

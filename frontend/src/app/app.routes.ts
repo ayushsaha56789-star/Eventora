@@ -159,6 +159,13 @@ export const routes: Routes = [
           import('./features/bookings/booking-detail.page').then((m) => m.BookingDetailPage),
       },
       {
+        path: 'app/assistant',
+        title: 'titles.assistant',
+        canActivate: [roleGuard('CUSTOMER')],
+        data: protectedArea,
+        loadComponent: () => import('./features/assistant/assistant.page').then((m) => m.AssistantPage),
+      },
+      {
         path: 'vendor',
         title: 'titles.vendor',
         canActivate: [roleGuard('VENDOR')],

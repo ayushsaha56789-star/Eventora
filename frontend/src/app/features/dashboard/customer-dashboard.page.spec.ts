@@ -78,7 +78,7 @@ describe('CustomerDashboardPage', () => {
     localStorage.clear();
   });
 
-  it('links the live tools and keeps the rest marked as coming soon', async () => {
+  it('links every planning tool, with none left as coming soon', async () => {
     const root = await load([]);
 
     const tools = root.querySelector('[aria-labelledby="dash-tools-title"]') as HTMLElement;
@@ -92,11 +92,10 @@ describe('CustomerDashboardPage', () => {
       ['Bookings', '/app/bookings'],
       ['Budget', '/app/events'],
       ['Guests', '/app/events'],
+      ['AI assistant', '/app/assistant'],
       ['Checklist', '/app/events'],
     ]);
-    const soonBadges = Array.from(tools.querySelectorAll('.badge')).map((b) => b.textContent?.trim());
-    expect(soonBadges).toEqual(['Coming soon']);
-    expect(tools.textContent).toContain('AI assistant');
+    expect(tools.querySelectorAll('.badge').length).toBe(0);
   });
 
   it('lists upcoming events soonest first, leaving out past, cancelled and completed ones', async () => {

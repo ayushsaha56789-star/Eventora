@@ -47,7 +47,8 @@
     "checklist": "Checklist",
     "guests": "Guests",
     "invitation": "Invitation",
-    "rsvp": "Your invitation"
+    "rsvp": "Your invitation",
+    "assistant": "AI assistant"
   },
   "common": {
     "retry": "Try again",
@@ -201,7 +202,13 @@
     "USE_REJECT": "This is still a request, so decline it instead of cancelling.",
     "VENDOR_NOT_APPROVED": "Your vendor profile isn't approved yet, so you can't send quotations or accept and confirm bookings.",
     "VENDOR_PROFILE_MISSING": "Set up your vendor profile first.",
-    "VENDOR_UNAVAILABLE": "This day is blocked on the vendor's calendar, so it can't be booked."
+    "VENDOR_UNAVAILABLE": "This day is blocked on the vendor's calendar, so it can't be booked.",
+    "AI_NOT_CONFIGURED": "AI isn't set up on this server. Quick tools marked “Works without AI” still work.",
+    "AI_QUOTA_EXCEEDED": "You've used today's AI questions. Try again tomorrow.",
+    "AI_UNAVAILABLE": "The AI can't be reached right now. Please try again in a few minutes.",
+    "AI_ACTION_UNAVAILABLE": "This tool needs the AI, which is off right now.",
+    "AI_ALREADY_APPLIED": "These tasks are already on your checklist.",
+    "AI_BAD_RESPONSE": "The AI's answer couldn't be used. Please try again."
   },
   "validation": {
     "server": "{{fallback}}",
@@ -1724,6 +1731,136 @@
       "SENT": "Awaiting reply",
       "SUPERSEDED": "Replaced",
       "WITHDRAWN": "Closed"
+    }
+  },
+  "assistant": {
+    "title": "AI event assistant",
+    "lead": "Get a plan, a budget split, vendor picks and a checklist for your event, in English or Hindi.",
+    "newChat": "New chat",
+    "loading": "Loading the assistant…",
+    "notOnServer": {
+      "title": "The AI assistant isn't available on this server yet",
+      "body": "Your events, budget, checklist and guest tools all work without it.",
+      "events": "Go to my events"
+    },
+    "state": {
+      "READY": "AI is on",
+      "remaining": "AI questions left today: {{count}}",
+      "NOT_CONFIGURED": "AI isn't set up on this server, so free chat is off.",
+      "QUOTA_USED": "You've used today's AI questions, so free chat is off for now.",
+      "QUOTA_USED_UNTIL": "You've used today's AI questions. Free chat is back from {{time}}.",
+      "UNAVAILABLE": "The AI can't be reached right now, so free chat is off.",
+      "offlineTools": "Quick tools marked “Works without AI” still answer from Eventora's own data.",
+      "checkAgain": "Check again"
+    },
+    "tools": {
+      "title": "Quick tools",
+      "lead": "One tap, using your event's details.",
+      "needsAi": "Needs AI",
+      "worksOffline": "Works without AI",
+      "noteLabel": "Anything to keep in mind?",
+      "notePlaceholder": "For example: eco-friendly, pastel colours, under ₹2 lakh",
+      "noteTooLong": "Use {{max}} characters or fewer."
+    },
+    "event": {
+      "label": "Event",
+      "about": "This chat is about {{title}}.",
+      "general": "This chat isn't about one event.",
+      "generalChat": "Quick tools work on an event. Start a new chat to pick one.",
+      "loadError": "We couldn't load your events, so quick tools are off for now.",
+      "loading": "Loading your events…",
+      "none": "Quick tools work on an event, and you have no upcoming events yet.",
+      "create": "Create an event"
+    },
+    "actions": {
+      "planEvent": {
+        "title": "Plan my event",
+        "body": "Steps in order, with when to book each service."
+      },
+      "createBudget": {
+        "title": "Split my budget",
+        "body": "Eventora's usual split for your event type, with tips."
+      },
+      "findVendors": {
+        "title": "Find vendors",
+        "body": "Vendors listed on Eventora in your event's city that fit."
+      },
+      "suggestThemes": {
+        "title": "Suggest themes",
+        "body": "Decor themes, colours and ideas for your event."
+      },
+      "createChecklist": {
+        "title": "Make a checklist",
+        "body": "Tasks with timings that you can add to your checklist."
+      },
+      "explainBudget": {
+        "title": "Explain my budget",
+        "body": "Your budget figures in plain words: what's spent and what's left."
+      }
+    },
+    "chat": {
+      "title": "Conversation",
+      "loading": "Loading this chat…",
+      "emptyTitle": "Ask anything about your event",
+      "emptyBody": "Try a quick tool above or type a question. Answers are suggestions, so check them before you book.",
+      "thinking": "Thinking…"
+    },
+    "starters": {
+      "bookFirst": "What should I book first?",
+      "saveMoney": "How can I save money on decor?",
+      "timeline": "Make a timeline for the event day.",
+      "rainPlan": "What's a good backup plan if it rains?"
+    },
+    "source": {
+      "AI": "AI suggestion",
+      "FALLBACK": "Built-in suggestion (AI is off)"
+    },
+    "composer": {
+      "label": "Your question",
+      "placeholder": "Ask about your event…",
+      "off": "Free chat is off right now. Quick tools still work.",
+      "hint": "Enter to send, Shift+Enter for a new line.",
+      "send": "Send"
+    },
+    "privacy": "Only your event's type, city, date, guest count and budget are shared with the AI (Google Gemini), never names, phone numbers or guest lists. Please don't type personal details. Prices, ratings and vendors come from Eventora, not the AI.",
+    "history": {
+      "title": "Past chats",
+      "loadError": "We couldn't load your past chats.",
+      "loading": "Loading past chats…",
+      "empty": "Your chats will show up here.",
+      "general": "General",
+      "confirmDelete": "Delete",
+      "delete": "Delete chat: {{title}}",
+      "deleted": "Chat deleted."
+    },
+    "result": {
+      "weeksBefore": "Weeks before: {{count}}",
+      "eventWeek": "Event week",
+      "browse": "Browse {{service}}",
+      "sampleSplit": "Sample split based on usual shares. Not a quote.",
+      "budgetCaption": "Suggested budget split",
+      "service": "Service",
+      "share": "Share",
+      "amount": "Amount",
+      "essential": "Essential",
+      "total": "Total budget",
+      "noTotal": "Add a total budget to your event to see amounts.",
+      "openBudget": "Open budget planner",
+      "whyFits": "Why it fits:",
+      "noVendors": "No matching vendors are listed in {{city}} yet.",
+      "allMatches": "See all vendors in {{city}}",
+      "colours": "Colours",
+      "daysBefore": "Days before: {{count}}",
+      "onTheDay": "On the day",
+      "apply": "Add to my checklist ({{count}})",
+      "applied": "Added to your checklist.",
+      "openChecklist": "Open checklist",
+      "viewerOnly": "You can view this event but not change its checklist.",
+      "addedNotice": "Tasks added to your checklist: {{count}}",
+      "totalBudget": "Total budget",
+      "committed": "Committed",
+      "paid": "Paid",
+      "remaining": "Remaining"
     }
   }
 }

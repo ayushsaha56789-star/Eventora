@@ -158,6 +158,26 @@ Payments are **simulated**: they record what the two parties say happened, and n
 | POST | `/api/ai/chat` | C | Free-form question (with optional `eventId`) | P6 |
 | POST | `/api/ai/actions/{action}` | C | `plan-event`, `create-budget`, `find-vendors`, `suggest-themes`, `create-checklist`, `explain-budget`. Returns validated structured JSON | P6 |
 | GET | `/api/ai/conversations` · `/{id}` | C | History | P6 |
+| DELETE | `/api/ai/conversations/{id}` | C (owner) | Delete one of the user's chats | P6 |
+| POST | `/api/ai/messages/{id}/apply` | C (event editor) | Add a `CHECKLIST` answer's items to its event's checklist, once. Returns `{ added, message }` with `result.appliedAt` set | P6 |
+
+The frontend for these is built (`/app/assistant`). Until the endpoints exist, the page shows "not available on this server yet". The shapes it expects are in `frontend/src/app/core/api/ai.models.ts`. In short:
+
+- `GET /status` returns `{ state: READY | NOT_CONFIGURED | QUOTA_USED | UNAVAILABLE, chatEnabled, availableActions, dailyLimit, remainingToday, resetsAt }`. `availableActions` lists the actions that can answer right now, including those with a built-in fallback when the model is off.
+- Bodies:
+  - chat: `{ message (max 1000), eventId?, conversationId?, language }`.
+  - action: `{ eventId, conversationId?, note? (max 300), language }`.
+- Chat and actions both return `{ conversation, question, answer, status }`. The `answer` is `{ id, role, content, action, result, source: AI | FALLBACK, createdAt }`, and `result.kind` is one of `PLAN`, `BUDGET`, `VENDORS`, `THEMES`, `CHECKLIST` or `BUDGET_EXPLANATION`.
+- Money in `BUDGET` and `BUDGET_EXPLANATION` comes from the budget service, not the model. `VENDORS` picks are real approved vendors (`VendorCard`), and the model only writes the reason.
+- Error codes:
+  - `AI_NOT_CONFIGURED` (503)
+  - `AI_UNAVAILABLE` (503)
+  - `AI_ACTION_UNAVAILABLE` (503)
+  - `AI_QUOTA_EXCEEDED` (429)
+  - `AI_ALREADY_APPLIED` (409)
+  - `AI_BAD_RESPONSE` (502)
+
+  After a 429 or 503, the page asks for `/status` again.
 
 ## /api/admin
 | Method | Path | Access | Purpose | Status |

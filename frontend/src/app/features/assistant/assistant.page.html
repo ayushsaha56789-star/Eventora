@@ -1,0 +1,398 @@
+<section class="container-page py-8 sm:py-10">
+  <ev-dashboard-heading [title]="'assistant.title' | translate" [lead]="'assistant.lead' | translate">
+    @if (status()) {
+      <button type="button" class="btn btn-secondary" (click)="newChat()" [disabled]="sending() !== null">
+        <svg lucideIcon="plus" [size]="18"></svg>
+        {{ 'assistant.newChat' | translate }}
+      </button>
+    }
+  </ev-dashboard-heading>
+
+  @if (statusError(); as err) {
+    <div class="mt-8">
+      @if (err.status === 404) {
+        <ev-empty-state
+          icon="bot"
+          [heading]="'assistant.notOnServer.title' | translate"
+          [body]="'assistant.notOnServer.body' | translate"
+        >
+          <a routerLink="/app/events" class="btn btn-secondary btn-sm">{{ 'assistant.notOnServer.events' | translate }}</a>
+        </ev-empty-state>
+      } @else {
+        <ev-error-state [error]="err" (retry)="statusRes.reload()" />
+      }
+    </div>
+  } @else if (status(); as s) {
+    <div class="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <div class="flex min-w-0 flex-col gap-6">
+        <!-- What works right now -->
+        @if (s.state === 'READY') {
+          <p class="flex flex-wrap items-center gap-2 text-sm font-bold">
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-success-soft px-3 py-1 text-success">
+              <svg lucideIcon="sparkles" [size]="16"></svg>
+              {{ 'assistant.state.READY' | translate }}
+            </span>
+            @if (s.remainingToday !== null) {
+              <span class="text-ink-soft">{{ 'assistant.state.remaining' | translate: { count: s.remainingToday } }}</span>
+            }
+          </p>
+        } @else {
+          <ev-form-alert tone="info">
+            @if (s.state === 'QUOTA_USED') {
+              @if (s.resetsAt) {
+                {{ 'assistant.state.QUOTA_USED_UNTIL' | translate: { time: (s.resetsAt | evDateTime) } }}
+              } @else {
+                {{ 'assistant.state.QUOTA_USED' | translate }}
+              }
+            } @else {
+              {{ 'assistant.state.' + s.state | translate }}
+            }
+            {{ 'assistant.state.offlineTools' | translate }}
+            @if (s.state === 'UNAVAILABLE') {
+              <button type="button" class="ml-1 font-bold underline" (click)="statusRes.reload()">
+                {{ 'assistant.state.checkAgain' | translate }}
+              </button>
+            }
+          </ev-form-alert>
+        }
+
+        <!-- Quick tools -->
+        <section class="card p-5 sm:p-6" aria-labelledby="assistant-tools-title">
+          <div class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 id="assistant-tools-title" class="font-display text-xl font-semibold text-ink">
+                {{ 'assistant.tools.title' | translate }}
+              </h2>
+              <p class="text-sm text-ink-soft">{{ 'assistant.tools.lead' | translate }}</p>
+            </div>
+
+            @if (conversation(); as c) {
+              <p class="text-sm text-ink-soft">
+                @if (c.event; as e) {
+                  {{ 'assistant.event.about' | translate: { title: e.title } }}
+                } @else {
+                  {{ 'assistant.event.general' | translate }}
+                }
+              </p>
+            } @else if (events().length) {
+              <div class="flex min-w-56 flex-col gap-1">
+                <label for="assistant-event" class="field-label">{{ 'assistant.event.label' | translate }}</label>
+                <select
+                  id="assistant-event"
+                  class="input"
+                  (change)="selectEvent($any($event.target).value)"
+                  [disabled]="busy()"
+                >
+                  @for (e of events(); track e.id) {
+                    <option [value]="e.id" [selected]="e.id === selectedEventId()">
+                      {{ e.title }} · {{ e.eventDate | evDate }}
+                    </option>
+                  }
+                </select>
+              </div>
+            }
+          </div>
+
+          @if (!conversation()) {
+            @if (eventsError(); as err) {
+              <div class="mt-4">
+                <ev-form-alert tone="danger">
+                  {{ 'assistant.event.loadError' | translate }}
+                  <button type="button" class="ml-1 font-bold underline" (click)="eventsRes.reload()">
+                    {{ 'common.retry' | translate }}
+                  </button>
+                </ev-form-alert>
+              </div>
+            } @else if (eventsRes.isLoading()) {
+              <p class="mt-4 flex items-center gap-2 text-sm text-ink-soft">
+                <svg lucideIcon="loader-circle" [size]="16" class="animate-spin motion-reduce:animate-none"></svg>
+                {{ 'assistant.event.loading' | translate }}
+              </p>
+            } @else if (!events().length) {
+              <p class="mt-4 flex flex-wrap items-center gap-2 rounded-2xl bg-cream p-3 text-sm text-ink-soft">
+                {{ 'assistant.event.none' | translate }}
+                <a
+                  routerLink="/app/events/new"
+                  [queryParams]="{ returnUrl: '/app/assistant' }"
+                  class="font-bold text-brand-700 hover:underline"
+                >
+                  {{ 'assistant.event.create' | translate }}
+                </a>
+              </p>
+            }
+          } @else if (!conversation()?.event) {
+            <p class="mt-4 rounded-2xl bg-cream p-3 text-sm text-ink-soft">{{ 'assistant.event.generalChat' | translate }}</p>
+          }
+
+          <ul class="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            @for (a of actions; track a.action) {
+              @let block = blockOf(s, a.action);
+              <li>
+                <button
+                  type="button"
+                  class="flex h-full w-full flex-col items-start gap-2 rounded-2xl border border-line bg-surface p-4 text-left transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-pop-sm disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                  [disabled]="block !== null || busy() || noteTooLong()"
+                  (click)="runAction(a)"
+                >
+                  <span class="flex w-full items-start justify-between gap-2">
+                    <span class="grid size-10 place-items-center rounded-2xl bg-lavender text-brand-700">
+                      @if (sending() === a.action) {
+                        <svg lucideIcon="loader-circle" [size]="20" class="animate-spin motion-reduce:animate-none"></svg>
+                      } @else {
+                        <svg [lucideIcon]="a.icon" [size]="20"></svg>
+                      }
+                    </span>
+                    @if (block === 'OFFLINE') {
+                      <span class="rounded-full border border-line px-2 py-0.5 text-xs font-bold text-ink-mute">
+                        {{ 'assistant.tools.needsAi' | translate }}
+                      </span>
+                    } @else if (offline(s, a.action)) {
+                      <span class="rounded-full bg-success-soft px-2 py-0.5 text-xs font-bold text-success">
+                        {{ 'assistant.tools.worksOffline' | translate }}
+                      </span>
+                    }
+                  </span>
+                  <span class="font-bold text-ink">{{ 'assistant.actions.' + a.key + '.title' | translate }}</span>
+                  <span class="text-sm text-ink-soft">{{ 'assistant.actions.' + a.key + '.body' | translate }}</span>
+                </button>
+              </li>
+            }
+          </ul>
+
+          <div class="mt-4 flex flex-col gap-1">
+            <label for="assistant-note" class="field-label">
+              {{ 'assistant.tools.noteLabel' | translate }}
+              <span class="font-normal text-ink-mute">({{ 'common.optional' | translate }})</span>
+            </label>
+            <input
+              id="assistant-note"
+              class="input"
+              type="text"
+              [value]="note()"
+              (input)="note.set($any($event.target).value)"
+              [placeholder]="'assistant.tools.notePlaceholder' | translate"
+              [attr.aria-invalid]="noteTooLong() ? 'true' : null"
+              [attr.aria-describedby]="noteTooLong() ? 'assistant-note-error' : null"
+            />
+            @if (noteTooLong()) {
+              <p id="assistant-note-error" class="field-error">
+                {{ 'assistant.tools.noteTooLong' | translate: { max: noteMax } }}
+              </p>
+            }
+          </div>
+        </section>
+
+        <!-- Conversation -->
+        <section class="card overflow-hidden" aria-labelledby="assistant-chat-title">
+          <h2 id="assistant-chat-title" class="sr-only">{{ 'assistant.chat.title' | translate }}</h2>
+          <div class="flex max-h-[38rem] min-h-64 flex-col gap-4 overflow-y-auto p-5 sm:p-6" role="log" aria-live="polite" [attr.aria-busy]="busy()">
+            @if (threadError(); as err) {
+              <ev-error-state [error]="err" (retry)="openConversation(conversation()!, true)" />
+            } @else if (threadLoading()) {
+              <p class="flex items-center gap-2 text-sm text-ink-soft">
+                <svg lucideIcon="loader-circle" [size]="16" class="animate-spin motion-reduce:animate-none"></svg>
+                {{ 'assistant.chat.loading' | translate }}
+              </p>
+            } @else if (!messages().length && !pendingText()) {
+              <div class="flex flex-col items-center gap-3 py-6 text-center">
+                <span class="grid size-14 place-items-center rounded-full bg-lavender text-brand-700">
+                  <svg lucideIcon="bot" [size]="26"></svg>
+                </span>
+                <p class="font-display text-xl font-semibold text-ink">{{ 'assistant.chat.emptyTitle' | translate }}</p>
+                <p class="max-w-md text-sm text-ink-soft">{{ 'assistant.chat.emptyBody' | translate }}</p>
+                @if (s.chatEnabled) {
+                  <div class="flex flex-wrap justify-center gap-2">
+                    @for (key of starters; track key) {
+                      <button type="button" class="chip" (click)="useStarter(key)">
+                        {{ 'assistant.starters.' + key | translate }}
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+            }
+
+            @for (m of messages(); track m.id) {
+              @if (m.role === 'USER') {
+                <div class="flex justify-end">
+                  <p class="max-w-[85%] rounded-3xl rounded-br-md bg-brand-600 px-4 py-2.5 whitespace-pre-line text-white">
+                    @if (m.action) {
+                      <svg lucideIcon="zap" [size]="14" class="mr-1 inline align-[-2px]" aria-hidden="true"></svg>
+                    }
+                    {{ m.content }}
+                  </p>
+                </div>
+              } @else {
+                <article class="flex gap-3">
+                  <span class="grid size-9 shrink-0 place-items-center rounded-full bg-lavender text-brand-700" aria-hidden="true">
+                    <svg lucideIcon="bot" [size]="18"></svg>
+                  </span>
+                  <div class="min-w-0 flex-1 rounded-3xl rounded-tl-md border border-line bg-surface p-4">
+                    <p class="mb-2 flex flex-wrap items-center gap-2 text-xs font-bold">
+                      @if (m.source === 'FALLBACK') {
+                        <span class="rounded-full bg-cream px-2 py-0.5 text-ink-soft">{{ 'assistant.source.FALLBACK' | translate }}</span>
+                      } @else {
+                        <span class="rounded-full bg-lavender px-2 py-0.5 text-brand-700">{{ 'assistant.source.AI' | translate }}</span>
+                      }
+                      <span class="font-normal text-ink-mute">{{ m.createdAt | evDateTime }}</span>
+                    </p>
+                    @if (m.content) {
+                      <p class="whitespace-pre-line text-ink">{{ m.content }}</p>
+                    }
+                    @if (m.result; as r) {
+                      <div class="mt-3">
+                        <ev-assistant-result
+                          [result]="r"
+                          [messageId]="m.id"
+                          [eventId]="threadEventId()"
+                          [city]="threadEvent()?.city ?? null"
+                          [canEdit]="canEdit()"
+                          (updated)="messageUpdated($event)"
+                          (added)="checklistAdded($event)"
+                        />
+                      </div>
+                    }
+                  </div>
+                </article>
+              }
+            }
+
+            @if (pendingText(); as text) {
+              <div class="flex justify-end">
+                <p class="max-w-[85%] rounded-3xl rounded-br-md bg-brand-600/80 px-4 py-2.5 whitespace-pre-line text-white">{{ text }}</p>
+              </div>
+              <p class="flex items-center gap-3 text-sm text-ink-soft">
+                <span class="flex gap-1" aria-hidden="true">
+                  <span class="size-2 animate-bounce rounded-full bg-brand-600 motion-reduce:animate-none"></span>
+                  <span class="size-2 animate-bounce rounded-full bg-brand-600 [animation-delay:150ms] motion-reduce:animate-none"></span>
+                  <span class="size-2 animate-bounce rounded-full bg-brand-600 [animation-delay:300ms] motion-reduce:animate-none"></span>
+                </span>
+                {{ 'assistant.chat.thinking' | translate }}
+              </p>
+            }
+            <div #threadEnd></div>
+          </div>
+
+          <form class="border-t border-line bg-cream/60 p-4" (submit)="$event.preventDefault(); send()">
+            @if (sendError(); as err) {
+              <div class="mb-3">
+                <ev-form-alert tone="danger">{{ err.i18nKey | translate: { fallback: err.message } }}</ev-form-alert>
+              </div>
+            }
+            <label for="assistant-message" class="sr-only">{{ 'assistant.composer.label' | translate }}</label>
+            <textarea
+              #composer
+              id="assistant-message"
+              rows="2"
+              class="input w-full resize-none"
+              [value]="draft()"
+              (input)="draft.set($any($event.target).value)"
+              (keydown)="onComposerKeydown($event)"
+              [disabled]="!s.chatEnabled"
+              [attr.maxlength]="messageMax"
+              [placeholder]="(s.chatEnabled ? 'assistant.composer.placeholder' : 'assistant.composer.off') | translate"
+              aria-describedby="assistant-message-hint"
+            ></textarea>
+            <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
+              <p id="assistant-message-hint" class="text-xs text-ink-mute">
+                {{ 'assistant.composer.hint' | translate }}
+                <span class="ml-1">{{ draft().length }}/{{ messageMax }}</span>
+              </p>
+              <button type="submit" class="btn btn-primary btn-sm" [disabled]="!s.chatEnabled || !draftReady() || busy()">
+                @if (sending() === 'chat') {
+                  <svg lucideIcon="loader-circle" [size]="16" class="animate-spin motion-reduce:animate-none"></svg>
+                } @else {
+                  <svg lucideIcon="send" [size]="16"></svg>
+                }
+                {{ 'assistant.composer.send' | translate }}
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <p class="flex items-start gap-2 text-xs text-ink-mute">
+          <svg lucideIcon="shield-check" [size]="16" class="mt-0.5 shrink-0" aria-hidden="true"></svg>
+          {{ 'assistant.privacy' | translate }}
+        </p>
+      </div>
+
+      <!-- Past chats -->
+      <aside class="card p-4 lg:self-start" aria-labelledby="assistant-history-title">
+        <h2 id="assistant-history-title" class="flex items-center gap-2 font-display text-lg font-semibold text-ink">
+          <svg lucideIcon="history" [size]="18" aria-hidden="true"></svg>
+          {{ 'assistant.history.title' | translate }}
+        </h2>
+        @if (historyError(); as err) {
+          <div class="mt-3">
+            <ev-form-alert tone="danger">{{ err.i18nKey | translate: { fallback: err.message } }}</ev-form-alert>
+          </div>
+        }
+        @if (historyRes.error()) {
+          <p class="mt-3 text-sm text-ink-soft">
+            {{ 'assistant.history.loadError' | translate }}
+            <button type="button" class="ml-1 font-bold text-brand-700 underline" (click)="historyRes.reload()">
+              {{ 'common.retry' | translate }}
+            </button>
+          </p>
+        } @else if (historyRes.isLoading() && !history().length) {
+          <p class="mt-3 flex items-center gap-2 text-sm text-ink-soft">
+            <svg lucideIcon="loader-circle" [size]="16" class="animate-spin motion-reduce:animate-none"></svg>
+            {{ 'assistant.history.loading' | translate }}
+          </p>
+        } @else if (!history().length) {
+          <p class="mt-3 text-sm text-ink-soft">{{ 'assistant.history.empty' | translate }}</p>
+        } @else {
+          <ul class="mt-3 flex flex-col gap-1">
+            @for (c of history(); track c.id) {
+              @let current = conversation()?.id === c.id;
+              <li class="flex items-center gap-1 rounded-2xl" [class.bg-lavender]="current">
+                <button
+                  type="button"
+                  class="min-w-0 flex-1 rounded-2xl px-3 py-2 text-left hover:bg-lavender/60"
+                  (click)="openConversation(c)"
+                  [attr.aria-current]="current ? 'true' : null"
+                  [disabled]="sending() !== null"
+                >
+                  <span class="block truncate font-bold text-ink">{{ c.title }}</span>
+                  <span class="block truncate text-xs text-ink-mute">
+                    {{ c.event ? c.event.title : ('assistant.history.general' | translate) }} · {{ c.lastMessageAt | evDateTime }}
+                  </span>
+                </button>
+                @if (confirmingDelete() === c.id) {
+                  <span class="flex shrink-0 items-center gap-1 pr-1">
+                    <button
+                      type="button"
+                      class="btn btn-sm bg-danger-strong text-white"
+                      (click)="deleteConversation(c)"
+                      [disabled]="deleting() !== null"
+                    >
+                      {{ 'assistant.history.confirmDelete' | translate }}
+                    </button>
+                    <button type="button" class="btn-icon" (click)="confirmingDelete.set(null)" [attr.aria-label]="'common.cancel' | translate">
+                      <svg lucideIcon="x" [size]="16"></svg>
+                    </button>
+                  </span>
+                } @else {
+                  <button
+                    type="button"
+                    class="btn-icon shrink-0"
+                    (click)="confirmingDelete.set(c.id)"
+                    [disabled]="sending() !== null"
+                    [attr.aria-label]="'assistant.history.delete' | translate: { title: c.title }"
+                  >
+                    <svg lucideIcon="trash-2" [size]="16"></svg>
+                  </button>
+                }
+              </li>
+            }
+          </ul>
+        }
+      </aside>
+    </div>
+  } @else {
+    <p class="mt-8 flex items-center gap-2 text-ink-soft">
+      <svg lucideIcon="loader-circle" [size]="18" class="animate-spin motion-reduce:animate-none"></svg>
+      {{ 'assistant.loading' | translate }}
+    </p>
+  }
+</section>

@@ -281,6 +281,16 @@ Each event has four planning tabs, linked from the event overview: Budget, Check
 
 ## Phase 6: AI assistant (optional Gemini)
 
+- [x] Frontend: `/app/assistant`, linked from the customer sidebar and the dashboard's planning tools. It has:
+  - an event picker;
+  - six quick actions with an optional note;
+  - free chat in English or Hindi;
+  - structured answers: a plan, a budget split, vendor cards, themes, a checklist that can be added to the event once, and a budget explanation;
+  - past chats with delete;
+  - a privacy note.
+
+  It shows which tools still work without AI, and it turns chat off when the model isn't available. Built-in answers are labelled "Built-in suggestion (AI is off)". Covered by unit tests for the helpers, the result views and the page.
+- [ ] **Backend not built yet.** `/api/ai/*` doesn't exist, so the page currently shows "The AI assistant isn't available on this server yet". The contract is in `docs/API.md` under `/api/ai`.
 - [ ] Backend-only Gemini calls, structured JSON, quick actions, vendor suggestions grounded in the database
 - [ ] Usage limits, caching, and a fallback when there is no key or the quota is used up
 

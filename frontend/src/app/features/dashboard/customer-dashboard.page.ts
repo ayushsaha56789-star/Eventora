@@ -16,7 +16,7 @@ const PLANNING_TOOLS: readonly { key: string; icon: string; link?: string }[] = 
   { key: 'bookings', icon: 'ticket', link: '/app/bookings' },
   { key: 'budget', icon: 'wallet', link: '/app/events' },
   { key: 'guests', icon: 'users-round', link: '/app/events' },
-  { key: 'assistant', icon: 'bot' },
+  { key: 'assistant', icon: 'bot', link: '/app/assistant' },
   { key: 'checklist', icon: 'list-checks', link: '/app/events' },
 ];
 

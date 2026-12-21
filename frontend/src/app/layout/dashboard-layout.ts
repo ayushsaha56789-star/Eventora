@@ -28,7 +28,7 @@ const NAV: Record<Role, DashNavItem[]> = {
     { labelKey: 'dash.nav.myEvents', icon: 'calendar-heart', link: '/app/events' },
     { labelKey: 'dash.nav.bookings', icon: 'ticket', link: '/app/bookings' },
     // Budget, checklist, guests and invitation are tabs of each event, reached from "My events".
-    { labelKey: 'dash.nav.assistant', icon: 'bot' },
+    { labelKey: 'dash.nav.assistant', icon: 'bot', link: '/app/assistant' },
   ],
   VENDOR: [
     { labelKey: 'dash.nav.overview', icon: 'layout-dashboard', link: '/vendor', exact: true },
