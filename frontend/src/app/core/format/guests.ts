@@ -16,3 +16,10 @@ export function guestsKey(min: number | null | undefined, max: number | null | u
   }
   return null;
 }
+
+const grouping = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
+
+/** A guest count with Indian digit grouping (1,00,000), for places where a label already says "Guests". */
+export function formatGuestCount(count: number): string {
+  return grouping.format(count);
+}

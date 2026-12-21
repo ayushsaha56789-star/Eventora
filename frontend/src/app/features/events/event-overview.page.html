@@ -202,7 +202,7 @@
           <div>
             <dt class="text-ink-mute">{{ 'events.fields.guestCount' | translate }}</dt>
             <dd class="font-bold text-ink">
-              {{ e.guestCount ? ('events.guests' | translate: { count: e.guestCount }) : ('events.overview.notSet' | translate) }}
+              {{ e.guestCount ? formatGuestCount(e.guestCount) : ('events.overview.notSet' | translate) }}
             </dd>
           </div>
           @if (e.description) {

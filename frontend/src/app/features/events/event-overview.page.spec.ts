@@ -290,7 +290,7 @@ describe('EventOverviewPage', () => {
       ['Date', norm(`${formatDate('2027-01-09', 'en', 'long')} ${formatTime('18:00:00', 'en')} – ${formatTime('23:00:00', 'en')}`)],
       ['City', 'Delhi'],
       ['Venue or address', 'Lodhi Road, New Delhi'],
-      ['Guests', 'Guests: 120'],
+      ['Guests', '120'],
       ['Notes for yourself', 'Dholki practice the week before.'],
     ]);
   });

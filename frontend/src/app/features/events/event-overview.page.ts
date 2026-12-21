@@ -6,6 +6,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { throwError } from 'rxjs';
 import { BOOKING_STATUSES, BookingStatus, CUSTOM_EVENT_TYPE } from '../../core/api/api.models';
 import { ApiError, toApiError } from '../../core/api/api-error';
+import { formatGuestCount } from '../../core/format/guests';
 import { BookingApi, EventApi } from '../../core/api/eventora-api';
 import { TranslatedTitleStrategy } from '../../core/i18n/translated-title.strategy';
 import { EvDatePipe, EvTimePipe } from '../../shared/pipes/date-time.pipes';
@@ -53,6 +54,8 @@ export class EventOverviewPage {
   private readonly events = inject(EventApi);
   private readonly bookingApi = inject(BookingApi);
   private readonly titles = inject(TranslatedTitleStrategy);
+
+  protected readonly formatGuestCount = formatGuestCount;
 
   /** Route parameter. */
   readonly id = input.required<string>();
