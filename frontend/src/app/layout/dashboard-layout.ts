@@ -8,34 +8,37 @@ import { AuthService } from '../core/auth/auth.service';
 import { DemoBadge } from '../shared/ui/demo-badge';
 import { LanguageSwitcher } from '../shared/ui/language-switcher';
 import { Logo } from '../shared/ui/logo';
+import { ThemePicker } from '../shared/ui/theme-picker';
+import { NotificationBell } from '../shared/ui/notification-bell';
 
 interface DashNavItem {
   labelKey: string;
   icon: string;
   /** Route for items that work today; items without one are shown as "Soon". */
   link?: string;
+  /** Overview links match exactly; the others stay active on their detail pages. */
+  exact?: boolean;
 }
 
 const NAV: Record<Role, DashNavItem[]> = {
   CUSTOMER: [
-    { labelKey: 'dash.nav.overview', icon: 'layout-dashboard', link: '/app' },
+    { labelKey: 'dash.nav.overview', icon: 'layout-dashboard', link: '/app', exact: true },
     { labelKey: 'dash.nav.findVendors', icon: 'search', link: '/vendors' },
     { labelKey: 'dash.nav.favourites', icon: 'heart', link: '/app/favourites' },
-    { labelKey: 'dash.nav.myEvents', icon: 'calendar-heart' },
-    { labelKey: 'dash.nav.bookings', icon: 'ticket' },
-    { labelKey: 'dash.nav.budget', icon: 'wallet' },
-    { labelKey: 'dash.nav.guests', icon: 'users-round' },
+    { labelKey: 'dash.nav.myEvents', icon: 'calendar-heart', link: '/app/events' },
+    { labelKey: 'dash.nav.bookings', icon: 'ticket', link: '/app/bookings' },
+    // Budget, checklist, guests and invitation are tabs of each event, reached from "My events".
     { labelKey: 'dash.nav.assistant', icon: 'bot' },
   ],
   VENDOR: [
-    { labelKey: 'dash.nav.overview', icon: 'layout-dashboard', link: '/vendor' },
+    { labelKey: 'dash.nav.overview', icon: 'layout-dashboard', link: '/vendor', exact: true },
     { labelKey: 'dash.nav.profile', icon: 'store' },
     { labelKey: 'dash.nav.services', icon: 'package' },
     { labelKey: 'dash.nav.availability', icon: 'calendar-days' },
-    { labelKey: 'dash.nav.requests', icon: 'message-circle' },
+    { labelKey: 'dash.nav.requests', icon: 'inbox', link: '/vendor/bookings' },
   ],
   ADMIN: [
-    { labelKey: 'dash.nav.overview', icon: 'layout-dashboard', link: '/admin' },
+    { labelKey: 'dash.nav.overview', icon: 'layout-dashboard', link: '/admin', exact: true },
     { labelKey: 'dash.nav.vendorApprovals', icon: 'shield-check' },
     { labelKey: 'dash.nav.users', icon: 'users' },
     { labelKey: 'dash.nav.categories', icon: 'layout-grid' },
@@ -55,6 +58,8 @@ const NAV: Record<Role, DashNavItem[]> = {
     Logo,
     LanguageSwitcher,
     DemoBadge,
+    NotificationBell,
+    ThemePicker,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block min-h-dvh bg-cream', '(document:keydown.escape)': 'navOpen.set(false)' },
@@ -70,7 +75,7 @@ const NAV: Record<Role, DashNavItem[]> = {
       @if (navOpen()) {
         <button
           type="button"
-          class="fixed inset-0 z-30 bg-ink/40 lg:hidden"
+          class="fixed inset-0 z-30 bg-night/60 lg:hidden"
           [attr.aria-label]="'nav.closeMenu' | translate"
           (click)="navOpen.set(false)"
         ></button>
@@ -78,7 +83,7 @@ const NAV: Record<Role, DashNavItem[]> = {
 
       <aside
         id="dash-nav"
-        class="fixed inset-y-0 left-0 z-40 flex w-72 flex-col border-r-2 border-ink bg-white transition-transform duration-200 lg:sticky lg:top-0 lg:h-dvh lg:w-auto lg:translate-x-0"
+        class="fixed inset-y-0 left-0 z-40 flex w-72 flex-col border-r border-line bg-surface transition-transform duration-300 ease-(--ease-out-expo) lg:sticky lg:top-0 lg:h-dvh lg:w-auto lg:translate-x-0"
         [class.-translate-x-full]="!navOpen()"
         [class.translate-x-0]="navOpen()"
       >
@@ -105,10 +110,10 @@ const NAV: Record<Role, DashNavItem[]> = {
                 @if (item.link) {
                   <a
                     [routerLink]="item.link"
-                    routerLinkActive="!bg-brand-600 !text-white"
-                    [routerLinkActiveOptions]="{ exact: true }"
+                    routerLinkActive="!bg-brand-600 bg-linear-120 from-brand-600 to-accent-600 !text-white shadow-pop-sm"
+                    [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
                     ariaCurrentWhenActive="page"
-                    class="flex items-center gap-3 rounded-2xl px-3 py-2.5 text-[0.9375rem] font-semibold text-ink hover:bg-lavender"
+                    class="flex items-center gap-3 rounded-2xl px-3 py-2.5 text-[0.9375rem] font-semibold text-ink transition-[background-color,transform] duration-200 hover:translate-x-0.5 hover:bg-lavender"
                     (click)="navOpen.set(false)"
                   >
                     <svg [lucideIcon]="item.icon" [size]="18"></svg>
@@ -153,7 +158,7 @@ const NAV: Record<Role, DashNavItem[]> = {
 
       <div class="flex min-w-0 flex-col">
         <header
-          class="sticky top-0 z-20 flex h-[4.5rem] items-center gap-3 border-b border-line bg-cream/90 px-4 backdrop-blur-md sm:px-8"
+          class="glass sticky top-0 z-20 flex h-[4.5rem] items-center gap-3 border-b border-line/70 px-4 sm:px-8"
         >
           <button
             type="button"
@@ -167,10 +172,14 @@ const NAV: Record<Role, DashNavItem[]> = {
           </button>
           <div class="ml-auto flex items-center gap-3">
             <ev-language-switcher />
+            <ev-theme-picker />
+            @if (auth.user()) {
+              <ev-notification-bell />
+            }
             @if (auth.user(); as user) {
               <div class="hidden items-center gap-3 sm:flex">
                 <span
-                  class="grid size-10 place-items-center rounded-full border-2 border-ink bg-peach font-extrabold text-ink"
+                  class="grid size-10 place-items-center rounded-full bg-linear-135 from-brand-600 to-accent-600 font-extrabold text-white shadow-pop-sm"
                   aria-hidden="true"
                   >{{ initials() }}</span
                 >

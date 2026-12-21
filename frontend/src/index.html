@@ -6,8 +6,25 @@
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Plan birthdays, weddings, college fests, festivals and office events in India. Find venues, caterers, decorators and more in one place.">
-  <meta name="theme-color" content="#6546a5">
+  <meta name="theme-color" content="#faf8ff">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <!-- Apply the saved colour theme and light/dark mode before first paint (no flash).
+       Keep the keys and values in sync with core/theme/theme.service.ts. -->
+  <script>
+    (function () {
+      try {
+        var root = document.documentElement;
+        var theme = localStorage.getItem('ev.theme');
+        var mode = localStorage.getItem('ev.mode');
+        if (theme === 'sunset' || theme === 'ocean' || theme === 'matcha') {
+          root.setAttribute('data-theme', theme);
+        }
+        if (mode === 'dark' || (mode !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+          root.classList.add('dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
   <ev-root></ev-root>

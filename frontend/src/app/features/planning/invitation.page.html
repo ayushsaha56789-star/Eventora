@@ -1,0 +1,237 @@
+<section class="container-page py-8 sm:py-10">
+  <ev-planning-header [eventId]="eventId()" tab="invitation" (loaded)="setEvent($event)">
+    @if (eventId(); as id) {
+      <a [routerLink]="['/app/events', id, 'guests']" class="btn btn-secondary">
+        <svg lucideIcon="send" [size]="18"></svg>
+        {{ 'planning.invitation.share' | translate }}
+      </a>
+    }
+  </ev-planning-header>
+
+  <div class="mt-8">
+    @if (loadError(); as err) {
+      @if (err.status === 404) {
+        <ev-empty-state
+          icon="calendar-x"
+          [heading]="'planning.notFoundTitle' | translate"
+          [body]="'planning.notFoundBody' | translate"
+        >
+          <a routerLink="/app/events" class="btn btn-secondary btn-sm">{{ 'planning.allEvents' | translate }}</a>
+        </ev-empty-state>
+      } @else {
+        <ev-error-state [error]="err" (retry)="invitation.reload()" />
+      }
+    } @else if (data(); as inv) {
+      <div class="flex flex-col gap-3">
+        @if (event() && !canEdit()) {
+          <ev-form-alert tone="info">{{ 'planning.readOnly' | translate }}</ev-form-alert>
+        }
+        @if (!inv.saved) {
+          <ev-form-alert tone="info">{{ 'planning.invitation.notSaved' | translate }}</ev-form-alert>
+        } @else if (inv.updatedAt) {
+          <p class="text-sm text-ink-mute">
+            {{ 'planning.invitation.lastSaved' | translate: { date: (inv.updatedAt | evDateTime: 'relative') } }}
+          </p>
+        }
+      </div>
+
+      <div class="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
+        <form [formGroup]="form" (ngSubmit)="save()" novalidate class="card flex flex-col gap-5 p-5 sm:p-6">
+          @if (error(); as err) {
+            <ev-form-alert tone="danger">{{ err.i18nKey | translate: { fallback: err.message } }}</ev-form-alert>
+          }
+
+          <fieldset>
+            <legend class="field-label">{{ 'planning.invitation.template' | translate }}</legend>
+            <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              @for (t of templates; track t) {
+                <label
+                  class="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-line p-3 text-sm font-semibold text-ink transition-colors has-[:checked]:border-brand-600 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-600 has-[:focus-visible]:ring-offset-2"
+                >
+                  <input type="radio" class="sr-only" formControlName="templateCode" [value]="t" />
+                  <span
+                    class="grid h-12 w-full place-items-center rounded-xl border text-brand-500"
+                    [class]="styles[t].card"
+                    aria-hidden="true"
+                  >
+                    @if (styles[t].ornament; as icon) {
+                      <svg [lucideIcon]="icon" [size]="20"></svg>
+                    }
+                  </span>
+                  {{ 'planning.invitation.templates.' + t | translate }}
+                </label>
+              }
+            </div>
+          </fieldset>
+
+          <div>
+            <label for="inv-title" class="field-label">{{ 'planning.invitation.fields.title' | translate }}</label>
+            <input
+              id="inv-title"
+              class="input"
+              formControlName="title"
+              [maxlength]="limits.title"
+              [attr.aria-invalid]="showError('title')"
+              [attr.aria-describedby]="showError('title') ? 'inv-title-error' : null"
+            />
+            @if (showError('title') && message('title'); as msg) {
+              <p id="inv-title-error" class="field-error">{{ msg.key | translate: msg.params }}</p>
+            }
+          </div>
+
+          <div>
+            <label for="inv-hosts" class="field-label">
+              {{ 'planning.invitation.fields.hostNames' | translate }}
+              <span class="font-normal text-ink-mute">({{ 'common.optional' | translate }})</span>
+            </label>
+            <input
+              id="inv-hosts"
+              class="input"
+              formControlName="hostNames"
+              [maxlength]="limits.hostNames"
+              [attr.placeholder]="'planning.invitation.fields.hostNamesPlaceholder' | translate"
+              [attr.aria-describedby]="showError('hostNames') ? 'inv-hosts-hint inv-hosts-error' : 'inv-hosts-hint'"
+              [attr.aria-invalid]="showError('hostNames')"
+            />
+            <p id="inv-hosts-hint" class="field-hint">{{ 'planning.invitation.fields.hostNamesHint' | translate }}</p>
+            @if (showError('hostNames') && message('hostNames'); as msg) {
+              <p id="inv-hosts-error" class="field-error">{{ msg.key | translate: msg.params }}</p>
+            }
+          </div>
+
+          <div>
+            <label for="inv-message" class="field-label">
+              {{ 'planning.invitation.fields.message' | translate }}
+              <span class="font-normal text-ink-mute">({{ 'common.optional' | translate }})</span>
+            </label>
+            <textarea
+              id="inv-message"
+              class="input min-h-32"
+              formControlName="message"
+              [maxlength]="limits.message"
+              [attr.placeholder]="'planning.invitation.fields.messagePlaceholder' | translate"
+              [attr.aria-describedby]="showError('message') ? 'inv-message-count inv-message-error' : 'inv-message-count'"
+              [attr.aria-invalid]="showError('message')"
+            ></textarea>
+            <p id="inv-message-count" class="field-hint text-right">
+              {{ 'planning.invitation.fields.count' | translate: { used: messageLength(), max: limits.message } }}
+            </p>
+            @if (showError('message') && message('message'); as msg) {
+              <p id="inv-message-error" class="field-error">{{ msg.key | translate: msg.params }}</p>
+            }
+          </div>
+
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div class="sm:col-span-2">
+              <label for="inv-venue" class="field-label">
+                {{ 'planning.invitation.fields.venue' | translate }}
+                <span class="font-normal text-ink-mute">({{ 'common.optional' | translate }})</span>
+              </label>
+              <textarea
+                id="inv-venue"
+                class="input min-h-20"
+                formControlName="venueText"
+                [maxlength]="limits.venueText"
+                [attr.aria-describedby]="showError('venueText') ? 'inv-venue-hint inv-venue-error' : 'inv-venue-hint'"
+                [attr.aria-invalid]="showError('venueText')"
+              ></textarea>
+              <p id="inv-venue-hint" class="field-hint">{{ 'planning.invitation.fields.venueHint' | translate }}</p>
+              @if (showError('venueText') && message('venueText'); as msg) {
+                <p id="inv-venue-error" class="field-error">{{ msg.key | translate: msg.params }}</p>
+              }
+            </div>
+            <div>
+              <label for="inv-dress" class="field-label">
+                {{ 'planning.invitation.fields.dressCode' | translate }}
+                <span class="font-normal text-ink-mute">({{ 'common.optional' | translate }})</span>
+              </label>
+              <input
+                id="inv-dress"
+                class="input"
+                formControlName="dressCode"
+                [maxlength]="limits.dressCode"
+                [attr.placeholder]="'planning.invitation.fields.dressCodePlaceholder' | translate"
+                [attr.aria-invalid]="showError('dressCode')"
+                [attr.aria-describedby]="showError('dressCode') ? 'inv-dress-error' : null"
+              />
+              @if (showError('dressCode') && message('dressCode'); as msg) {
+                <p id="inv-dress-error" class="field-error">{{ msg.key | translate: msg.params }}</p>
+              }
+            </div>
+            <div>
+              <label for="inv-deadline" class="field-label">
+                {{ 'planning.invitation.fields.deadline' | translate }}
+                <span class="font-normal text-ink-mute">({{ 'common.optional' | translate }})</span>
+              </label>
+              <input
+                id="inv-deadline"
+                class="input"
+                type="date"
+                formControlName="rsvpDeadline"
+                [attr.max]="event()?.eventDate ?? null"
+                [attr.aria-describedby]="showError('rsvpDeadline') ? 'inv-deadline-hint inv-deadline-error' : 'inv-deadline-hint'"
+                [attr.aria-invalid]="showError('rsvpDeadline')"
+              />
+              <p id="inv-deadline-hint" class="field-hint">
+                @if (event(); as e) {
+                  {{ 'planning.invitation.fields.deadlineHint' | translate: { date: (e.eventDate | evDate) } }}
+                } @else {
+                  {{ 'planning.invitation.fields.deadlineHintNoDate' | translate }}
+                }
+              </p>
+              @if (showError('rsvpDeadline') && message('rsvpDeadline'); as msg) {
+                <p id="inv-deadline-error" class="field-error">{{ msg.key | translate: msg.params }}</p>
+              } @else if (deadlinePassed()) {
+                <p class="mt-1 flex items-start gap-1.5 text-sm font-medium text-ink">
+                  <svg lucideIcon="circle-exclamation-point" [size]="16" class="mt-0.5 shrink-0 text-warning" aria-hidden="true"></svg>
+                  {{ 'planning.invitation.deadlinePassed' | translate }}
+                </p>
+              }
+            </div>
+          </div>
+
+          <label class="flex cursor-pointer items-start gap-3 rounded-2xl border border-line bg-cream p-4">
+            <input type="checkbox" class="mt-1 size-4 accent-brand-600" formControlName="collectDietary" />
+            <span>
+              <span class="block font-semibold text-ink">{{ 'planning.invitation.fields.collectDietary' | translate }}</span>
+              <span class="block text-sm text-ink-soft">{{ 'planning.invitation.fields.collectDietaryHint' | translate }}</span>
+            </span>
+          </label>
+
+          @if (canEdit()) {
+            <div class="flex flex-wrap gap-2">
+              <button type="submit" class="btn btn-primary" [disabled]="saving()">
+                @if (saving()) {
+                  <svg lucideIcon="loader-circle" [size]="18" class="animate-spin"></svg>
+                } @else {
+                  <svg lucideIcon="save" [size]="18"></svg>
+                }
+                {{ 'planning.invitation.save' | translate }}
+              </button>
+              @if (form.dirty) {
+                <button type="button" class="btn btn-ghost" (click)="reset()">
+                  <svg lucideIcon="undo-2" [size]="18"></svg>
+                  {{ 'planning.invitation.undo' | translate }}
+                </button>
+              }
+            </div>
+          }
+        </form>
+
+        <div class="lg:sticky lg:top-24">
+          <p class="eyebrow mb-3 flex items-center gap-2">
+            <svg lucideIcon="eye" [size]="16"></svg>
+            {{ 'planning.invitation.preview' | translate }}
+          </p>
+          <ev-invitation-card [view]="preview()" [guestName]="'planning.invitation.previewGuest' | translate" />
+          <p class="mt-3 text-sm text-ink-mute">{{ 'planning.invitation.previewHint' | translate }}</p>
+        </div>
+      </div>
+    } @else {
+      <div class="grid gap-8 lg:grid-cols-2" aria-busy="true" [attr.aria-label]="'planning.loading' | translate">
+        <div class="skeleton h-[32rem] rounded-3xl"></div>
+        <div class="skeleton h-96 rounded-4xl"></div>
+      </div>
+    }
+  </div>
+</section>

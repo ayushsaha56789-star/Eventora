@@ -21,7 +21,7 @@ import { FavouritesStore } from '../../core/favourites/favourites.store';
       @if (variant() === 'icon') {
         <button
           type="button"
-          class="relative z-10 grid size-10 place-items-center rounded-full border-2 border-ink bg-white text-ink shadow-pop-sm transition-transform hover:-translate-y-0.5 disabled:cursor-wait"
+          class="relative z-10 grid size-10 place-items-center rounded-full border-2 border-edge bg-surface text-ink shadow-pop-sm transition-transform hover:-translate-y-0.5 disabled:cursor-wait"
           [attr.aria-pressed]="saved()"
           [attr.aria-label]="'favourites.toggle' | translate: { name: vendor().businessName }"
           [disabled]="pending()"

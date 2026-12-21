@@ -1,0 +1,457 @@
+<section class="container-page py-8 sm:py-10">
+  <ev-planning-header [eventId]="eventId()" tab="budget">
+    @if (data()) {
+      <button type="button" class="btn btn-secondary" (click)="exportCsv()" [disabled]="exporting()">
+        @if (exporting()) {
+          <svg lucideIcon="loader-circle" [size]="18" class="animate-spin"></svg>
+        } @else {
+          <svg lucideIcon="file-text" [size]="18"></svg>
+        }
+        {{ 'planning.budget.export' | translate }}
+      </button>
+    }
+    @if (canEdit() && !editingPlan()) {
+      <button type="button" class="btn btn-primary" (click)="editingPlan.set(true)">
+        <svg lucideIcon="sliders-horizontal" [size]="18"></svg>
+        {{ 'planning.budget.editPlan' | translate }}
+      </button>
+    }
+  </ev-planning-header>
+
+  <div class="mt-8 flex flex-col gap-6">
+    @if (loadError(); as err) {
+      @if (err.status === 404) {
+        <ev-empty-state
+          icon="calendar-x"
+          [heading]="'planning.notFoundTitle' | translate"
+          [body]="'planning.notFoundBody' | translate"
+        >
+          <a routerLink="/app/events" class="btn btn-secondary btn-sm">{{ 'planning.allEvents' | translate }}</a>
+        </ev-empty-state>
+      } @else {
+        <ev-error-state [error]="err" (retry)="budget.reload()" />
+      }
+    } @else if (data(); as b) {
+      @if (pageError(); as err) {
+        <ev-form-alert tone="danger">{{ err.i18nKey | translate: { fallback: err.message } }}</ev-form-alert>
+      }
+      @if (!b.canEdit) {
+        <ev-form-alert tone="info">{{ 'planning.readOnly' | translate }}</ev-form-alert>
+      }
+      @for (a of alerts(); track a.type + a.params['category']) {
+        <ev-form-alert [tone]="a.tone">{{ a.key | translate: a.params }}</ev-form-alert>
+      }
+
+      @if (editingPlan()) {
+        <div class="card p-5 sm:p-6">
+          <h2 class="font-display text-2xl font-semibold text-ink">{{ 'planning.budget.plan.title' | translate }}</h2>
+          <p class="mt-1 mb-5 text-sm text-ink-soft">{{ 'planning.budget.plan.lead' | translate }}</p>
+          <ev-budget-plan-form
+            [eventId]="b.eventId"
+            [budget]="b"
+            [services]="services()"
+            (saved)="planSaved($event)"
+            (cancelled)="editingPlan.set(false)"
+          />
+        </div>
+      }
+
+      @if (isEmpty() && !editingPlan()) {
+        <ev-empty-state
+          icon="wallet"
+          [heading]="'planning.budget.emptyTitle' | translate"
+          [body]="(b.canEdit ? 'planning.budget.emptyBody' : 'planning.budget.emptyBodyViewer') | translate"
+        >
+          @if (b.canEdit) {
+            <button type="button" class="btn btn-primary btn-sm" (click)="editingPlan.set(true)">
+              <svg lucideIcon="plus" [size]="16"></svg>
+              {{ 'planning.budget.setUp' | translate }}
+            </button>
+          }
+        </ev-empty-state>
+      } @else if (!isEmpty()) {
+        <!-- Overview -->
+        <div class="card p-5 sm:p-6">
+          <div class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 class="text-xs font-bold tracking-wide text-ink-mute uppercase">{{ 'planning.budget.total' | translate }}</h2>
+              @if (b.totals.totalBudget !== null) {
+                <p class="font-display text-3xl font-semibold text-ink">{{ b.totals.totalBudget | money }}</p>
+              } @else {
+                <p class="font-display text-2xl font-semibold text-ink-soft">{{ 'planning.budget.noTotal' | translate }}</p>
+              }
+            </div>
+            @if (b.totals.usedPercent !== null) {
+              <p class="text-sm font-bold" [class]="b.totals.usedPercent > 100 ? 'text-danger' : 'text-brand-700'">
+                {{ 'planning.budget.usedPercent' | translate: { percent: b.totals.usedPercent } }}
+              </p>
+            }
+          </div>
+          @if (b.totals.totalBudget !== null) {
+            <div
+              class="mt-3 h-3 overflow-hidden rounded-full bg-lavender"
+              role="progressbar"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              [attr.aria-valuenow]="barWidth(b.totals.usedPercent)"
+              [attr.aria-valuetext]="'planning.budget.usedPercent' | translate: { percent: b.totals.usedPercent ?? 0 }"
+              [attr.aria-label]="'planning.budget.usageLabel' | translate"
+            >
+              <div
+                class="h-full rounded-full transition-[width] duration-500 motion-reduce:transition-none"
+                [class]="barClass(b.totals.usedPercent, false)"
+                [style.width.%]="barWidth(b.totals.usedPercent)"
+              ></div>
+            </div>
+          }
+          <dl class="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div class="rounded-2xl bg-cream p-3">
+              <dt class="text-xs font-bold tracking-wide text-ink-mute uppercase">{{ 'planning.budget.committed' | translate }}</dt>
+              <dd class="font-display text-xl font-semibold text-ink">{{ b.totals.committed | money }}</dd>
+            </div>
+            <div class="rounded-2xl bg-cream p-3">
+              <dt class="text-xs font-bold tracking-wide text-ink-mute uppercase">{{ 'planning.budget.paid' | translate }}</dt>
+              <dd class="font-display text-xl font-semibold text-success">{{ b.totals.paid | money }}</dd>
+            </div>
+            <div class="rounded-2xl bg-cream p-3">
+              <dt class="text-xs font-bold tracking-wide text-ink-mute uppercase">{{ 'planning.budget.pending' | translate }}</dt>
+              <dd class="font-display text-xl font-semibold text-ink">{{ b.totals.pending | money }}</dd>
+            </div>
+            <div class="rounded-2xl p-3" [class]="b.totals.remaining !== null && b.totals.remaining < 0 ? 'bg-danger-soft' : 'bg-cream'">
+              <dt
+                class="text-xs font-bold tracking-wide uppercase"
+                [class]="b.totals.remaining !== null && b.totals.remaining < 0 ? 'text-danger' : 'text-ink-mute'"
+              >
+                {{ 'planning.budget.remaining' | translate }}
+              </dt>
+              <dd
+                class="font-display text-xl font-semibold"
+                [class]="b.totals.remaining !== null && b.totals.remaining < 0 ? 'text-danger' : 'text-ink'"
+              >
+                {{ b.totals.remaining === null ? '—' : (b.totals.remaining | money) }}
+              </dd>
+            </div>
+          </dl>
+          <dl class="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+            <div class="flex gap-1.5">
+              <dt class="text-ink-soft">{{ 'planning.budget.allocated' | translate }}</dt>
+              <dd class="font-semibold text-ink">{{ b.totals.allocated | money }}</dd>
+            </div>
+            @if (b.totals.unallocated !== null) {
+              <div class="flex gap-1.5">
+                <dt class="text-ink-soft">{{ 'planning.budget.unallocated' | translate }}</dt>
+                <dd class="font-semibold" [class]="b.totals.unallocated < 0 ? 'text-danger' : 'text-ink'">
+                  {{ b.totals.unallocated | money }}
+                </dd>
+              </div>
+            }
+            @if (b.totals.openEstimates > 0) {
+              <div class="flex gap-1.5">
+                <dt class="text-ink-soft">{{ 'planning.budget.openEstimates' | translate }}</dt>
+                <dd class="font-semibold text-ink">{{ b.totals.openEstimates | money }}</dd>
+              </div>
+            }
+            @if (b.totals.guestCount) {
+              @if (b.totals.budgetPerGuest !== null) {
+                <div class="flex gap-1.5">
+                  <dt class="text-ink-soft">{{ 'planning.budget.perGuest' | translate: { count: b.totals.guestCount } }}</dt>
+                  <dd class="font-semibold text-ink">{{ b.totals.budgetPerGuest | money }}</dd>
+                </div>
+              }
+              @if (b.totals.committedPerGuest !== null) {
+                <div class="flex gap-1.5">
+                  <dt class="text-ink-soft">{{ 'planning.budget.committedPerGuest' | translate }}</dt>
+                  <dd class="font-semibold text-ink">{{ b.totals.committedPerGuest | money }}</dd>
+                </div>
+              }
+            }
+          </dl>
+          @if (b.totals.openEstimates > 0) {
+            <p class="mt-3 text-xs text-ink-mute">{{ 'planning.budget.openEstimatesHint' | translate }}</p>
+          }
+        </div>
+
+        <!-- Categories -->
+        <div class="card p-5 sm:p-6">
+          <h2 class="font-display text-2xl font-semibold text-ink">{{ 'planning.budget.categories.title' | translate }}</h2>
+          <p class="mt-1 text-sm text-ink-soft">{{ 'planning.budget.categories.lead' | translate }}</p>
+          @if (b.categories.length === 0) {
+            <div class="mt-4 rounded-2xl border border-dashed border-line p-4 text-sm text-ink-soft">
+              {{ 'planning.budget.categories.empty' | translate }}
+              @if (b.canEdit && !editingPlan()) {
+                <button type="button" class="btn btn-ghost btn-sm mt-2" (click)="editingPlan.set(true)">
+                  <svg lucideIcon="wand-sparkles" [size]="16"></svg>
+                  {{ 'planning.budget.categories.add' | translate }}
+                </button>
+              }
+            </div>
+          }
+          <ul class="mt-4 flex flex-col gap-4">
+            @for (c of categoryRows(); track trackCategory(c)) {
+              <li class="rounded-2xl border p-4" [class]="c.over ? 'border-danger bg-danger-soft' : 'border-line'">
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <p class="font-semibold break-words text-ink">
+                      {{ c.id === null ? ('planning.budget.uncategorised' | translate) : c.name }}
+                    </p>
+                    <div class="mt-1 flex flex-wrap items-center gap-2 text-xs">
+                      @if (c.service) {
+                        <span class="badge bg-lavender text-brand-800">{{ c.service.name }}</span>
+                      }
+                      @if (c.over) {
+                        <span class="badge bg-danger-strong text-white">{{ 'planning.budget.categories.over' | translate }}</span>
+                      }
+                      <span class="text-ink-mute">
+                        {{ 'planning.budget.categories.counts' | translate: { bookings: c.bookingCount, expenses: c.expenseCount } }}
+                      </span>
+                    </div>
+                  </div>
+                  <p class="text-right text-sm">
+                    @if (c.allocated !== null) {
+                      <span class="font-semibold text-ink">
+                        {{ 'planning.budget.categories.ofAllocated' | translate: { committed: (c.committed | money), allocated: (c.allocated | money) } }}
+                      </span>
+                    } @else {
+                      <span class="font-semibold text-ink">{{ c.committed | money }}</span>
+                    }
+                  </p>
+                </div>
+                @if (c.allocated !== null) {
+                  <div
+                    class="mt-3 h-2 overflow-hidden rounded-full bg-lavender"
+                    role="progressbar"
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    [attr.aria-valuenow]="barWidth(c.usedPercent)"
+                    [attr.aria-valuetext]="'planning.budget.usedPercent' | translate: { percent: c.usedPercent ?? 0 }"
+                    [attr.aria-label]="'planning.budget.categories.usageLabel' | translate: { name: c.name }"
+                  >
+                    <div
+                      class="h-full rounded-full transition-[width] duration-500 motion-reduce:transition-none"
+                      [class]="barClass(c.usedPercent, c.over)"
+                      [style.width.%]="barWidth(c.usedPercent)"
+                    ></div>
+                  </div>
+                }
+                <dl class="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-ink-soft">
+                  <div class="flex gap-1">
+                    <dt>{{ 'planning.budget.paid' | translate }}</dt>
+                    <dd class="font-semibold text-ink">{{ c.paid | money }}</dd>
+                  </div>
+                  <div class="flex gap-1">
+                    <dt>{{ 'planning.budget.pending' | translate }}</dt>
+                    <dd class="font-semibold text-ink">{{ c.pending | money }}</dd>
+                  </div>
+                  @if (c.remaining !== null) {
+                    <div class="flex gap-1">
+                      <dt>{{ 'planning.budget.remaining' | translate }}</dt>
+                      <dd class="font-semibold" [class]="c.remaining < 0 ? 'text-danger' : 'text-ink'">{{ c.remaining | money }}</dd>
+                    </div>
+                  }
+                </dl>
+              </li>
+            }
+          </ul>
+        </div>
+
+        <!-- Bookings -->
+        <div class="card p-5 sm:p-6">
+          <h2 class="font-display text-2xl font-semibold text-ink">{{ 'planning.budget.bookings.title' | translate }}</h2>
+          <p class="mt-1 text-sm text-ink-soft">{{ 'planning.budget.bookings.lead' | translate }}</p>
+          @if (b.bookings.length === 0) {
+            <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-line p-4">
+              <p class="text-sm text-ink-soft">{{ 'planning.budget.bookings.empty' | translate }}</p>
+              <a routerLink="/vendors" class="btn btn-secondary btn-sm">
+                <svg lucideIcon="search" [size]="16"></svg>
+                {{ 'planning.budget.bookings.find' | translate }}
+              </a>
+            </div>
+          } @else {
+            <ul class="mt-4 divide-y divide-line">
+              @for (l of b.bookings; track $index) {
+                <li class="flex flex-col gap-2 py-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div class="min-w-0">
+                    <p class="flex flex-wrap items-center gap-2 font-semibold text-ink">
+                      @if (l.vendorSlug) {
+                        <a [routerLink]="['/vendors', l.vendorSlug]" class="break-words hover:underline">{{ l.vendorName }}</a>
+                      } @else {
+                        <span class="break-words">{{ l.vendorName }}</span>
+                      }
+                      @if (l.demo) {
+                        <ev-demo-badge />
+                      }
+                    </p>
+                    <div class="mt-1 flex flex-wrap items-center gap-2 text-xs">
+                      <ev-booking-status [status]="asStatus(l.status)" />
+                      @if (l.service) {
+                        <span class="badge bg-lavender text-brand-800">{{ l.service.name }}</span>
+                      }
+                      <span class="text-ink-mute">{{ categoryName(l.categoryId) ?? ('planning.budget.uncategorised' | translate) }}</span>
+                      @if (l.bookingId !== null) {
+                        <a [routerLink]="['/app/bookings', l.bookingId]" class="inline-flex items-center gap-1 font-semibold text-brand-700 hover:underline">
+                          {{ 'planning.budget.bookings.view' | translate: { ref: l.bookingRef ?? l.bookingId } }}
+                          <svg lucideIcon="arrow-up-right" [size]="12" aria-hidden="true"></svg>
+                        </a>
+                      }
+                    </div>
+                  </div>
+                  <div class="shrink-0 text-sm sm:text-right">
+                    @if (l.committed > 0) {
+                      <p class="font-semibold text-ink">{{ l.committed | money }}</p>
+                      <p class="text-xs text-ink-soft">{{ 'planning.budget.bookings.paidOf' | translate: { paid: (l.paid | money) } }}</p>
+                    } @else if (l.estimate !== null) {
+                      <p class="font-semibold text-ink-soft">{{ 'planning.budget.bookings.estimate' | translate: { amount: (l.estimate | money) } }}</p>
+                      <p class="text-xs text-ink-mute">
+                        {{ 'planning.budget.bookings.estimateKind.' + (l.estimateKind ?? 'QUOTE') | translate }}
+                      </p>
+                    } @else {
+                      <p class="text-xs text-ink-mute">{{ 'planning.budget.bookings.noAmount' | translate }}</p>
+                    }
+                  </div>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+
+        <!-- Other expenses -->
+        <div class="card p-5 sm:p-6">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 class="font-display text-2xl font-semibold text-ink">{{ 'planning.budget.expenses.title' | translate }}</h2>
+              <p class="mt-1 text-sm text-ink-soft">{{ 'planning.budget.expenses.lead' | translate }}</p>
+            </div>
+            @if (b.canEdit && !addingExpense()) {
+              <button type="button" class="btn btn-secondary btn-sm" (click)="addingExpense.set(true)">
+                <svg lucideIcon="plus" [size]="16"></svg>
+                {{ 'planning.budget.expenses.add' | translate }}
+              </button>
+            }
+          </div>
+
+          @if (addingExpense()) {
+            <div class="mt-4 rounded-2xl border border-line bg-cream p-4">
+              <ev-expense-form
+                [eventId]="b.eventId"
+                [categories]="b.categories"
+                (saved)="expenseAdded($event)"
+                (cancelled)="addingExpense.set(false)"
+              />
+            </div>
+          }
+
+          @if (b.expenses.length === 0) {
+            @if (!addingExpense()) {
+              <p class="mt-4 rounded-2xl border border-dashed border-line p-4 text-sm text-ink-soft">
+                {{ 'planning.budget.expenses.empty' | translate }}
+              </p>
+            }
+          } @else {
+            <ul class="mt-4 flex flex-col gap-3">
+              @for (e of b.expenses; track e.id) {
+                <li class="rounded-2xl border border-line p-4">
+                  <div class="flex items-start gap-3">
+                    <div class="min-w-0 flex-1">
+                      <p class="font-semibold break-words text-ink">{{ e.title }}</p>
+                      <div class="mt-1 flex flex-wrap items-center gap-2 text-xs">
+                        <span class="badge bg-cream text-ink-soft ring-1 ring-line">
+                          {{ e.categoryName ?? ('planning.budget.uncategorised' | translate) }}
+                        </span>
+                        @if (e.dueDate) {
+                          <span class="inline-flex items-center gap-1 text-ink-soft">
+                            <svg lucideIcon="calendar-days" [size]="12" aria-hidden="true"></svg>
+                            {{ 'planning.budget.expenses.due' | translate: { date: (e.dueDate | evDate) } }}
+                          </span>
+                        }
+                        @if (e.pending === 0) {
+                          <span class="badge bg-success-soft text-success">{{ 'planning.budget.expenses.settled' | translate }}</span>
+                        }
+                      </div>
+                      @if (e.note) {
+                        <p class="mt-2 text-sm break-words whitespace-pre-line text-ink-soft">{{ e.note }}</p>
+                      }
+                    </div>
+                    <div class="shrink-0 text-right text-sm">
+                      <p class="font-semibold text-ink">{{ e.amount | money }}</p>
+                      <p class="text-xs text-ink-soft">{{ 'planning.budget.bookings.paidOf' | translate: { paid: (e.paidAmount | money) } }}</p>
+                      @if (e.pending > 0) {
+                        <p class="text-xs text-ink-soft">{{ 'planning.budget.expenses.pendingAmount' | translate: { amount: (e.pending | money) } }}</p>
+                      }
+                    </div>
+                    @if (b.canEdit) {
+                      <div class="flex shrink-0 gap-1">
+                        <button
+                          type="button"
+                          class="btn btn-ghost btn-icon btn-sm"
+                          [attr.aria-label]="'planning.budget.expenses.edit' | translate: { title: e.title }"
+                          [attr.aria-expanded]="isActive(e, 'edit')"
+                          (click)="open(e, 'edit')"
+                        >
+                          <svg lucideIcon="pencil" [size]="16"></svg>
+                        </button>
+                        <button
+                          type="button"
+                          class="btn btn-ghost btn-icon btn-sm"
+                          [attr.aria-label]="'planning.budget.expenses.delete' | translate: { title: e.title }"
+                          [attr.aria-expanded]="isActive(e, 'delete')"
+                          (click)="open(e, 'delete')"
+                        >
+                          <svg lucideIcon="trash-2" [size]="16"></svg>
+                        </button>
+                      </div>
+                    }
+                  </div>
+
+                  @if (rowError(); as re) {
+                    @if (re.id === e.id) {
+                      <div class="mt-3">
+                        <ev-form-alert tone="danger">{{ re.error.i18nKey | translate: { fallback: re.error.message } }}</ev-form-alert>
+                      </div>
+                    }
+                  }
+
+                  @if (isActive(e, 'edit')) {
+                    <div class="mt-4 border-t border-line pt-4">
+                      <ev-expense-form
+                        [eventId]="b.eventId"
+                        [expense]="e"
+                        [categories]="b.categories"
+                        (saved)="expenseSaved($event)"
+                        (cancelled)="closeRow()"
+                      />
+                    </div>
+                  }
+                  @if (isActive(e, 'delete')) {
+                    <div class="mt-4 flex flex-wrap items-center gap-3 rounded-2xl bg-danger-soft p-3">
+                      <p class="text-sm font-medium text-danger">{{ 'planning.budget.expenses.deleteConfirm' | translate }}</p>
+                      <div class="flex gap-2">
+                        <button
+                          type="button"
+                          class="btn btn-sm bg-danger-strong text-white"
+                          (click)="deleteExpense(e)"
+                          [disabled]="busy() === e.id"
+                        >
+                          {{ 'planning.budget.expenses.deleteYes' | translate }}
+                        </button>
+                        <button type="button" class="btn btn-ghost btn-sm" (click)="closeRow()">{{ 'planning.cancel' | translate }}</button>
+                      </div>
+                    </div>
+                  }
+                </li>
+              }
+            </ul>
+          }
+        </div>
+
+        <p class="text-xs text-ink-mute">{{ 'planning.budget.footnote' | translate }}</p>
+      }
+    } @else {
+      <div class="flex flex-col gap-3" aria-busy="true" [attr.aria-label]="'planning.loading' | translate">
+        <div class="skeleton h-44 rounded-3xl"></div>
+        @for (i of [1, 2, 3]; track i) {
+          <div class="skeleton h-28 rounded-3xl"></div>
+        }
+      </div>
+    }
+  </div>
+</section>

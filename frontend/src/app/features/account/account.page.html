@@ -5,7 +5,7 @@
 } @else if (profile.hasValue()) {
   @let p = profile.value();
   <div class="mt-8 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-    <section class="rounded-3xl border border-line bg-white p-6 sm:p-8" aria-labelledby="acc-form-title">
+    <section class="rounded-3xl border border-line bg-surface p-6 sm:p-8" aria-labelledby="acc-form-title">
       <h2 id="acc-form-title" class="text-lg font-bold text-ink">{{ 'account.detailsTitle' | translate }}</h2>
 
       @if (saved()) {
@@ -99,7 +99,7 @@
             @for (lang of ['en', 'hi']; track lang) {
               <label
                 class="flex cursor-pointer items-center gap-2 rounded-full border-2 px-4 py-2 text-sm font-bold has-focus-visible:ring-4 has-focus-visible:ring-brand-300"
-                [class]="form.controls.preferredLanguage.value === lang ? 'border-ink bg-lavender' : 'border-line bg-white'"
+                [class]="form.controls.preferredLanguage.value === lang ? 'border-edge bg-lavender' : 'border-line bg-surface'"
               >
                 <input type="radio" class="accent-brand-600" formControlName="preferredLanguage" [value]="lang" />
                 {{ 'lang.' + lang | translate }}
@@ -126,7 +126,7 @@
     </section>
 
     <aside class="flex flex-col gap-4">
-      <section class="rounded-3xl border border-line bg-white p-6" aria-labelledby="acc-summary">
+      <section class="rounded-3xl border border-line bg-surface p-6" aria-labelledby="acc-summary">
         <h2 id="acc-summary" class="font-bold text-ink">{{ 'account.summaryTitle' | translate }}</h2>
         <dl class="mt-4 flex flex-col gap-3 text-sm">
           <div class="flex justify-between gap-3">
@@ -155,7 +155,7 @@
           </p>
         }
       </section>
-      <section class="rounded-3xl border border-line bg-white p-6" aria-labelledby="acc-security">
+      <section class="rounded-3xl border border-line bg-surface p-6" aria-labelledby="acc-security">
         <h2 id="acc-security" class="flex items-center gap-2 font-bold text-ink">
           <svg lucideIcon="lock" [size]="16"></svg>{{ 'account.securityTitle' | translate }}
         </h2>

@@ -1,0 +1,223 @@
+<a routerLink="/app/events" class="inline-flex items-center gap-1.5 text-sm font-bold text-brand-700 hover:underline">
+  <svg lucideIcon="arrow-left" [size]="16"></svg>
+  {{ 'events.overview.allEvents' | translate }}
+</a>
+
+@if (loadError(); as err) {
+  <div class="mt-6">
+    @if (err.status === 404) {
+      <ev-empty-state
+        icon="calendar-x"
+        [heading]="'events.overview.notFoundTitle' | translate"
+        [body]="'events.overview.notFoundBody' | translate"
+      >
+        <a routerLink="/app/events" class="btn btn-primary mt-2">{{ 'events.overview.allEvents' | translate }}</a>
+      </ev-empty-state>
+    } @else {
+      <ev-error-state [error]="err" (retry)="overview.reload(); bookings.reload()" />
+    }
+  </div>
+} @else if (overview.hasValue()) {
+  @let o = overview.value();
+  @let e = o.event;
+  <div class="mt-4">
+    <ev-dashboard-heading
+      [title]="e.title"
+      [lead]="e.customCategoryName || ('cat.event.' + e.eventType.code | translate: { fallback: e.eventType.name })"
+    >
+      <div class="flex flex-wrap gap-2 self-start sm:self-auto">
+        @if (canEdit()) {
+          <a [routerLink]="['/app/events', e.id, 'edit']" class="btn btn-secondary">
+            <svg lucideIcon="square-pen" [size]="18"></svg>
+            {{ 'events.overview.edit' | translate }}
+          </a>
+          <a routerLink="/vendors" [queryParams]="findVendorsQuery()" class="btn btn-primary">
+            <svg lucideIcon="search" [size]="18"></svg>
+            {{ 'events.overview.findVendors' | translate }}
+          </a>
+        }
+      </div>
+    </ev-dashboard-heading>
+  </div>
+
+  <div class="mt-5 flex flex-wrap items-center gap-2">
+    <ev-event-status [status]="e.status" />
+    @if (o.daysToGo > 0) {
+      <span class="badge bg-peach text-ink">{{ 'events.daysToGo' | translate: { count: o.daysToGo } }}</span>
+    } @else if (o.daysToGo === 0) {
+      <span class="badge bg-success-soft text-success">{{ 'events.today' | translate }}</span>
+    } @else {
+      <span class="badge bg-cream text-ink-soft ring-1 ring-line">{{ 'events.overview.past' | translate }}</span>
+    }
+    @if (e.myRole !== 'OWNER') {
+      <span class="badge bg-cream text-ink-soft ring-1 ring-line">{{ 'events.role.' + e.myRole | translate }}</span>
+    }
+    @if (e.demo) {
+      <ev-demo-badge />
+    }
+  </div>
+
+  <nav class="mt-6" [attr.aria-label]="'events.overview.planTitle' | translate">
+    <ul class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      @for (tool of planTools; track tool.path) {
+        <li>
+          <a
+            [routerLink]="['/app/events', e.id, tool.path]"
+            class="group flex h-full items-center gap-3 rounded-3xl border border-line bg-surface p-4 transition hover:-translate-y-0.5 hover:border-brand-400 hover:shadow-pop-sm"
+          >
+            <span class="grid size-10 shrink-0 place-items-center rounded-2xl bg-lavender text-brand-700 transition group-hover:bg-brand-600 group-hover:text-white">
+              <svg [lucideIcon]="tool.icon" [size]="19"></svg>
+            </span>
+            <span class="min-w-0">
+              <span class="block font-bold text-ink">{{ 'events.overview.plan.' + tool.path + '.title' | translate }}</span>
+              <span class="block text-xs text-ink-soft">{{ 'events.overview.plan.' + tool.path + '.body' | translate }}</span>
+            </span>
+          </a>
+        </li>
+      }
+    </ul>
+  </nav>
+
+  <div class="mt-8 grid gap-6 lg:grid-cols-[1.6fr_1fr]">
+    <section aria-labelledby="ev-bookings-title" class="min-w-0">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <h2 id="ev-bookings-title" class="text-lg font-bold text-ink">{{ 'events.overview.bookingsTitle' | translate }}</h2>
+        @if (statusCounts().length > 0) {
+          <ul class="flex flex-wrap gap-2" [attr.aria-label]="'events.overview.byStatus' | translate">
+            @for (s of statusCounts(); track s.status) {
+              <li class="flex items-center gap-1.5 text-sm font-bold text-ink">
+                <ev-booking-status [status]="s.status" />
+                <span>{{ s.count }}</span>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+
+      @if (bookingsError(); as err) {
+        <div class="mt-4"><ev-error-state [error]="err" (retry)="bookings.reload()" /></div>
+      } @else if (bookings.hasValue()) {
+        @if (eventBookings().length === 0) {
+          <div class="mt-4">
+            <ev-empty-state
+              icon="store"
+              [heading]="'events.overview.noBookingsTitle' | translate"
+              [body]="(canEdit() ? 'events.overview.noBookingsBody' : 'events.overview.noBookingsClosed') | translate"
+            >
+              @if (canEdit()) {
+                <a routerLink="/vendors" [queryParams]="findVendorsQuery()" class="btn btn-primary mt-2">
+                  <svg lucideIcon="search" [size]="18"></svg>
+                  {{ 'events.overview.findVendors' | translate }}
+                </a>
+              }
+            </ev-empty-state>
+          </div>
+        } @else {
+          <ul class="mt-4 grid gap-4 md:grid-cols-2">
+            @for (b of eventBookings(); track b.id) {
+              <li><ev-booking-card [booking]="b" viewer="CUSTOMER" /></li>
+            }
+          </ul>
+          @if (moreBookings()) {
+            <p class="mt-3 text-sm text-ink-soft">
+              <a routerLink="/app/bookings" class="font-bold text-brand-700 hover:underline">{{
+                'events.overview.moreBookings' | translate
+              }}</a>
+            </p>
+          }
+        }
+      } @else {
+        <div class="mt-4 grid gap-4 md:grid-cols-2" role="status" [attr.aria-label]="'events.overview.loadingBookings' | translate">
+          <div class="skeleton h-40"></div>
+          <div class="skeleton h-40"></div>
+        </div>
+      }
+    </section>
+
+    <aside class="flex flex-col gap-4">
+      <section class="rounded-3xl border border-line bg-surface p-6" aria-labelledby="ev-money-title">
+        <h2 id="ev-money-title" class="font-bold text-ink">{{ 'events.overview.moneyTitle' | translate }}</h2>
+        <dl class="mt-4 flex flex-col gap-3 text-sm">
+          <div class="flex justify-between gap-3">
+            <dt class="text-ink-mute">{{ 'events.fields.totalBudget' | translate }}</dt>
+            <dd class="font-bold text-ink">
+              {{ e.totalBudget !== null ? (e.totalBudget | money) : ('events.overview.noBudget' | translate) }}
+            </dd>
+          </div>
+          <div class="flex justify-between gap-3">
+            <dt class="text-ink-mute">{{ 'events.overview.agreed' | translate }}</dt>
+            <dd class="font-bold text-ink">{{ o.agreedTotal | money }}</dd>
+          </div>
+          <div class="flex justify-between gap-3">
+            <dt class="text-ink-mute">{{ 'events.overview.paid' | translate }}</dt>
+            <dd class="font-bold text-ink">{{ o.paidTotal | money }}</dd>
+          </div>
+          @if (o.budgetRemaining !== null) {
+            <div class="flex justify-between gap-3 border-t border-line pt-3">
+              <dt class="text-ink-mute">{{ 'events.overview.remaining' | translate }}</dt>
+              <dd class="font-bold" [class]="o.budgetRemaining < 0 ? 'text-danger' : 'text-success'">
+                {{ o.budgetRemaining | money }}
+              </dd>
+            </div>
+            @if (o.budgetRemaining < 0) {
+              <p class="text-xs font-bold text-danger">{{ 'events.overview.overBudget' | translate }}</p>
+            }
+          }
+        </dl>
+        <p class="mt-4 flex items-start gap-2 text-xs text-ink-mute">
+          <svg lucideIcon="info" [size]="14" class="mt-0.5 shrink-0"></svg>
+          {{ 'events.overview.moneyNote' | translate }}
+        </p>
+      </section>
+
+      <section class="rounded-3xl border border-line bg-surface p-6" aria-labelledby="ev-details-title">
+        <h2 id="ev-details-title" class="font-bold text-ink">{{ 'events.overview.detailsTitle' | translate }}</h2>
+        <dl class="mt-4 flex flex-col gap-3 text-sm">
+          <div>
+            <dt class="text-ink-mute">{{ 'events.fields.eventDate' | translate }}</dt>
+            <dd class="font-bold text-ink">
+              {{ e.eventDate | evDate: 'long' }}
+              @if (e.startTime) {
+                <span class="block font-medium text-ink-soft">
+                  {{ e.startTime | evTime }}
+                  @if (e.endTime) {
+                    – {{ e.endTime | evTime }}
+                  } @else {
+                    {{ 'events.overview.onwards' | translate }}
+                  }
+                </span>
+              }
+            </dd>
+          </div>
+          <div>
+            <dt class="text-ink-mute">{{ 'events.fields.city' | translate }}</dt>
+            <dd class="font-bold text-ink">{{ e.city }}</dd>
+          </div>
+          @if (e.venueAddress) {
+            <div>
+              <dt class="text-ink-mute">{{ 'events.fields.venueAddress' | translate }}</dt>
+              <dd class="text-ink">{{ e.venueAddress }}</dd>
+            </div>
+          }
+          <div>
+            <dt class="text-ink-mute">{{ 'events.fields.guestCount' | translate }}</dt>
+            <dd class="font-bold text-ink">
+              {{ e.guestCount ? ('events.guests' | translate: { count: e.guestCount }) : ('events.overview.notSet' | translate) }}
+            </dd>
+          </div>
+          @if (e.description) {
+            <div>
+              <dt class="text-ink-mute">{{ 'events.fields.description' | translate }}</dt>
+              <dd class="whitespace-pre-line text-ink">{{ e.description }}</dd>
+            </div>
+          }
+        </dl>
+      </section>
+    </aside>
+  </div>
+} @else {
+  <div class="mt-6 grid gap-6 lg:grid-cols-[1.6fr_1fr]" role="status" [attr.aria-label]="'events.overview.loading' | translate">
+    <div class="skeleton h-72"></div>
+    <div class="skeleton h-72"></div>
+  </div>
+}

@@ -25,7 +25,7 @@ export function firstName(fullName: string | null | undefined): string {
       <ng-content />
     </div>
     @if (auth.user()?.demo) {
-      <p class="mt-5 flex flex-wrap items-center gap-2 rounded-2xl border-2 border-dashed border-ink/30 bg-peach/60 px-4 py-3 text-sm text-ink-soft">
+      <p class="mt-5 flex flex-wrap items-center gap-2 rounded-2xl border-2 border-dashed border-edge/30 bg-peach/60 px-4 py-3 text-sm text-ink-soft">
         <ev-demo-badge />
         {{ 'dash.demoAccount' | translate }}
       </p>

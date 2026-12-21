@@ -6,11 +6,13 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { VendorDetail, VendorPackage } from '../../core/api/api.models';
 import { ApiError, toApiError } from '../../core/api/api-error';
 import { VendorApi } from '../../core/api/eventora-api';
+import { AuthService } from '../../core/auth/auth.service';
 import { CompareItem } from '../../core/compare/compare.store';
 import { guestsKey } from '../../core/format/guests';
 import { TranslatedTitleStrategy } from '../../core/i18n/translated-title.strategy';
 import { SkipLinkDirective } from '../../shared/directives/skip-link.directive';
 import { PricePipe } from '../../shared/pipes/price.pipe';
+import { AvailabilityCalendar } from '../../shared/ui/availability-calendar';
 import { CategoryVisual } from '../../shared/ui/category-visual';
 import { CompareToggle } from '../../shared/ui/compare-toggle';
 import { DemoBadge } from '../../shared/ui/demo-badge';
@@ -19,8 +21,9 @@ import { EmptyState, ErrorState, FormAlert } from '../../shared/ui/status-blocks
 import { displayHost, instagramLink, websiteUrl } from './vendor-links';
 
 /**
- * Public vendor profile: who they are, where they work, their services and packages, and their
- * policies. Contact details are never shown; enquiries arrive with booking requests.
+ * Public vendor profile: who they are, where they work, their services and packages, their
+ * policies and busy days. Contact details are never shown; enquiries arrive with booking requests,
+ * which guests and customers can start from here (guests sign in first).
  */
 @Component({
   selector: 'ev-vendor-detail-page',
@@ -30,6 +33,7 @@ import { displayHost, instagramLink, websiteUrl } from './vendor-links';
     LucideDynamicIcon,
     PricePipe,
     SkipLinkDirective,
+    AvailabilityCalendar,
     CategoryVisual,
     CompareToggle,
     DemoBadge,
@@ -44,6 +48,7 @@ import { displayHost, instagramLink, websiteUrl } from './vendor-links';
 export class VendorDetailPage {
   private readonly api = inject(VendorApi);
   private readonly titles = inject(TranslatedTitleStrategy);
+  private readonly auth = inject(AuthService);
 
   /** From the `:slug` path parameter. */
   readonly slug = input.required<string>();
@@ -75,6 +80,10 @@ export class VendorDetailPage {
   protected readonly packageCount = computed(
     () => this.data()?.services.reduce((n, s) => n + s.packages.length, 0) ?? 0,
   );
+
+  protected readonly signedIn = this.auth.isAuthenticated;
+  /** Guests (who sign in on the way) and customers can request a booking; vendors and admins can't. */
+  protected readonly canBook = computed(() => !this.signedIn() || this.auth.role() === 'CUSTOMER');
 
   protected readonly guestsKey = guestsKey;
 

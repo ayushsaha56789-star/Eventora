@@ -1,0 +1,261 @@
+<section class="container-page py-8 sm:py-10">
+  <ev-planning-header [eventId]="eventId()" tab="checklist">
+    @if (data()) {
+      <button type="button" class="btn btn-secondary" (click)="downloadCalendar()" [disabled]="downloading()">
+        @if (downloading()) {
+          <svg lucideIcon="loader-circle" [size]="18" class="animate-spin"></svg>
+        } @else {
+          <svg lucideIcon="calendar-plus" [size]="18"></svg>
+        }
+        {{ 'planning.checklist.calendar' | translate }}
+      </button>
+    }
+    @if (canEdit()) {
+      <button type="button" class="btn btn-primary" (click)="adding.set(!adding())" [attr.aria-expanded]="adding()">
+        <svg lucideIcon="plus" [size]="18"></svg>
+        {{ 'planning.checklist.addTask' | translate }}
+      </button>
+    }
+  </ev-planning-header>
+
+  <div class="mt-8 flex flex-col gap-6">
+    @if (loadError(); as err) {
+      @if (err.status === 404) {
+        <ev-empty-state
+          icon="calendar-x"
+          [heading]="'planning.notFoundTitle' | translate"
+          [body]="'planning.notFoundBody' | translate"
+        >
+          <a routerLink="/app/events" class="btn btn-secondary btn-sm">{{ 'planning.allEvents' | translate }}</a>
+        </ev-empty-state>
+      } @else {
+        <ev-error-state [error]="err" (retry)="list.reload()" />
+      }
+    } @else if (data(); as c) {
+      @if (pageError(); as err) {
+        <ev-form-alert tone="danger">{{ err.i18nKey | translate: { fallback: err.message } }}</ev-form-alert>
+      }
+      @if (!c.canEdit) {
+        <ev-form-alert tone="info">{{ 'planning.readOnly' | translate }}</ev-form-alert>
+      }
+
+      @if (c.summary.total > 0) {
+        <div class="card p-5 sm:p-6">
+          <div class="flex flex-wrap items-end justify-between gap-2">
+            <p class="font-display text-2xl font-semibold text-ink">
+              {{ 'planning.checklist.progress' | translate: { done: c.summary.done, total: c.summary.total } }}
+            </p>
+            <p class="text-sm font-bold text-brand-700">{{ c.summary.percentDone }}%</p>
+          </div>
+          <div
+            class="mt-3 h-3 overflow-hidden rounded-full bg-lavender"
+            role="progressbar"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            [attr.aria-valuenow]="c.summary.percentDone"
+            [attr.aria-label]="'planning.checklist.progressLabel' | translate"
+          >
+            <div class="h-full rounded-full bg-brand-600 transition-[width] duration-500 motion-reduce:transition-none" [style.width.%]="c.summary.percentDone"></div>
+          </div>
+          <dl class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div class="rounded-2xl bg-cream p-3">
+              <dt class="text-xs font-bold tracking-wide text-ink-mute uppercase">{{ 'planning.checklist.stat.open' | translate }}</dt>
+              <dd class="font-display text-2xl font-semibold text-ink">{{ c.summary.open }}</dd>
+            </div>
+            <div class="rounded-2xl p-3" [class]="c.summary.overdue > 0 ? 'bg-danger-soft' : 'bg-cream'">
+              <dt class="text-xs font-bold tracking-wide uppercase" [class]="c.summary.overdue > 0 ? 'text-danger' : 'text-ink-mute'">
+                {{ 'planning.checklist.stat.overdue' | translate }}
+              </dt>
+              <dd class="font-display text-2xl font-semibold" [class]="c.summary.overdue > 0 ? 'text-danger' : 'text-ink'">
+                {{ c.summary.overdue }}
+              </dd>
+            </div>
+            <div class="rounded-2xl bg-cream p-3">
+              <dt class="text-xs font-bold tracking-wide text-ink-mute uppercase">{{ 'planning.checklist.stat.week' | translate }}</dt>
+              <dd class="font-display text-2xl font-semibold text-ink">{{ c.summary.dueThisWeek }}</dd>
+            </div>
+            <div class="rounded-2xl bg-cream p-3">
+              <dt class="text-xs font-bold tracking-wide text-ink-mute uppercase">{{ 'planning.checklist.stat.done' | translate }}</dt>
+              <dd class="font-display text-2xl font-semibold text-success">{{ c.summary.done }}</dd>
+            </div>
+          </dl>
+        </div>
+      }
+
+      @if (adding() && c.canEdit) {
+        <div class="card p-5 sm:p-6">
+          <h2 class="mb-4 font-display text-xl font-semibold text-ink">{{ 'planning.checklist.addTask' | translate }}</h2>
+          <ev-task-form [eventId]="c.eventId" [services]="services()" (saved)="taskAdded($event)" (cancelled)="adding.set(false)" />
+        </div>
+      }
+
+      @if (c.canEdit) {
+        <div class="flex flex-col gap-3 rounded-3xl border border-line bg-lavender p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div class="flex items-start gap-3">
+            <svg lucideIcon="wand-sparkles" [size]="22" class="mt-0.5 shrink-0 text-brand-700" aria-hidden="true"></svg>
+            <div>
+              <p class="font-semibold text-ink">{{ 'planning.checklist.suggestTitle' | translate }}</p>
+              <p class="text-sm text-ink-soft">{{ 'planning.checklist.suggestBody' | translate }}</p>
+            </div>
+          </div>
+          <button type="button" class="btn btn-secondary shrink-0" (click)="addSuggested()" [disabled]="suggesting()">
+            @if (suggesting()) {
+              <svg lucideIcon="loader-circle" [size]="18" class="animate-spin"></svg>
+            } @else {
+              <svg lucideIcon="list-checks" [size]="18"></svg>
+            }
+            {{ 'planning.checklist.suggest' | translate }}
+          </button>
+        </div>
+      }
+
+      @if (c.tasks.length === 0) {
+        <ev-empty-state
+          icon="list-checks"
+          [heading]="'planning.checklist.emptyTitle' | translate"
+          [body]="(c.canEdit ? 'planning.checklist.emptyBody' : 'planning.checklist.emptyBodyViewer') | translate"
+        />
+      } @else {
+        <div class="flex flex-wrap gap-2" role="group" [attr.aria-label]="'planning.checklist.filterLabel' | translate">
+          @for (f of filters; track f) {
+            <button type="button" class="chip btn-sm" [attr.aria-pressed]="filter() === f" (click)="filter.set(f)">
+              {{ 'planning.checklist.filter.' + f | translate }}
+              <span class="text-xs opacity-75">{{ counts()[f] }}</span>
+            </button>
+          }
+        </div>
+
+        @if (visible().length === 0) {
+          <p class="rounded-2xl border border-dashed border-line p-6 text-center text-ink-soft">
+            {{ 'planning.checklist.noMatch' | translate }}
+          </p>
+        } @else {
+          <ul class="flex flex-col gap-3">
+            @for (t of visible(); track t.id) {
+              <li class="card p-4 sm:p-5" [class.opacity-75]="t.done">
+                <div class="flex items-start gap-3">
+                  <input
+                    type="checkbox"
+                    class="mt-1 size-5 shrink-0 cursor-pointer accent-brand-600 disabled:cursor-not-allowed"
+                    [id]="'task-' + t.id"
+                    [checked]="t.done"
+                    [disabled]="!c.canEdit || busy() === t.id"
+                    (change)="toggleDone(t)"
+                  />
+                  <div class="min-w-0 flex-1">
+                    <label
+                      [for]="'task-' + t.id"
+                      class="block font-semibold break-words text-ink"
+                      [class.line-through]="t.done"
+                      [class.cursor-pointer]="c.canEdit"
+                    >
+                      {{ t.title }}
+                    </label>
+                    <div class="mt-1.5 flex flex-wrap items-center gap-2 text-sm">
+                      @if (t.dueDate) {
+                        @if (t.overdue) {
+                          <span class="badge bg-danger-soft text-danger">
+                            <svg lucideIcon="clock" [size]="14" aria-hidden="true"></svg>
+                            {{ 'planning.checklist.overdueSince' | translate: { date: (t.dueDate | evDate) } }}
+                          </span>
+                        } @else {
+                          <span class="inline-flex items-center gap-1 text-ink-soft">
+                            <svg lucideIcon="calendar-days" [size]="14" aria-hidden="true"></svg>
+                            {{ 'planning.checklist.due' | translate: { date: (t.dueDate | evDate) } }}
+                            @if (!t.done && daysLeft(t) !== null && daysLeft(t)! <= 14) {
+                              <span class="text-ink-mute">
+                                ({{ (daysLeft(t) === 0 ? 'planning.checklist.today' : 'planning.checklist.inDays') | translate: { count: daysLeft(t) } }})
+                              </span>
+                            }
+                          </span>
+                        }
+                      }
+                      <span
+                        class="badge"
+                        [class]="t.priority === 'HIGH' ? 'bg-peach text-ink' : 'bg-cream text-ink-soft ring-1 ring-line'"
+                      >
+                        {{ 'planning.checklist.priority.' + t.priority | translate }}
+                      </span>
+                      @if (t.service; as s) {
+                        <span class="badge bg-lavender text-brand-800">{{ s.name }}</span>
+                      }
+                      @if (t.suggested) {
+                        <span class="badge bg-cream text-ink-mute ring-1 ring-line">{{ 'planning.checklist.suggested' | translate }}</span>
+                      }
+                      @if (t.done && t.doneAt) {
+                        <span class="text-ink-mute">{{ 'planning.checklist.doneOn' | translate: { date: (t.doneAt | evDateTime: 'relative') } }}</span>
+                      }
+                    </div>
+                    @if (t.note) {
+                      <p class="mt-2 text-sm break-words whitespace-pre-line text-ink-soft">{{ t.note }}</p>
+                    }
+                  </div>
+                  @if (c.canEdit) {
+                    <div class="flex shrink-0 gap-1">
+                      <button
+                        type="button"
+                        class="btn btn-ghost btn-icon btn-sm"
+                        [attr.aria-label]="'planning.checklist.editTask' | translate: { title: t.title }"
+                        [attr.aria-expanded]="isActive(t, 'edit')"
+                        (click)="open(t, 'edit')"
+                      >
+                        <svg lucideIcon="pencil" [size]="16"></svg>
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-ghost btn-icon btn-sm"
+                        [attr.aria-label]="'planning.checklist.deleteTask' | translate: { title: t.title }"
+                        [attr.aria-expanded]="isActive(t, 'delete')"
+                        (click)="open(t, 'delete')"
+                      >
+                        <svg lucideIcon="trash-2" [size]="16"></svg>
+                      </button>
+                    </div>
+                  }
+                </div>
+
+                @if (rowError(); as re) {
+                  @if (re.id === t.id) {
+                    <div class="mt-3">
+                      <ev-form-alert tone="danger">{{ re.error.i18nKey | translate: { fallback: re.error.message } }}</ev-form-alert>
+                    </div>
+                  }
+                }
+
+                @if (isActive(t, 'edit')) {
+                  <div class="mt-4 border-t border-line pt-4">
+                    <ev-task-form
+                      [eventId]="c.eventId"
+                      [task]="t"
+                      [services]="services()"
+                      (saved)="taskSaved($event)"
+                      (cancelled)="closeRow()"
+                    />
+                  </div>
+                }
+                @if (isActive(t, 'delete')) {
+                  <div class="mt-4 flex flex-wrap items-center gap-3 rounded-2xl bg-danger-soft p-3">
+                    <p class="text-sm font-medium text-danger">{{ 'planning.checklist.deleteConfirm' | translate }}</p>
+                    <div class="flex gap-2">
+                      <button type="button" class="btn btn-sm bg-danger-strong text-white" (click)="deleteTask(t)" [disabled]="busy() === t.id">
+                        {{ 'planning.checklist.deleteYes' | translate }}
+                      </button>
+                      <button type="button" class="btn btn-ghost btn-sm" (click)="closeRow()">{{ 'planning.cancel' | translate }}</button>
+                    </div>
+                  </div>
+                }
+              </li>
+            }
+          </ul>
+        }
+      }
+    } @else {
+      <div class="flex flex-col gap-3" aria-busy="true" [attr.aria-label]="'planning.loading' | translate">
+        <div class="skeleton h-36 rounded-3xl"></div>
+        @for (i of [1, 2, 3, 4]; track i) {
+          <div class="skeleton h-20 rounded-3xl"></div>
+        }
+      </div>
+    }
+  </div>
+</section>

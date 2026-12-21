@@ -5,7 +5,9 @@ import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { EventCategoryDetail } from '../../core/api/api.models';
 import { testCategory, testEventCategory, testVendorCard } from '../../../testing/fixtures';
-import { fail, ok, provideTestUi } from '../../../testing/test-providers';
+import { fail, ok, provideTestUi, testAuthResponse } from '../../../testing/test-providers';
+import { Role } from '../../core/api/api.models';
+import { SESSION_STORAGE_KEY } from '../../core/auth/auth.service';
 import { EventGuidePage } from './event-guide.page';
 
 function guide(changes: Partial<EventCategoryDetail> = {}): EventCategoryDetail {
@@ -43,6 +45,26 @@ describe('EventGuidePage', () => {
     return http.expectOne(
       (r) => r.url === '/api/vendors' && r.params.get('eventType') === 'sangeet' && r.params.get('size') === '3',
     );
+  }
+
+  function signInAs(role: Role): void {
+    const res = testAuthResponse({ role });
+    localStorage.setItem(
+      SESSION_STORAGE_KEY,
+      JSON.stringify({ token: res.accessToken, expiresAt: res.expiresAt, user: res.user }),
+    );
+  }
+
+  async function openLoaded(): Promise<HTMLElement> {
+    await open();
+    http.expectOne('/api/categories/events/sangeet').flush(ok(guide()));
+    await render();
+    expectVendors().flush(ok(page([])));
+    return render();
+  }
+
+  function planLink(root: HTMLElement): HTMLAnchorElement | null {
+    return root.querySelector<HTMLAnchorElement>('a[href^="/app/events/new"]');
   }
 
   beforeEach(() => {
@@ -102,6 +124,30 @@ describe('EventGuidePage', () => {
     expect(preset!.getAttribute('aria-pressed')).toBe('true');
     expect(root.querySelector('#guide-budget')?.textContent).toContain('₹20,000');
     expect(root.textContent).toContain('No vendors listed yet');
+  });
+
+  it('lets a customer start planning this event type', async () => {
+    signInAs('CUSTOMER');
+    const root = await openLoaded();
+
+    const link = planLink(root);
+    expect(link?.getAttribute('href')).toBe('/app/events/new?type=sangeet');
+    expect(link?.textContent).toContain('Plan your Sangeet Night');
+    expect(root.textContent).toContain('Create the event with its date, city and budget');
+  });
+
+  it('tells a guest they sign in before planning', async () => {
+    const root = await openLoaded();
+
+    expect(planLink(root)).not.toBeNull();
+    expect(root.textContent).toContain('Sign in or create a free account to save your event');
+  });
+
+  it('does not offer planning to a vendor account', async () => {
+    signInAs('VENDOR');
+    const root = await openLoaded();
+
+    expect(planLink(root)).toBeNull();
   });
 
   it('says when the event type does not exist, without loading vendors', async () => {

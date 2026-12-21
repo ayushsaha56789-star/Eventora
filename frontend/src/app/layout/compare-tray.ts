@@ -18,12 +18,12 @@ import { COMPARE_LIMIT, CompareStore } from '../core/compare/compare.store';
   template: `
     @if (visible()) {
       <section
-        class="border-t-2 border-ink bg-white/95 backdrop-blur"
+        class="border-t-2 border-edge bg-surface/95 backdrop-blur"
         [attr.aria-label]="'compare.trayLabel' | translate"
       >
         <div class="container-page flex flex-col gap-3 py-3 sm:flex-row sm:items-center">
           <p class="flex shrink-0 items-center gap-2 text-sm font-bold text-ink">
-            <svg lucideIcon="git-compare-arrows" [size]="18" class="text-brand-600"></svg>
+            <svg lucideIcon="git-compare-arrows" [size]="18" class="text-brand-700"></svg>
             {{ 'compare.trayCount' | translate: { count: store.count(), max: limit } }}
           </p>
           <ul class="flex min-w-0 flex-1 flex-wrap gap-2">
@@ -32,7 +32,7 @@ import { COMPARE_LIMIT, CompareStore } from '../core/compare/compare.store';
                 <span class="truncate">{{ item.name }} · {{ item.vendorName }}</span>
                 <button
                   type="button"
-                  class="grid size-6 shrink-0 place-items-center rounded-full hover:bg-white"
+                  class="grid size-6 shrink-0 place-items-center rounded-full hover:bg-surface"
                   [attr.aria-label]="'compare.removeNamed' | translate: { name: item.name }"
                   (click)="store.remove(item.id)"
                 >

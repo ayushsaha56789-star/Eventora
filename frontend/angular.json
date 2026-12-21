@@ -31,7 +31,7 @@
             ],
             "styles": [
               "node_modules/@fontsource-variable/plus-jakarta-sans/index.css",
-              "node_modules/@fontsource-variable/fraunces/index.css",
+              "node_modules/@fontsource-variable/bricolage-grotesque/index.css",
               "node_modules/@fontsource-variable/noto-sans-devanagari/index.css",
               "src/styles.css"
             ]

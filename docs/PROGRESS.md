@@ -9,7 +9,7 @@ The phase plan is in [PROJECT_PLAN.md](PROJECT_PLAN.md#8-phased-implementation-c
 
 A feature is ticked only when it is connected to real application logic and covered by a test or a recorded manual check.
 
-_Last updated: 2026-12-19_
+_Last updated: 2026-12-21_
 
 ---
 
@@ -203,16 +203,76 @@ _Last updated: 2026-12-19_
 
 ### Frontend
 
-- [ ] Event pages: list, create and edit, and an overview
-- [ ] Request a booking from the vendor page, including the busy-days calendar
-- [ ] Booking detail for both parties: timeline, quotation, payments, messages and actions
-- [ ] Vendor inbox of requests, and notifications in the header
+- [x] Event pages `/app/events`, `/app/events/new`, `/app/events/:id` and its edit page:
+  - a list with an empty state that says what to do, and a form with field errors linked to the fields;
+  - an overview with the counts, agreed and paid totals, budget left and days to go, all from the server;
+  - 42 unit tests (event form, overview, list).
+- [x] Booking request `/vendors/:slug/book`:
+  - pick the event and an optional package, use the event's times or different ones, and see a price estimate;
+  - the vendor's busy-days calendar shows confirmed bookings and blocked days, and a request over a confirmed booking is refused with a clear message before anything is sent;
+  - 19 unit tests, and 10 for the calendar.
+- [x] Booking detail `/app/bookings/:id` and `/vendor/bookings/:id`, for both parties:
+  - the timeline from the booking history, and the "next step" for each status;
+  - quotations: the vendor sends or revises one, with line items whose sum becomes the total, and the customer accepts or declines it;
+  - simulated payments: the customer records one and the vendor confirms it, with no real money and no gateway;
+  - messages;
+  - only the actions the state machine allows are offered, and each asks for confirmation;
+  - 32 unit tests (detail, quotations, payment form).
+- [x] Booking lists: the customer's bookings `/app/bookings`, and the vendor's inbox of requests `/vendor/bookings` (13 unit tests).
+- [x] A notification bell in the header, with the unread count, a list, and "mark as read" (17 unit tests).
+- [x] A live browser check against the running backend (2026-12-21, Edge headless):
+  - a new customer creates an event and requests a booking;
+  - the vendor sees it in the inbox and sends a quotation;
+  - the customer accepts it and the vendor confirms the booking;
+  - the customer records a payment, the vendor confirms it, and both exchange messages;
+  - the bell shows the unread notifications;
+  - accepting an already confirmed booking returns `409 INVALID_STATUS_TRANSITION`;
+  - a second request for a day the vendor already has confirmed is refused on the request page;
+  - nothing overflows at 375 px, and there are no console errors or 5xx responses.
 
 ## Phase 4: Planning tools
 
-- [ ] Budget calculator (Java only), expenses, charts and export
-- [ ] Checklist, calendar and `.ics` export
-- [ ] Guests, invitations, RSVP and free `wa.me` share links
+### Backend (built locally, not committed yet)
+
+- [~] The Phase 4 API (budget, expenses, checklist, calendar export, guests, invitations and RSVP, V7 migration) is written but parked. On the user's instruction, the frontend is built first and the backend is reviewed and pushed afterwards. Until then, the pages below show their error state against the committed backend.
+
+### Frontend (built, unit-tested and checked live against the local backend)
+
+Each event has four planning tabs, linked from the event overview: Budget, Checklist, Guests and Invitation (`/app/events/:id/…`, customers only). Members with the VIEWER role, and cancelled or completed events, get a read-only view.
+
+- [x] Budget `/app/events/:id/budget`:
+  - set a total and share it out between categories, optionally linked to a service type; a suggested split from the event type's **sample** percentages can be applied, and it is labelled as a sample, not a quote;
+  - committed, paid, pending and remaining amounts per category and in total, the cost per guest, and alerts when spending reaches 90% of a limit or goes over it. **Every figure comes from the server (Java)**; the page only shows them, and AI is never used for money;
+  - bookings for the event with their status and agreed or estimated amounts, and other expenses (add, edit, delete, with due dates and paid amounts);
+  - bars drawn with CSS (no chart library), which respect reduced motion; CSV export.
+  - Demo bookings carry the DEMO DATA badge, and a note says demo prices are not real quotes.
+- [x] Checklist `/app/events/:id/checklist`:
+  - tasks with a due date, priority, note and linked service; mark done, edit, delete;
+  - the usual tasks for the event type added in one go, with due dates counted back from the event day;
+  - filters: all, open, overdue, due this week, done; a progress bar;
+  - open tasks with due dates and confirmed bookings saved to any calendar app as an `.ics` file.
+- [x] Guests `/app/events/:id/guests`:
+  - add guests one by one or paste many lines at once; groups and party sizes; search and filter by reply;
+  - a summary of parties, people coming and their food preferences;
+  - each guest has a private RSVP link, shared through a free `wa.me` link or copied. Opening WhatsApp marks the guest as invited. A link can be replaced if it was sent to the wrong person;
+  - replies taken by phone can be recorded by the host.
+- [x] Invitation `/app/events/:id/invitation`: four templates (classic, floral, festive, minimal), the wording, an RSVP deadline and an optional food-preference question. The preview is the same card guests see.
+- [x] Guest RSVP page `/rsvp/:token` (public, no account):
+  - the guest sees the invitation and replies attending or not, with the number coming, food preference and a note;
+  - after replying, the page shows the reply the server saved, not an assumed success;
+  - closed replies (event cancelled, completed or past, or the deadline passed) are explained;
+  - a malformed link is refused before any request, and the page is not indexed by search engines.
+- [x] Every new text is in English and Hindi with the same keys.
+- [x] Unit tests for the page logic: filters, "due this week", read-only rules, budget bar colours, the sample split, alerts, phone numbers and `wa.me` links, pasted guest lists, CSV file names and the RSVP invitation view.
+- [x] Live browser check of all five pages (2026-12-21) against the backend running locally, with the parked Phase 4 code:
+  - budget: the sample split, saving the plan, the confirmed booking and an expense adding up to the committed total, the alert for a category over its share, and the CSV;
+  - checklist: suggested tasks, adding a task, the Done filter and the `.ics` file;
+  - invitation saved;
+  - guests: a guest added; the `wa.me` link carries the number and the private RSVP link; opening it marks the guest invited on the server, and the "Not invited yet" filter then leaves them out;
+  - RSVP: a malformed link is refused with no request, the page is marked `noindex`, the guest replies, and the host sees the reply;
+  - nothing overflows at 375 px.
+  - The whole check, Phases 3 and 4 together, passed 55 of 55.
+- [x] The customer sidebar no longer lists Budget and Guests as "Soon". They are tabs of each event, reached from "My events".
 
 ## Phase 5: Vendor dashboard
 
@@ -230,7 +290,14 @@ _Last updated: 2026-12-19_
 
 ## Phase 8: Advanced polish
 
-- [ ] Full Hindi coverage, collaboration and voting, maps (Leaflet and OpenStreetMap), PWA, dark mode, a performance pass
+- [x] Design refresh, brought forward while building the Phase 3 and 4 frontend:
+  - light, dark and automatic modes with four colour themes (Grape, Sunset, Ocean, Matcha), chosen in the header and remembered on the device;
+  - the colour tokens are generated by `frontend/scripts/gen-themes.mjs`, which fails if a text and background pair misses the WCAG contrast level;
+  - a new heading font (Bricolage Grotesque, self-hosted through Fontsource, free);
+  - short muted background videos on the homepage hero and three event cards. They are free Pexels clips, credited in `public/images/CREDITS.md`. They play only while on screen, have a pause control, and stay still with reduced motion or data saver;
+  - a refreshed 404 page;
+  - unit tests for the theme service, the theme picker and the video player.
+- [ ] Full Hindi coverage, collaboration and voting, maps (Leaflet and OpenStreetMap), PWA, a performance pass
 
 ## Phase 9: Testing and deployment preparation
 
@@ -250,4 +317,6 @@ _Last updated: 2026-12-19_
 - **Completing a booking.** A vendor can mark a booking complete only once it has started. There is no automatic completion yet.
 - **Notifications are in-app only.** No email, SMS or WhatsApp messages are sent.
 - **The rating filter finds no vendors yet.** No vendor has verified reviews until reviews arrive in Phase 5, and the page says so instead of showing invented ratings.
+- **The Phase 4 backend is not on GitHub yet.** It is built and working locally, but parked until the user moves on to the backend. Against the committed backend, the planning pages show their error state.
+- **The bookings filter by event is in the parked backend.** The event overview asks for `GET /api/bookings?eventId=…`, which only the parked backend supports. The committed backend ignores the filter, so the page keeps that event's bookings from the newest 50. For a customer with more than 50 bookings, some could be missing from the overview until the backend is pushed.
 - **Compare picks stay on one device.** They are kept in the browser (`localStorage`), not in the account. Favourites are saved in the database.

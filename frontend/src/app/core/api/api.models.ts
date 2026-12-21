@@ -308,3 +308,345 @@ export interface AdminStats {
   vendorCategories: number;
   demoUsers: number;
 }
+
+// ---- Events (Phase 3) ----
+
+export type EventStatus = 'PLANNING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED';
+/** OWNER and EDITOR can change an event and book vendors for it; VIEWER can only read. */
+export type MemberRole = 'OWNER' | 'EDITOR' | 'VIEWER';
+
+/** The event type code that needs a `customCategoryName`. */
+export const CUSTOM_EVENT_TYPE = 'custom';
+
+export interface EventTypeSummary {
+  code: string;
+  name: string;
+  icon: string;
+}
+
+/**
+ * A customer's event. Dates are `YYYY-MM-DD` and times `HH:mm:ss`, both local to India.
+ * `endTime` needs a `startTime`; a start time alone means the event runs on from then.
+ */
+export interface PlannedEvent {
+  id: number;
+  title: string;
+  eventType: EventTypeSummary;
+  customCategoryName: string | null;
+  description: string | null;
+  eventDate: string;
+  startTime: string | null;
+  endTime: string | null;
+  city: string;
+  venueAddress: string | null;
+  guestCount: number | null;
+  totalBudget: number | null;
+  status: EventStatus;
+  myRole: MemberRole;
+  demo: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Create or replace an event (PUT replaces every field). */
+export interface EventRequest {
+  title: string;
+  eventType: string;
+  customCategoryName: string | null;
+  description: string | null;
+  eventDate: string;
+  startTime: string | null;
+  endTime: string | null;
+  city: string;
+  venueAddress: string | null;
+  guestCount: number | null;
+  totalBudget: number | null;
+}
+
+/**
+ * An event with its booking summary. `agreedTotal` adds up accepted, confirmed and completed
+ * bookings; `paidTotal` is net of refunds; `budgetRemaining` is null without a budget;
+ * `daysToGo` is negative once the date has passed.
+ */
+export interface EventOverview {
+  event: PlannedEvent;
+  bookingsByStatus: Partial<Record<BookingStatus, number>>;
+  openBookings: number;
+  agreedTotal: number;
+  paidTotal: number;
+  budgetRemaining: number | null;
+  daysToGo: number;
+}
+
+// ---- Bookings, quotations, payments and messages (Phase 3) ----
+
+export type BookingStatus =
+  | 'REQUESTED'
+  | 'QUOTATION_SENT'
+  | 'ACCEPTED'
+  | 'CONFIRMED'
+  | 'CANCELLED'
+  | 'COMPLETED'
+  | 'REJECTED';
+
+export const BOOKING_STATUSES: readonly BookingStatus[] = [
+  'REQUESTED',
+  'QUOTATION_SENT',
+  'ACCEPTED',
+  'CONFIRMED',
+  'COMPLETED',
+  'CANCELLED',
+  'REJECTED',
+];
+
+/** Statuses in which a request is still live. */
+export const OPEN_BOOKING_STATUSES: readonly BookingStatus[] = ['REQUESTED', 'QUOTATION_SENT', 'ACCEPTED', 'CONFIRMED'];
+
+/** Worked out by the backend from confirmed payment records; never set by hand. */
+export type PaymentStatus =
+  | 'NOT_REQUIRED'
+  | 'PENDING'
+  | 'ADVANCE_PAID'
+  | 'PARTIALLY_PAID'
+  | 'FULLY_PAID'
+  | 'REFUNDED';
+
+/** What the signed-in party may do next. The buttons shown follow this list exactly. */
+export type BookingAction =
+  | 'SEND_QUOTATION'
+  | 'ACCEPT'
+  | 'REJECT'
+  | 'CONFIRM'
+  | 'COMPLETE'
+  | 'CANCEL'
+  | 'ACCEPT_QUOTATION'
+  | 'DECLINE_QUOTATION'
+  | 'RECORD_PAYMENT'
+  | 'REFUND'
+  | 'MESSAGE';
+
+export type Party = 'CUSTOMER' | 'VENDOR';
+
+export interface BookingEventPart {
+  id: number;
+  title: string;
+  eventType: string;
+  eventTypeName: string;
+  customCategoryName: string | null;
+  eventDate: string;
+  city: string;
+  guestCount: number | null;
+}
+
+export interface BookingVendorPart {
+  slug: string;
+  businessName: string;
+  city: string;
+  coverImageUrl: string | null;
+  primaryCategory: VendorCategory;
+  demo: boolean;
+}
+
+/** The package as it was when the request was sent. */
+export interface BookingPackagePart {
+  id: number | null;
+  name: string;
+  price: number;
+  priceUnit: PriceUnit;
+}
+
+/**
+ * A booking as one party sees it. `date`, `startTime` and `endTime` are India time; `endTime` is
+ * null when the booking runs to the end of the day, and both times are null for a whole day.
+ * Neither side sees the other's email, phone or address.
+ */
+export interface Booking {
+  id: number;
+  bookingRef: string;
+  status: BookingStatus;
+  paymentStatus: PaymentStatus;
+  event: BookingEventPart;
+  vendor: BookingVendorPart;
+  customer: { name: string };
+  servicePackage: BookingPackagePart | null;
+  startAt: string;
+  endAt: string;
+  allDay: boolean;
+  date: string;
+  startTime: string | null;
+  endTime: string | null;
+  guestCount: number | null;
+  estimatedAmount: number | null;
+  agreedAmount: number | null;
+  advanceAmount: number | null;
+  amountPaid: number;
+  amountRefunded: number;
+  /** Null for cancelled and rejected bookings, and before an amount is agreed. */
+  balanceDue: number | null;
+  customerNote: string | null;
+  rejectionReason: string | null;
+  cancelledBy: Party | null;
+  cancelReason: string | null;
+  confirmedAt: string | null;
+  completedAt: string | null;
+  cancelledAt: string | null;
+  unreadMessages: number;
+  actions: BookingAction[];
+  demo: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type QuotationStatus = 'SENT' | 'ACCEPTED' | 'DECLINED' | 'SUPERSEDED' | 'EXPIRED' | 'WITHDRAWN';
+
+export interface QuotationLineItem {
+  label: string;
+  amount: number;
+}
+
+/** `status` is EXPIRED for a SENT quotation past its valid-until date. */
+export interface Quotation {
+  id: number;
+  bookingId: number;
+  versionNo: number;
+  amount: number;
+  advanceAmount: number | null;
+  terms: string | null;
+  validUntil: string;
+  status: QuotationStatus;
+  lineItems: QuotationLineItem[];
+  createdAt: string;
+}
+
+export interface BookingHistoryEntry {
+  fromStatus: BookingStatus | null;
+  toStatus: BookingStatus;
+  /** Null if the account was deleted. */
+  changedBy: Party | null;
+  note: string | null;
+  createdAt: string;
+}
+
+export type PaymentKind = 'ADVANCE' | 'INSTALMENT' | 'FINAL' | 'REFUND';
+/** How the money was said to move. Eventora records payments; it never processes them. */
+export type PaymentMethod = 'CASH' | 'UPI' | 'BANK_TRANSFER' | 'CARD' | 'SIMULATED';
+/** RECORDED: waiting for the vendor to confirm. Only CONFIRMED records count. */
+export type PaymentRecordStatus = 'RECORDED' | 'CONFIRMED' | 'FAILED';
+
+export const PAYMENT_KINDS: readonly PaymentKind[] = ['ADVANCE', 'INSTALMENT', 'FINAL'];
+export const PAYMENT_METHODS: readonly PaymentMethod[] = ['UPI', 'BANK_TRANSFER', 'CASH', 'CARD', 'SIMULATED'];
+
+export interface PaymentRecord {
+  id: number;
+  amount: number;
+  kind: PaymentKind;
+  method: PaymentMethod;
+  status: PaymentRecordStatus;
+  reference: string | null;
+  note: string | null;
+  paidAt: string | null;
+  refundOfId: number | null;
+  /** What can still be refunded from a confirmed payment (zero otherwise). */
+  refundable: number;
+  recordedBy: Party | null;
+  demo: boolean;
+  createdAt: string;
+}
+
+export interface BookingDetail {
+  booking: Booking;
+  /** Newest first. */
+  quotations: Quotation[];
+  /** Oldest first. */
+  history: BookingHistoryEntry[];
+  payments: PaymentRecord[];
+}
+
+export interface BookingMessage {
+  id: number;
+  mine: boolean;
+  senderRole: Party | null;
+  /** The customer's name or the vendor's business name. */
+  senderName: string;
+  body: string;
+  createdAt: string;
+  readAt: string | null;
+}
+
+/** Leave `packageId` empty to ask for a quotation. No times means the event's times. */
+export interface CreateBookingRequest {
+  eventId: number;
+  vendorSlug: string;
+  packageId: number | null;
+  startTime: string | null;
+  endTime: string | null;
+  guestCount: number | null;
+  note: string | null;
+}
+
+/** Line items, when given, must add up to `amount`; the advance can't exceed it. */
+export interface QuotationRequest {
+  amount: number;
+  advanceAmount: number | null;
+  validUntil: string;
+  terms: string | null;
+  lineItems: QuotationLineItem[];
+}
+
+export interface RecordPaymentRequest {
+  amount: number;
+  kind: PaymentKind;
+  method: PaymentMethod;
+  reference: string | null;
+  note: string | null;
+}
+
+export interface RefundRequest {
+  amount: number;
+  method: PaymentMethod;
+  reference: string | null;
+  note: string | null;
+}
+
+export interface BookingListParams {
+  status?: BookingStatus;
+  /** Customers only. Results are also filtered by event on the client. */
+  eventId?: number;
+  page?: number;
+  size?: number;
+}
+
+// ---- Notifications and availability (Phase 3) ----
+
+export interface AppNotification {
+  id: number;
+  type: string;
+  title: string;
+  body: string;
+  /** An in-app path such as `/app/bookings/3`. */
+  link: string | null;
+  bookingId: number | null;
+  read: boolean;
+  createdAt: string;
+}
+
+/** A confirmed booking's time on a busy day. Both times are null for a whole-day booking. */
+export interface BusySlot {
+  startTime: string | null;
+  endTime: string | null;
+  allDay: boolean;
+}
+
+/** Only busy days are listed: blocked by the vendor, or with confirmed bookings. */
+export interface BusyDay {
+  date: string;
+  blocked: boolean;
+  booked: BusySlot[];
+}
+
+export interface VendorAvailability {
+  vendorSlug: string;
+  from: string;
+  to: string;
+  days: BusyDay[];
+}

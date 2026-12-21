@@ -13,9 +13,9 @@
   <section class="container-page grid gap-8 pt-4 pb-12 lg:grid-cols-[1fr_1.1fr] lg:items-center" aria-labelledby="event-title">
     <div class="flex flex-col gap-4">
       <div class="flex flex-wrap items-center gap-2">
-        <span class="badge border border-ink bg-white text-ink">{{ 'groups.' + c.group | translate }}</span>
+        <span class="badge border border-edge bg-surface text-ink">{{ 'groups.' + c.group | translate }}</span>
         @if (c.trending) {
-          <span class="badge border border-ink bg-white text-ink">
+          <span class="badge border border-edge bg-surface text-ink">
             <svg lucideIcon="flame" [size]="13" class="text-danger"></svg>
             {{ 'home.events.trending' | translate }}
           </span>
@@ -33,19 +33,31 @@
           <svg lucideIcon="search" [size]="18"></svg>
           {{ 'events.guide.findVendors' | translate: { event: eventName } }}
         </a>
-        <a href="#guide-budget" evSkipLink="guide-budget" class="btn btn-secondary">
+        @if (canPlan()) {
+          <a routerLink="/app/events/new" [queryParams]="{ type: c.code }" class="btn btn-secondary">
+            <svg lucideIcon="calendar-heart" [size]="18"></svg>
+            {{ 'events.guide.planThis' | translate: { event: eventName } }}
+          </a>
+        }
+        <a href="#guide-budget" evSkipLink="guide-budget" class="btn btn-ghost">
           <svg lucideIcon="calculator" [size]="18"></svg>
           {{ 'events.guide.planBudget' | translate }}
         </a>
       </div>
+      @if (canPlan()) {
+        <p class="field-hint flex items-start gap-1.5">
+          <svg lucideIcon="info" [size]="15" class="mt-0.5 shrink-0 text-brand-700"></svg>
+          {{ (signedIn() ? 'events.guide.planThisNote' : 'events.guide.planThisNoteGuest') | translate }}
+        </p>
+      }
     </div>
-    <div class="relative aspect-16/11 overflow-hidden rounded-5xl border-2 border-ink shadow-pop">
+    <div class="relative aspect-16/11 overflow-hidden rounded-5xl border-2 border-edge shadow-pop">
       <ev-category-visual [imageUrl]="c.imageUrl" [icon]="c.icon" [seed]="c.code" [alt]="''" [eager]="true" />
     </div>
   </section>
 
   <!-- Services this event usually needs -->
-  <section class="border-y-2 border-ink bg-lavender/60 py-14" aria-labelledby="guide-services-title">
+  <section class="border-y-2 border-edge bg-lavender/60 py-14" aria-labelledby="guide-services-title">
     <div class="container-page">
       <h2 id="guide-services-title" class="section-title">{{ 'events.guide.servicesTitle' | translate }}</h2>
       <p class="section-lead">{{ 'events.guide.servicesLead' | translate: { event: eventName } }}</p>
@@ -54,9 +66,9 @@
         <ul class="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           @for (s of services(); track s.vendorCategory.code) {
             @let serviceName = 'cat.vendor.' + s.vendorCategory.code | translate: { fallback: s.vendorCategory.name };
-            <li class="flex flex-col gap-3 rounded-3xl border-2 border-ink bg-white p-5 shadow-pop-sm">
+            <li class="flex flex-col gap-3 rounded-3xl border-2 border-edge bg-surface p-5 shadow-pop-sm">
               <div class="flex items-start justify-between gap-3">
-                <span class="grid size-11 shrink-0 place-items-center rounded-2xl border-2 border-ink bg-lavender text-brand-700">
+                <span class="grid size-11 shrink-0 place-items-center rounded-2xl border-2 border-edge bg-lavender text-brand-700">
                   <svg [lucideIcon]="s.vendorCategory.icon" [size]="20"></svg>
                 </span>
                 @if (s.essential) {
@@ -94,7 +106,7 @@
   <!-- Budget split -->
   @if (budgetRows().length) {
     <section id="guide-budget" class="container-page scroll-mt-24 py-14" aria-labelledby="guide-budget-title">
-      <div class="grid gap-10 rounded-5xl border-2 border-ink bg-white p-6 shadow-pop sm:p-10 lg:grid-cols-[0.9fr_1.1fr]">
+      <div class="grid gap-10 rounded-5xl border-2 border-edge bg-surface p-6 shadow-pop sm:p-10 lg:grid-cols-[0.9fr_1.1fr]">
         <div>
           <p class="eyebrow"><svg lucideIcon="calculator" [size]="15"></svg>{{ 'events.guide.budgetEyebrow' | translate }}</p>
           <h2 id="guide-budget-title" class="section-title mt-3">{{ 'events.guide.budgetTitle' | translate }}</h2>
@@ -139,7 +151,7 @@
               <li>
                 <div class="flex items-center justify-between gap-3 text-sm">
                   <span class="flex min-w-0 items-center gap-2 font-bold text-ink">
-                    <svg [lucideIcon]="row.service.icon" [size]="16" class="shrink-0 text-brand-600"></svg>
+                    <svg [lucideIcon]="row.service.icon" [size]="16" class="shrink-0 text-brand-700"></svg>
                     <span class="truncate">{{ 'cat.vendor.' + row.service.code | translate: { fallback: row.service.name } }}</span>
                     @if (row.essential) {
                       <span class="badge bg-success-soft text-success">{{ 'events.guide.essential' | translate }}</span>
@@ -149,7 +161,7 @@
                 </div>
                 <div class="mt-2 h-3 overflow-hidden rounded-full bg-lavender" aria-hidden="true">
                   <div
-                    class="h-full rounded-full border-r-2 border-ink bg-brand-600 transition-[width] duration-500"
+                    class="h-full rounded-full border-r-2 border-edge bg-brand-600 transition-[width] duration-500"
                     [style.width.%]="row.percent"
                   ></div>
                 </div>
@@ -216,17 +228,17 @@
       <p class="section-lead">{{ 'events.guide.checklistLead' | translate }}</p>
 
       <ol class="mt-8 flex flex-col gap-3">
-        <li class="flex items-start gap-3 rounded-2xl border border-line bg-white p-4">
-          <svg lucideIcon="circle-dashed" [size]="18" class="mt-0.5 shrink-0 text-brand-600"></svg>
+        <li class="flex items-start gap-3 rounded-2xl border border-line bg-surface p-4">
+          <svg lucideIcon="circle-dashed" [size]="18" class="mt-0.5 shrink-0 text-brand-700"></svg>
           <span class="text-ink">{{ 'events.guide.checklist.basics' | translate }}</span>
         </li>
-        <li class="flex items-start gap-3 rounded-2xl border border-line bg-white p-4">
-          <svg lucideIcon="circle-dashed" [size]="18" class="mt-0.5 shrink-0 text-brand-600"></svg>
+        <li class="flex items-start gap-3 rounded-2xl border border-line bg-surface p-4">
+          <svg lucideIcon="circle-dashed" [size]="18" class="mt-0.5 shrink-0 text-brand-700"></svg>
           <span class="text-ink">{{ 'events.guide.checklist.budget' | translate }}</span>
         </li>
         @for (s of essentialServices(); track s.vendorCategory.code) {
-          <li class="flex items-start gap-3 rounded-2xl border border-line bg-white p-4">
-            <svg lucideIcon="circle-dashed" [size]="18" class="mt-0.5 shrink-0 text-brand-600"></svg>
+          <li class="flex items-start gap-3 rounded-2xl border border-line bg-surface p-4">
+            <svg lucideIcon="circle-dashed" [size]="18" class="mt-0.5 shrink-0 text-brand-700"></svg>
             <span class="text-ink">
               {{
                 'events.guide.checklist.shortlist'
@@ -235,8 +247,8 @@
             </span>
           </li>
         }
-        <li class="flex items-start gap-3 rounded-2xl border border-line bg-white p-4">
-          <svg lucideIcon="circle-dashed" [size]="18" class="mt-0.5 shrink-0 text-brand-600"></svg>
+        <li class="flex items-start gap-3 rounded-2xl border border-line bg-surface p-4">
+          <svg lucideIcon="circle-dashed" [size]="18" class="mt-0.5 shrink-0 text-brand-700"></svg>
           <span class="text-ink">{{ 'events.guide.checklist.book' | translate }}</span>
         </li>
       </ol>

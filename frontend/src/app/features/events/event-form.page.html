@@ -1,0 +1,340 @@
+@let o = current();
+<ev-dashboard-heading
+  [title]="(editing() ? 'events.form.editTitle' : 'events.form.newTitle') | translate"
+  [lead]="(editing() ? 'events.form.editLead' : 'events.form.newLead') | translate"
+>
+  <a [routerLink]="cancelLink()" class="btn btn-ghost self-start sm:self-auto">
+    <svg lucideIcon="arrow-left" [size]="18"></svg>
+    {{ (editing() ? 'events.form.backToEvent' : 'events.form.back') | translate }}
+  </a>
+</ev-dashboard-heading>
+
+@if (loadError(); as err) {
+  <div class="mt-8">
+    @if (editing() && err.status === 404) {
+      <ev-empty-state
+        icon="calendar-x"
+        [heading]="'events.overview.notFoundTitle' | translate"
+        [body]="'events.overview.notFoundBody' | translate"
+      >
+        <a routerLink="/app/events" class="btn btn-primary mt-2">{{ 'events.overview.allEvents' | translate }}</a>
+      </ev-empty-state>
+    } @else {
+      <ev-error-state [error]="err" (retry)="categories.reload(); overview.reload()" />
+    }
+  </div>
+} @else if (ready()) {
+  <section class="mt-8 max-w-3xl rounded-3xl border border-line bg-surface p-6 sm:p-8" aria-labelledby="ev-form-title">
+    <h2 id="ev-form-title" class="text-lg font-bold text-ink">
+      {{ o ? o.event.title : ('events.form.detailsTitle' | translate) }}
+    </h2>
+
+    @if (readOnly() && o) {
+      <div class="mt-5">
+        <ev-form-alert tone="info">
+          {{ (o.event.myRole === 'VIEWER' ? 'events.form.viewerOnly' : 'events.form.closed') | translate: { status: ('events.status.' + o.event.status | translate) } }}
+        </ev-form-alert>
+      </div>
+    } @else if (whenLocked()) {
+      <div class="mt-5">
+        <ev-form-alert tone="info">{{ 'events.form.whenLocked' | translate: { count: o?.openBookings } }}</ev-form-alert>
+      </div>
+    }
+
+    @if (saveError(); as err) {
+      <div #alert tabindex="-1" class="mt-5 outline-none">
+        <ev-form-alert tone="danger">{{ err.i18nKey | translate: { fallback: err.message } }}</ev-form-alert>
+      </div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate class="mt-6 flex flex-col gap-5">
+      <div>
+        <label for="ev-title" class="field-label">{{ 'events.fields.title' | translate }}</label>
+        <input
+          id="ev-title"
+          class="input"
+          formControlName="title"
+          maxlength="120"
+          [attr.placeholder]="'events.form.titlePlaceholder' | translate"
+          [attr.aria-invalid]="showError('title')"
+          [attr.aria-describedby]="showError('title') ? 'ev-title-error' : null"
+        />
+        @if (showError('title') && errorKey('title'); as msg) {
+          <p id="ev-title-error" class="field-error">{{ msg.key | translate: msg.params }}</p>
+        }
+      </div>
+
+      <div class="grid gap-5 sm:grid-cols-2">
+        <div>
+          <label for="ev-type" class="field-label">{{ 'events.fields.eventType' | translate }}</label>
+          <select
+            id="ev-type"
+            class="input"
+            formControlName="eventType"
+            [attr.aria-invalid]="showError('eventType')"
+            [attr.aria-describedby]="showError('eventType') ? 'ev-type-error' : null"
+          >
+            <option value="" disabled>{{ 'events.form.chooseType' | translate }}</option>
+            @for (g of typeGroups(); track g.group) {
+              <optgroup [label]="'groups.' + g.group | translate">
+                @for (c of g.categories; track c.code) {
+                  <option [value]="c.code">{{ 'cat.event.' + c.code | translate: { fallback: c.name } }}</option>
+                }
+              </optgroup>
+            }
+          </select>
+          @if (showError('eventType') && errorKey('eventType'); as msg) {
+            <p id="ev-type-error" class="field-error">{{ msg.key | translate: msg.params }}</p>
+          }
+        </div>
+
+        @if (isCustom()) {
+          <div>
+            <label for="ev-custom" class="field-label">{{ 'events.fields.customCategoryName' | translate }}</label>
+            <input
+              id="ev-custom"
+              class="input"
+              formControlName="customCategoryName"
+              maxlength="80"
+              [attr.placeholder]="'events.form.customPlaceholder' | translate"
+              [attr.aria-invalid]="showError('customCategoryName')"
+              [attr.aria-describedby]="showError('customCategoryName') ? 'ev-custom-error' : null"
+            />
+            @if (showError('customCategoryName') && errorKey('customCategoryName'); as msg) {
+              <p id="ev-custom-error" class="field-error">{{ msg.key | translate: msg.params }}</p>
+            }
+          </div>
+        }
+      </div>
+
+      <fieldset class="grid gap-5 sm:grid-cols-3" [attr.aria-describedby]="whenLocked() ? 'ev-when-hint' : null">
+        <legend class="sr-only">{{ 'events.form.when' | translate }}</legend>
+        <div>
+          <label for="ev-date" class="field-label">{{ 'events.fields.eventDate' | translate }}</label>
+          <input
+            id="ev-date"
+            type="date"
+            class="input"
+            formControlName="eventDate"
+            [min]="today"
+            [max]="maxDate"
+            [attr.aria-invalid]="showError('eventDate')"
+            [attr.aria-describedby]="showError('eventDate') ? 'ev-date-error' : null"
+          />
+          @if (showError('eventDate') && errorKey('eventDate'); as msg) {
+            <p id="ev-date-error" class="field-error">{{ msg.key | translate: msg.params }}</p>
+          }
+        </div>
+        <div>
+          <label for="ev-start" class="field-label">
+            {{ 'events.fields.startTime' | translate }}
+            <span class="font-medium text-ink-mute">({{ 'common.optional' | translate }})</span>
+          </label>
+          <input
+            id="ev-start"
+            type="time"
+            class="input"
+            formControlName="startTime"
+            [attr.aria-invalid]="showError('startTime')"
+            [attr.aria-describedby]="showError('startTime') ? 'ev-start-error' : null"
+          />
+          @if (showError('startTime') && errorKey('startTime'); as msg) {
+            <p id="ev-start-error" class="field-error">{{ msg.key | translate: msg.params }}</p>
+          }
+        </div>
+        <div>
+          <label for="ev-end" class="field-label">
+            {{ 'events.fields.endTime' | translate }}
+            <span class="font-medium text-ink-mute">({{ 'common.optional' | translate }})</span>
+          </label>
+          <input
+            id="ev-end"
+            type="time"
+            class="input"
+            formControlName="endTime"
+            [attr.aria-invalid]="showError('endTime')"
+            [attr.aria-describedby]="showError('endTime') ? 'ev-end-error' : 'ev-end-hint'"
+          />
+          @if (showError('endTime') && errorKey('endTime'); as msg) {
+            <p id="ev-end-error" class="field-error">{{ msg.key | translate: msg.params }}</p>
+          } @else {
+            <p id="ev-end-hint" class="field-hint">{{ 'events.form.endHint' | translate }}</p>
+          }
+        </div>
+        @if (whenLocked()) {
+          <p id="ev-when-hint" class="field-hint sm:col-span-3">
+            <svg lucideIcon="lock" [size]="14" class="inline align-[-2px]"></svg>
+            {{ 'events.form.whenLockedHint' | translate }}
+          </p>
+        }
+      </fieldset>
+
+      <div class="grid gap-5 sm:grid-cols-2">
+        <div>
+          <label for="ev-city" class="field-label">{{ 'events.fields.city' | translate }}</label>
+          <input
+            id="ev-city"
+            class="input"
+            formControlName="city"
+            list="ev-cities"
+            autocomplete="address-level2"
+            maxlength="80"
+            [attr.aria-invalid]="showError('city')"
+            [attr.aria-describedby]="showError('city') ? 'ev-city-error' : null"
+          />
+          <datalist id="ev-cities">
+            @for (c of cities; track c) {
+              <option [value]="c"></option>
+            }
+          </datalist>
+          @if (showError('city') && errorKey('city'); as msg) {
+            <p id="ev-city-error" class="field-error">{{ msg.key | translate: msg.params }}</p>
+          }
+        </div>
+        <div>
+          <label for="ev-venue" class="field-label">
+            {{ 'events.fields.venueAddress' | translate }}
+            <span class="font-medium text-ink-mute">({{ 'common.optional' | translate }})</span>
+          </label>
+          <input
+            id="ev-venue"
+            class="input"
+            formControlName="venueAddress"
+            maxlength="300"
+            [attr.aria-invalid]="showError('venueAddress')"
+            [attr.aria-describedby]="showError('venueAddress') ? 'ev-venue-error' : 'ev-venue-hint'"
+          />
+          @if (showError('venueAddress') && errorKey('venueAddress'); as msg) {
+            <p id="ev-venue-error" class="field-error">{{ msg.key | translate: msg.params }}</p>
+          } @else {
+            <p id="ev-venue-hint" class="field-hint">{{ 'events.form.venueHint' | translate }}</p>
+          }
+        </div>
+      </div>
+
+      <div class="grid gap-5 sm:grid-cols-2">
+        <div>
+          <label for="ev-guests" class="field-label">
+            {{ 'events.fields.guestCount' | translate }}
+            <span class="font-medium text-ink-mute">({{ 'common.optional' | translate }})</span>
+          </label>
+          <input
+            id="ev-guests"
+            type="number"
+            inputmode="numeric"
+            class="input"
+            formControlName="guestCount"
+            min="1"
+            [max]="guestsMax"
+            step="1"
+            [attr.aria-invalid]="showError('guestCount')"
+            [attr.aria-describedby]="showError('guestCount') ? 'ev-guests-error' : null"
+          />
+          @if (showError('guestCount') && errorKey('guestCount'); as msg) {
+            <p id="ev-guests-error" class="field-error">{{ msg.key | translate: msg.params }}</p>
+          }
+        </div>
+        <div>
+          <label for="ev-budget" class="field-label">
+            {{ 'events.fields.totalBudget' | translate }}
+            <span class="font-medium text-ink-mute">({{ 'common.optional' | translate }})</span>
+          </label>
+          <input
+            id="ev-budget"
+            type="number"
+            inputmode="decimal"
+            class="input"
+            formControlName="totalBudget"
+            min="0"
+            [max]="budgetMax"
+            step="0.01"
+            [attr.aria-invalid]="showError('totalBudget')"
+            [attr.aria-describedby]="showError('totalBudget') ? 'ev-budget-error' : 'ev-budget-hint'"
+          />
+          @if (showError('totalBudget') && errorKey('totalBudget'); as msg) {
+            <p id="ev-budget-error" class="field-error">{{ msg.key | translate: msg.params }}</p>
+          } @else {
+            <p id="ev-budget-hint" class="field-hint">{{ 'events.form.budgetHint' | translate }}</p>
+          }
+        </div>
+      </div>
+
+      <div>
+        <label for="ev-description" class="field-label">
+          {{ 'events.fields.description' | translate }}
+          <span class="font-medium text-ink-mute">({{ 'common.optional' | translate }})</span>
+        </label>
+        <textarea
+          id="ev-description"
+          class="input min-h-28"
+          formControlName="description"
+          maxlength="2000"
+          rows="4"
+          [attr.aria-invalid]="showError('description')"
+          [attr.aria-describedby]="showError('description') ? 'ev-description-error' : null"
+        ></textarea>
+        @if (showError('description') && errorKey('description'); as msg) {
+          <p id="ev-description-error" class="field-error">{{ msg.key | translate: msg.params }}</p>
+        }
+      </div>
+
+      @if (!readOnly()) {
+        <div class="flex flex-wrap gap-3 pt-2">
+          <button type="submit" class="btn btn-primary" [disabled]="saving() || (editing() && form.pristine)">
+            @if (saving()) {
+              <svg lucideIcon="loader-circle" [size]="18" class="animate-spin"></svg>
+              {{ 'events.form.saving' | translate }}
+            } @else {
+              <svg [lucideIcon]="editing() ? 'save' : 'calendar-plus'" [size]="18"></svg>
+              {{ (editing() ? 'events.form.save' : 'events.form.create') | translate }}
+            }
+          </button>
+          <a [routerLink]="cancelLink()" class="btn btn-ghost">{{ 'events.form.cancel' | translate }}</a>
+        </div>
+      }
+    </form>
+  </section>
+
+  @if (o && o.event.myRole === 'OWNER') {
+    <section class="mt-6 max-w-3xl rounded-3xl border border-danger/30 bg-surface p-6 sm:p-8" aria-labelledby="ev-delete-title">
+      <h2 id="ev-delete-title" class="text-lg font-bold text-ink">{{ 'events.form.deleteTitle' | translate }}</h2>
+      @if (canDelete()) {
+        <p class="mt-2 text-sm text-ink-soft">{{ 'events.form.deleteBody' | translate }}</p>
+        @if (deleteError(); as err) {
+          <div class="mt-4">
+            <ev-form-alert tone="danger">{{ err.i18nKey | translate: { fallback: err.message } }}</ev-form-alert>
+          </div>
+        }
+        @if (confirmingDelete()) {
+          <div class="mt-4 flex flex-wrap items-center gap-3 rounded-2xl bg-danger-soft px-4 py-3" role="group" aria-labelledby="ev-delete-confirm">
+            <p id="ev-delete-confirm" class="flex-1 text-sm font-bold text-danger">
+              {{ 'events.form.deleteConfirm' | translate: { title: o.event.title } }}
+            </p>
+            <button type="button" class="btn btn-sm bg-danger-strong text-white" [disabled]="deleting()" (click)="deleteEvent()">
+              @if (deleting()) {
+                <svg lucideIcon="loader-circle" [size]="16" class="animate-spin"></svg>
+              } @else {
+                <svg lucideIcon="trash-2" [size]="16"></svg>
+              }
+              {{ 'events.form.deleteYes' | translate }}
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" [disabled]="deleting()" (click)="confirmingDelete.set(false)">
+              {{ 'events.form.deleteNo' | translate }}
+            </button>
+          </div>
+        } @else {
+          <button type="button" class="btn btn-secondary mt-4 text-danger" (click)="askDelete()">
+            <svg lucideIcon="trash-2" [size]="18"></svg>
+            {{ 'events.form.delete' | translate }}
+          </button>
+        }
+      } @else {
+        <p class="mt-2 text-sm text-ink-soft">{{ 'events.form.cannotDelete' | translate: { count: totalBookings() } }}</p>
+      }
+    </section>
+  }
+} @else {
+  <div class="mt-8 max-w-3xl" role="status" [attr.aria-label]="'events.form.loading' | translate">
+    <div class="skeleton h-[32rem]"></div>
+  </div>
+}

@@ -40,7 +40,7 @@ const GRADIENTS = [
         [attr.aria-label]="alt() || null"
       >
         <span
-          class="grid place-items-center rounded-full border-2 border-ink bg-white text-brand-700 shadow-pop-sm"
+          class="grid place-items-center rounded-full border-2 border-edge bg-surface text-brand-700 shadow-pop-sm"
           [class.size-16]="!compact()"
           [class.size-11]="compact()"
         >

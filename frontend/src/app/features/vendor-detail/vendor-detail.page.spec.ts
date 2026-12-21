@@ -4,7 +4,9 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { testPackage, testVendorDetail } from '../../../testing/fixtures';
-import { fail, ok, provideTestUi } from '../../../testing/test-providers';
+import { fail, ok, provideTestUi, testAuthResponse } from '../../../testing/test-providers';
+import { BusyDay, Role } from '../../core/api/api.models';
+import { SESSION_STORAGE_KEY } from '../../core/auth/auth.service';
 import { CompareStore } from '../../core/compare/compare.store';
 import { VendorDetailPage } from './vendor-detail.page';
 
@@ -22,6 +24,28 @@ describe('VendorDetailPage', () => {
     await new Promise((resolve) => setTimeout(resolve));
     harness.detectChanges();
     return harness.routeNativeElement as HTMLElement;
+  }
+
+  /** Answers the busy-days calendar's request for the month it shows. */
+  async function flushAvailability(days: BusyDay[] = []): Promise<HTMLElement> {
+    const req = http.expectOne((r) => r.url === '/api/vendors/beat-bazaar/availability');
+    const params = req.request.params;
+    req.flush(ok({ vendorSlug: 'beat-bazaar', from: params.get('from'), to: params.get('to'), days }));
+    return render();
+  }
+
+  function signInAs(role: Role): void {
+    const res = testAuthResponse({ role });
+    localStorage.setItem(
+      SESSION_STORAGE_KEY,
+      JSON.stringify({ token: res.accessToken, expiresAt: res.expiresAt, user: res.user }),
+    );
+  }
+
+  function bookingLinks(root: HTMLElement): string[] {
+    return Array.from(root.querySelectorAll<HTMLAnchorElement>('a[href*="/book"]')).map(
+      (a) => a.getAttribute('href') ?? '',
+    );
   }
 
   beforeEach(() => {
@@ -45,7 +69,8 @@ describe('VendorDetailPage', () => {
   it('shows the profile, its packages and safe links, and names the tab', async () => {
     await open();
     http.expectOne('/api/vendors/beat-bazaar').flush(ok(testVendorDetail()));
-    const root = await render();
+    await render();
+    const root = await flushAvailability();
 
     expect(root.querySelector('h1')?.textContent).toContain('Beat Bazaar DJs');
     expect(root.textContent).toContain('Sangeet Starter');
@@ -67,7 +92,8 @@ describe('VendorDetailPage', () => {
     http
       .expectOne('/api/vendors/beat-bazaar')
       .flush(ok(testVendorDetail({ website: 'javascript:alert(1)', instagram: null })));
-    const root = await render();
+    await render();
+    const root = await flushAvailability();
 
     expect(root.querySelector('a[target="_blank"]')).toBeNull();
     expect(root.innerHTML).not.toContain('javascript:');
@@ -78,7 +104,8 @@ describe('VendorDetailPage', () => {
     http
       .expectOne('/api/vendors/beat-bazaar')
       .flush(ok(testVendorDetail({ services: [{ ...testVendorDetail().services[0], packages: [testPackage(12)] }] })));
-    const root = await render();
+    await render();
+    const root = await flushAvailability();
 
     const toggle = root.querySelector<HTMLButtonElement>('button[aria-label="Compare Package 12"]');
     expect(toggle).not.toBeNull();
@@ -113,6 +140,70 @@ describe('VendorDetailPage', () => {
     await render();
 
     http.expectOne('/api/vendors/beat-bazaar').flush(ok(testVendorDetail()));
-    expect((await render()).querySelector('h1')?.textContent).toContain('Beat Bazaar DJs');
+    await render();
+    expect((await flushAvailability()).querySelector('h1')?.textContent).toContain('Beat Bazaar DJs');
+  });
+
+  it('lets a guest start a booking request, for the vendor or for one package', async () => {
+    await open();
+    http
+      .expectOne('/api/vendors/beat-bazaar')
+      .flush(ok(testVendorDetail({ services: [{ ...testVendorDetail().services[0], packages: [testPackage(12)] }] })));
+    await render();
+    const root = await flushAvailability();
+
+    const links = bookingLinks(root);
+    expect(links).toContain('/vendors/beat-bazaar/book');
+    expect(links).toContain('/vendors/beat-bazaar/book?package=12');
+    expect(root.querySelector('a[aria-label="Request a booking for Package 12"]')).not.toBeNull();
+    expect(root.textContent).toContain('Sign in or create a free customer account');
+  });
+
+  it('lets a signed-in customer request a booking', async () => {
+    signInAs('CUSTOMER');
+    await open();
+    http.expectOne('/api/vendors/beat-bazaar').flush(ok(testVendorDetail()));
+    await render();
+    // The favourite button loads the customer's saved vendors.
+    http.match('/api/favourites').forEach((r) => r.flush(ok([])));
+    const root = await flushAvailability();
+
+    expect(bookingLinks(root)).toContain('/vendors/beat-bazaar/book');
+    expect(root.textContent).toContain('nothing is booked until they accept');
+  });
+
+  it('does not offer booking to a vendor account', async () => {
+    signInAs('VENDOR');
+    await open();
+    http
+      .expectOne('/api/vendors/beat-bazaar')
+      .flush(ok(testVendorDetail({ services: [{ ...testVendorDetail().services[0], packages: [testPackage(12)] }] })));
+    await render();
+    const root = await flushAvailability();
+
+    expect(bookingLinks(root)).toEqual([]);
+    expect(root.textContent).toContain('Only customer accounts can request bookings.');
+  });
+
+  it("shows the vendor's busy days for this month", async () => {
+    await open();
+    http.expectOne('/api/vendors/beat-bazaar').flush(ok(testVendorDetail()));
+    await render();
+    const req = http.expectOne((r) => r.url === '/api/vendors/beat-bazaar/availability');
+    const from = req.request.params.get('from')!;
+    expect(from).toMatch(/^\d{4}-\d{2}-01$/);
+    req.flush(
+      ok({
+        vendorSlug: 'beat-bazaar',
+        from,
+        to: req.request.params.get('to'),
+        days: [{ date: from, blocked: true, booked: [] }],
+      }),
+    );
+    const root = await render();
+
+    const section = root.querySelector('#availability') as HTMLElement;
+    expect(section.querySelector('h2')?.textContent).toContain("When they're busy");
+    expect(section.textContent).toContain("isn't a guarantee");
   });
 });

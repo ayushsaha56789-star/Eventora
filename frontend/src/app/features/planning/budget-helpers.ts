@@ -1,0 +1,69 @@
+import { BudgetAlert, BudgetCategory, BudgetSuggestion } from '../../core/api/planning.models';
+import { formatMoney } from '../../core/format/money';
+
+/**
+ * Splits `total` by percentages the way the server does (BudgetCalculator.split): every share but
+ * the last is rounded down to the nearest ₹100 and the last takes what is left, so the shares add
+ * up to the total exactly. Used only to preview the sample split for a total typed but not yet
+ * saved; the saved plan is always checked and worked out by the server.
+ */
+export function splitTotal(total: number, percents: readonly number[]): number[] {
+  if (percents.length === 0) {
+    return [];
+  }
+  const exact = Math.round(Math.max(0, total) * 100);
+  const sum = percents.reduce((a, b) => a + b, 0);
+  const shares: number[] = [];
+  let used = 0;
+  for (let i = 0; i < percents.length - 1; i++) {
+    const paise = sum <= 0 ? 0 : Math.floor((exact * percents[i]) / sum);
+    const rounded = Math.floor(paise / 10_000) * 10_000;
+    shares.push(rounded);
+    used += rounded;
+  }
+  shares.push(exact - used);
+  return shares.map((p) => p / 100);
+}
+
+export interface SuggestedRow {
+  name: string;
+  serviceCode: string | null;
+  amount: number;
+}
+
+/**
+ * The sample split for `total`: the server's own amounts when it is the saved total, otherwise the
+ * same rule applied to the new total. Rows have no amount when there is no total.
+ */
+export function suggestedRows(suggestion: BudgetSuggestion, total: number | null): SuggestedRow[] {
+  const rows = suggestion.rows;
+  const amounts =
+    total === null
+      ? rows.map(() => 0)
+      : total === suggestion.totalBudget && rows.every((r) => r.amount !== null)
+        ? rows.map((r) => r.amount ?? 0)
+        : splitTotal(total, rows.map((r) => r.percent));
+  return rows.map((r, i) => ({ name: r.name, serviceCode: r.service?.code ?? null, amount: amounts[i] }));
+}
+
+/** Width of a usage bar in percent (0–100); a category over its allocation shows full. */
+export function barWidth(usedPercent: number | null): number {
+  return usedPercent === null ? 0 : Math.min(100, Math.max(0, usedPercent));
+}
+
+/** The i18n key and parameters for a budget alert. */
+export function alertMessage(
+  alert: BudgetAlert,
+  categories: readonly BudgetCategory[],
+): { key: string; params: Record<string, string> } {
+  const category = alert.categoryId === null ? undefined : categories.find((c) => c.id === alert.categoryId);
+  return {
+    key: `planning.budget.alert.${alert.type}`,
+    params: { amount: formatMoney(alert.amount), category: category?.name ?? '' },
+  };
+}
+
+/** Alerts that need action are shown as warnings; the rest as information. */
+export function alertTone(alert: BudgetAlert): 'danger' | 'info' {
+  return alert.type === 'OVER_BUDGET' || alert.type === 'CATEGORY_OVER' ? 'danger' : 'info';
+}

@@ -21,7 +21,7 @@ import { FavouriteButton } from './favourite-button';
   template: `
     @let v = vendor();
     <article
-      class="relative flex h-full flex-col overflow-hidden rounded-3xl border border-line bg-white shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-ink hover:shadow-pop-sm has-[a:focus-visible]:outline-4 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-brand-500"
+      class="group card-hover relative flex h-full flex-col overflow-hidden rounded-4xl border border-line bg-surface shadow-card has-[a:focus-visible]:outline-4 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-brand-500"
       [attr.aria-label]="v.businessName"
     >
       <div class="relative aspect-[16/10] overflow-hidden">
@@ -32,13 +32,13 @@ import { FavouriteButton } from './favourite-button';
           [alt]="''"
         />
         <div class="absolute inset-x-3 top-3 flex flex-wrap items-start justify-between gap-2">
-          <span class="badge border border-ink bg-white text-ink">
+          <span class="badge glass border border-line text-ink">
             <svg [lucideIcon]="v.primaryCategory.icon" [size]="13"></svg>
             {{ 'cat.vendor.' + v.primaryCategory.code | translate: { fallback: v.primaryCategory.name } }}
           </span>
           <div class="flex gap-1.5">
             @if (v.featured) {
-              <span class="badge border border-ink bg-brand-600 text-white">
+              <span class="badge bg-linear-120 from-brand-600 to-accent-600 text-white shadow-pop-sm">
                 <svg lucideIcon="sparkles" [size]="12"></svg>
                 {{ 'vendor.featured' | translate }}
               </span>
@@ -56,7 +56,7 @@ import { FavouriteButton } from './favourite-button';
       </div>
 
       <div class="flex flex-1 flex-col gap-2 p-5">
-        <h3 class="font-display text-xl leading-tight font-semibold text-ink">
+        <h3 class="font-display text-xl leading-tight font-extrabold tracking-tight text-ink">
           <a
             [routerLink]="['/vendors', v.slug]"
             class="outline-none after:absolute after:inset-0 after:content-[''] hover:text-brand-700"
@@ -64,7 +64,7 @@ import { FavouriteButton } from './favourite-button';
           >
         </h3>
         <p class="flex items-center gap-1.5 text-sm font-medium text-ink-soft">
-          <svg lucideIcon="map-pin" [size]="15" class="text-brand-600"></svg>
+          <svg lucideIcon="map-pin" [size]="15" class="text-brand-700"></svg>
           {{ v.city }}
         </p>
         @if (v.tagline) {

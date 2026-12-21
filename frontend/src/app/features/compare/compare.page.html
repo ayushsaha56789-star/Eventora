@@ -1,4 +1,4 @@
-<section class="border-b-2 border-ink bg-lavender/70">
+<section class="border-b-2 border-edge bg-lavender/70">
   <div class="container-page py-10 sm:py-14">
     <p class="eyebrow"><svg lucideIcon="git-compare-arrows" [size]="15"></svg>{{ 'compare.eyebrow' | translate }}</p>
     <h1 class="section-title mt-3">{{ 'compare.title' | translate }}</h1>
@@ -66,14 +66,14 @@
       </div>
     </div>
 
-    <div class="overflow-x-auto rounded-4xl border-2 border-ink bg-white shadow-pop">
+    <div class="overflow-x-auto rounded-4xl border-2 border-edge bg-surface shadow-pop">
       <table class="w-full min-w-[40rem] border-collapse text-left text-sm">
         <caption class="sr-only">
           {{ 'compare.caption' | translate }}
         </caption>
         <thead>
-          <tr class="border-b-2 border-ink">
-            <td class="sticky left-0 z-10 w-40 bg-white p-4 align-bottom">
+          <tr class="border-b-2 border-edge">
+            <td class="sticky left-0 z-10 w-40 bg-surface p-4 align-bottom">
               <span class="text-xs font-semibold text-ink-mute">{{ 'compare.legend' | translate }}</span>
             </td>
             @for (p of c.packages; track p.id) {
@@ -103,7 +103,7 @@
               <th
                 scope="row"
                 class="sticky left-0 z-10 p-4 align-top font-bold text-ink"
-                [class]="differs ? 'bg-peach' : 'bg-white'"
+                [class]="differs ? 'bg-peach' : 'bg-surface'"
               >
                 {{ 'compare.rows.' + row | translate }}
                 @if (differs) {

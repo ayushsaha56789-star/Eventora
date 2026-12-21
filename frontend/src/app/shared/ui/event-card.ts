@@ -15,9 +15,9 @@ import { CategoryVisual } from './category-visual';
     @let c = category();
     <a
       [routerLink]="['/events', c.code]"
-      class="group flex h-full flex-col overflow-hidden rounded-3xl border-2 border-ink bg-white shadow-pop-sm transition-all duration-200 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-pop"
+      class="group card-hover flex h-full flex-col overflow-hidden rounded-4xl border border-line bg-surface shadow-card"
     >
-      <div class="relative aspect-[4/3] overflow-hidden border-b-2 border-ink">
+      <div class="relative aspect-[4/3] overflow-hidden">
         <ev-category-visual
           [imageUrl]="c.imageUrl"
           [icon]="c.icon"
@@ -26,8 +26,8 @@ import { CategoryVisual } from './category-visual';
           [compact]="compact()"
         />
         @if (c.trending && showTrending()) {
-          <span class="badge absolute top-3 left-3 border border-ink bg-white text-ink">
-            <svg lucideIcon="flame" [size]="13" class="text-danger"></svg>
+          <span class="badge glass absolute top-3 left-3 border border-line text-ink">
+            <svg lucideIcon="flame" [size]="13" class="text-accent-700"></svg>
             {{ 'home.events.trending' | translate }}
           </span>
         }
@@ -36,7 +36,7 @@ import { CategoryVisual } from './category-visual';
         <span class="text-xs font-bold tracking-wide text-brand-700 uppercase">
           {{ 'groups.' + c.group | translate }}
         </span>
-        <h3 class="text-lg leading-snug font-bold text-ink">
+        <h3 class="font-display text-lg leading-snug font-extrabold tracking-tight text-ink">
           {{ 'cat.event.' + c.code | translate: { fallback: c.name } }}
         </h3>
         @if (!compact()) {
@@ -45,7 +45,7 @@ import { CategoryVisual } from './category-visual';
           </p>
         }
         <span
-          class="mt-auto inline-flex items-center gap-1 pt-2 text-sm font-bold text-brand-700 group-hover:gap-2"
+          class="mt-auto inline-flex items-center gap-1 pt-2 text-sm font-bold text-brand-700 transition-all group-hover:gap-2"
         >
           {{ 'home.events.openGuide' | translate }}
           <svg lucideIcon="arrow-right" [size]="15"></svg>

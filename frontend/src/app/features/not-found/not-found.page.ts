@@ -9,9 +9,13 @@ import { AuthService } from '../../core/auth/auth.service';
   imports: [RouterLink, TranslatePipe, LucideDynamicIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="container-page grid min-h-[60dvh] place-items-center py-16 text-center">
-      <div class="max-w-xl">
-        <p class="font-display text-[clamp(5rem,3rem+10vw,9rem)] leading-none font-semibold text-brand-200" aria-hidden="true">
+    <section class="relative isolate grid min-h-[70dvh] place-items-center overflow-hidden py-16 text-center">
+      <div class="aurora -z-10" aria-hidden="true"></div>
+      <div class="container-page max-w-xl">
+        <p
+          class="text-gradient animate-gradient-pan font-display text-[clamp(6rem,3rem+14vw,11rem)] leading-none font-extrabold tracking-tighter"
+          aria-hidden="true"
+        >
           404
         </p>
         <h1 class="section-title mt-2">{{ 'notFound.title' | translate }}</h1>

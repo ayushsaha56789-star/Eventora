@@ -1,0 +1,298 @@
+@let vendor = isVendor();
+<a [routerLink]="listLink()" class="inline-flex items-center gap-1.5 text-sm font-bold text-brand-700 hover:underline">
+  <svg lucideIcon="arrow-left" [size]="16"></svg>
+  {{ (vendor ? 'bookings.detail.backVendor' : 'bookings.detail.back') | translate }}
+</a>
+
+@if (loadError(); as err) {
+  <div class="mt-6">
+    @if (err.status === 404) {
+      <ev-empty-state
+        icon="ticket"
+        [heading]="'bookings.detail.notFoundTitle' | translate"
+        [body]="'bookings.detail.notFoundBody' | translate"
+      >
+        <a [routerLink]="listLink()" class="btn btn-primary mt-2">
+          {{ (vendor ? 'bookings.detail.backVendor' : 'bookings.detail.back') | translate }}
+        </a>
+      </ev-empty-state>
+    } @else {
+      <ev-error-state [error]="err" (retry)="reload()" />
+    }
+  </div>
+} @else if (detail.hasValue()) {
+  @let d = detail.value();
+  @let b = d.booking;
+  @let e = b.event;
+  <div class="mt-4">
+    <ev-dashboard-heading
+      [title]="vendor ? b.customer.name : b.vendor.businessName"
+      [lead]="e.title + ' · ' + b.bookingRef"
+    >
+      @if (!vendor) {
+        <div class="flex flex-wrap gap-2 self-start sm:self-auto">
+          <a [routerLink]="['/vendors', b.vendor.slug]" class="btn btn-secondary">
+            <svg lucideIcon="store" [size]="18"></svg>
+            {{ 'bookings.detail.viewVendor' | translate }}
+          </a>
+          <a [routerLink]="['/app/events', e.id]" class="btn btn-ghost">
+            <svg lucideIcon="calendar-heart" [size]="18"></svg>
+            {{ 'bookings.detail.viewEvent' | translate }}
+          </a>
+        </div>
+      }
+    </ev-dashboard-heading>
+  </div>
+
+  <div class="mt-5 flex flex-wrap items-center gap-2">
+    <ev-booking-status [status]="b.status" />
+    @if (b.paymentStatus !== 'NOT_REQUIRED') {
+      <ev-payment-status [status]="b.paymentStatus" />
+    }
+    @if (b.demo) {
+      <ev-demo-badge />
+    }
+  </div>
+
+  <!-- Where the booking stands and what happens next. -->
+  <section
+    class="mt-6 rounded-3xl border p-5 sm:p-6"
+    [class]="b.status === 'CANCELLED' || b.status === 'REJECTED' ? 'border-danger/30 bg-danger-soft/40' : 'border-brand-200 bg-brand-50/60'"
+    aria-labelledby="ev-next-title"
+  >
+    <h2 id="ev-next-title" class="flex items-center gap-2 font-bold text-ink">
+      <svg lucideIcon="compass" [size]="18" class="text-brand-700"></svg>
+      {{ 'bookings.detail.nextTitle' | translate }}
+    </h2>
+    <p class="mt-2 text-sm text-ink-soft">
+      {{ 'bookings.detail.next.' + viewer() + '.' + b.status | translate: { vendor: b.vendor.businessName, customer: b.customer.name } }}
+    </p>
+    @if (b.status === 'REJECTED' && b.rejectionReason) {
+      <p class="mt-3 text-sm text-ink">
+        <span class="font-bold">{{ 'bookings.detail.reason' | translate }}</span>
+        <span class="break-words whitespace-pre-line"> {{ b.rejectionReason }}</span>
+      </p>
+    }
+    @if (b.status === 'CANCELLED') {
+      <p class="mt-3 text-sm text-ink">
+        <span class="font-bold">
+          {{ 'bookings.detail.cancelledBy.' + (b.cancelledBy === null ? 'unknown' : b.cancelledBy === viewer() ? 'you' : b.cancelledBy) | translate }}
+        </span>
+        @if (b.cancelledAt) {
+          <span class="text-ink-mute"> · {{ b.cancelledAt | evDateTime }}</span>
+        }
+      </p>
+      @if (b.cancelReason) {
+        <p class="mt-1 text-sm break-words whitespace-pre-line text-ink-soft">“{{ b.cancelReason }}”</p>
+      }
+    }
+
+    @if (hasStatusActions()) {
+      <div class="mt-5 border-t border-line pt-5">
+        @if (runner.error(); as err) {
+          <div class="mb-4"><ev-action-error [error]="err" [showServerMessage]="true" (refresh)="reload()" /></div>
+        }
+        @if (pending(); as action) {
+          <ev-reason-form
+            [fieldId]="'ev-reason-' + action"
+            [labelKey]="action === 'REJECT' ? 'bookings.actions.rejectReason' : 'bookings.actions.cancelReason'"
+            [submitKey]="action === 'REJECT' ? 'bookings.actions.rejectSubmit' : 'bookings.actions.cancelSubmit'"
+            [hintKey]="vendor ? 'bookings.actions.reasonHintVendor' : 'bookings.actions.reasonHintCustomer'"
+            [busy]="runner.busy() !== null"
+            (submitted)="submitReason(action, $event)"
+            (cancelled)="pending.set(null)"
+          />
+        } @else {
+          <div class="flex flex-wrap items-center gap-2">
+            @if (can('ACCEPT')) {
+              <button type="button" class="btn btn-primary" [disabled]="runner.busy() !== null" (click)="accept()">
+                @if (runner.busy() === 'accept') {
+                  <svg lucideIcon="loader-circle" [size]="18" class="animate-spin"></svg>
+                } @else {
+                  <svg lucideIcon="check" [size]="18"></svg>
+                }
+                {{ 'bookings.actions.accept' | translate: { amount: (b.estimatedAmount | money) } }}
+              </button>
+            }
+            @if (can('CONFIRM')) {
+              <button type="button" class="btn btn-primary" [disabled]="runner.busy() !== null" (click)="confirm()">
+                @if (runner.busy() === 'confirm') {
+                  <svg lucideIcon="loader-circle" [size]="18" class="animate-spin"></svg>
+                } @else {
+                  <svg lucideIcon="calendar-check" [size]="18"></svg>
+                }
+                {{ 'bookings.actions.confirm' | translate }}
+              </button>
+            }
+            @if (can('COMPLETE')) {
+              <button type="button" class="btn btn-primary" [disabled]="runner.busy() !== null" (click)="complete()">
+                @if (runner.busy() === 'complete') {
+                  <svg lucideIcon="loader-circle" [size]="18" class="animate-spin"></svg>
+                } @else {
+                  <svg lucideIcon="circle-check-big" [size]="18"></svg>
+                }
+                {{ 'bookings.actions.complete' | translate }}
+              </button>
+            }
+            @if (can('REJECT')) {
+              <button type="button" class="btn btn-secondary" [disabled]="runner.busy() !== null" (click)="openReason('REJECT')">
+                <svg lucideIcon="circle-x" [size]="18"></svg>
+                {{ 'bookings.actions.reject' | translate }}
+              </button>
+            }
+            @if (can('CANCEL')) {
+              <button type="button" class="btn btn-ghost text-danger" [disabled]="runner.busy() !== null" (click)="openReason('CANCEL')">
+                <svg lucideIcon="ban" [size]="18"></svg>
+                {{ 'bookings.actions.cancel' | translate }}
+              </button>
+            }
+          </div>
+          @if (can('ACCEPT')) {
+            <p class="mt-3 text-xs text-ink-mute">{{ 'bookings.actions.acceptHint' | translate }}</p>
+          } @else if (can('CONFIRM')) {
+            <p class="mt-3 text-xs text-ink-mute">{{ 'bookings.actions.confirmHint' | translate }}</p>
+          }
+        }
+      </div>
+    }
+  </section>
+
+  <div class="mt-6 grid gap-6 lg:grid-cols-[1.6fr_1fr]">
+    <div class="flex min-w-0 flex-col gap-6">
+      @if (showQuotations()) {
+        <ev-booking-quotations [detail]="d" [viewer]="viewer()" (updated)="updated($event)" (refresh)="reload()" />
+      }
+      @if (showPayments()) {
+        <ev-booking-payments [detail]="d" [viewer]="viewer()" (updated)="updated($event)" (refresh)="reload()" />
+      }
+      <ev-booking-messages
+        [bookingId]="b.id"
+        [otherName]="vendor ? b.customer.name : b.vendor.businessName"
+        [canSend]="can('MESSAGE')"
+      />
+    </div>
+
+    <aside class="flex flex-col gap-4">
+      <section class="rounded-3xl border border-line bg-surface p-6" aria-labelledby="ev-summary-title">
+        <h2 id="ev-summary-title" class="font-bold text-ink">{{ 'bookings.detail.summaryTitle' | translate }}</h2>
+        <dl class="mt-4 flex flex-col gap-3 text-sm">
+          <div>
+            <dt class="text-ink-mute">{{ 'bookings.fields.event' | translate }}</dt>
+            <dd class="font-bold text-ink">
+              @if (vendor) {
+                {{ e.title }}
+              } @else {
+                <a [routerLink]="['/app/events', e.id]" class="text-brand-700 hover:underline">{{ e.title }}</a>
+              }
+              <span class="block font-medium text-ink-soft">
+                {{ e.customCategoryName || ('cat.event.' + e.eventType | translate: { fallback: e.eventTypeName }) }}
+              </span>
+            </dd>
+          </div>
+          <div>
+            <dt class="text-ink-mute">{{ 'bookings.fields.when' | translate }}</dt>
+            <dd class="font-bold text-ink">
+              {{ b.date | evDate: 'long' }}
+              <span class="block font-medium text-ink-soft">
+                @if (b.allDay || !b.startTime) {
+                  {{ 'bookings.allDay' | translate }}
+                } @else {
+                  {{ b.startTime | evTime }} – {{ b.endTime ? (b.endTime | evTime) : ('calendar.midnight' | translate) }}
+                }
+              </span>
+            </dd>
+          </div>
+          <div>
+            <dt class="text-ink-mute">{{ 'events.fields.city' | translate }}</dt>
+            <dd class="font-bold text-ink">{{ e.city }}</dd>
+          </div>
+          <div>
+            <dt class="text-ink-mute">{{ 'events.fields.guestCount' | translate }}</dt>
+            <dd class="font-bold text-ink">
+              @let guests = b.guestCount ?? e.guestCount;
+              {{ guests ? ('events.guests' | translate: { count: guests }) : ('events.overview.notSet' | translate) }}
+            </dd>
+          </div>
+          <div>
+            <dt class="text-ink-mute">{{ 'bookings.fields.package' | translate }}</dt>
+            <dd class="font-bold text-ink">
+              @if (b.servicePackage; as pkg) {
+                {{ pkg.name }}
+                <span class="block font-medium text-ink-soft">{{ pkg.price | price: pkg.priceUnit }}</span>
+              } @else {
+                {{ 'bookings.card.quoteRequest' | translate }}
+              }
+            </dd>
+          </div>
+          @if (b.customerNote) {
+            <div>
+              <dt class="text-ink-mute">
+                {{ (vendor ? 'bookings.fields.noteFrom' : 'bookings.fields.yourNote') | translate: { name: b.customer.name } }}
+              </dt>
+              <dd class="break-words whitespace-pre-line text-ink">{{ b.customerNote }}</dd>
+            </div>
+          }
+          <div>
+            <dt class="text-ink-mute">{{ 'bookings.fields.requested' | translate }}</dt>
+            <dd class="text-ink">{{ b.createdAt | evDateTime }}</dd>
+          </div>
+          <div>
+            <dt class="text-ink-mute">{{ 'bookings.fields.reference' | translate }}</dt>
+            <dd class="font-mono text-ink">{{ b.bookingRef }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="rounded-3xl border border-line bg-surface p-6" aria-labelledby="ev-booking-money-title">
+        <h2 id="ev-booking-money-title" class="font-bold text-ink">{{ 'bookings.detail.moneyTitle' | translate }}</h2>
+        <dl class="mt-4 flex flex-col gap-3 text-sm">
+          @if (b.estimatedAmount !== null) {
+            <div class="flex justify-between gap-3">
+              <dt class="text-ink-mute">{{ 'bookings.fields.estimate' | translate }}</dt>
+              <dd class="font-bold text-ink">{{ b.estimatedAmount | money }}</dd>
+            </div>
+          }
+          <div class="flex justify-between gap-3">
+            <dt class="text-ink-mute">{{ 'bookings.fields.agreed' | translate }}</dt>
+            <dd class="text-right font-bold text-ink">
+              {{ b.agreedAmount !== null ? (b.agreedAmount | money) : ('bookings.detail.notAgreed' | translate) }}
+            </dd>
+          </div>
+          @if (b.advanceAmount !== null && b.advanceAmount > 0) {
+            <div class="flex justify-between gap-3">
+              <dt class="text-ink-mute">{{ 'bookings.fields.advance' | translate }}</dt>
+              <dd class="font-bold text-ink">{{ b.advanceAmount | money }}</dd>
+            </div>
+          }
+          <div class="flex justify-between gap-3">
+            <dt class="text-ink-mute">{{ 'bookings.fields.paid' | translate }}</dt>
+            <dd class="font-bold text-ink">{{ b.amountPaid | money }}</dd>
+          </div>
+          @if (b.amountRefunded > 0) {
+            <div class="flex justify-between gap-3">
+              <dt class="text-ink-mute">{{ 'bookings.fields.refunded' | translate }}</dt>
+              <dd class="font-bold text-ink">{{ b.amountRefunded | money }}</dd>
+            </div>
+          }
+          @if (b.balanceDue !== null) {
+            <div class="flex justify-between gap-3 border-t border-line pt-3">
+              <dt class="text-ink-mute">{{ 'bookings.fields.balanceDue' | translate }}</dt>
+              <dd class="font-bold" [class]="b.balanceDue > 0 ? 'text-ink' : 'text-success'">{{ b.balanceDue | money }}</dd>
+            </div>
+          }
+        </dl>
+        <p class="mt-4 flex items-start gap-2 text-xs text-ink-mute">
+          <svg lucideIcon="info" [size]="14" class="mt-0.5 shrink-0"></svg>
+          {{ 'bookings.detail.moneyNote' | translate }}
+        </p>
+      </section>
+
+      <ev-booking-timeline [history]="d.history" [viewer]="viewer()" />
+    </aside>
+  </div>
+} @else {
+  <div class="mt-6 grid gap-6 lg:grid-cols-[1.6fr_1fr]" role="status" [attr.aria-label]="'bookings.detail.loading' | translate">
+    <div class="skeleton h-96"></div>
+    <div class="skeleton h-96"></div>
+  </div>
+}

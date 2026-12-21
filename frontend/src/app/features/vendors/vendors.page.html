@@ -1,4 +1,4 @@
-<section class="border-b-2 border-ink bg-lavender/70">
+<section class="border-b-2 border-edge bg-lavender/70">
   <div class="container-page py-10 sm:py-14">
     <p class="eyebrow"><svg lucideIcon="store" [size]="15"></svg>{{ 'vendors.eyebrow' | translate }}</p>
     <h1 class="section-title mt-3">{{ 'vendors.title' | translate }}</h1>
@@ -202,7 +202,7 @@
       @if (activeFilters().length) {
         <div class="flex flex-wrap items-center gap-2">
           @for (f of activeFilters(); track f.key) {
-            <span class="chip bg-white py-1 pr-1 text-sm">
+            <span class="chip bg-surface py-1 pr-1 text-sm">
               {{ f.labelKey | translate: f.params }}
               <button
                 type="button"
@@ -277,7 +277,7 @@
               <button
                 type="button"
                 class="grid size-10 place-items-center rounded-full border-2 text-sm font-bold"
-                [class]="p === currentPage() ? 'border-ink bg-ink text-cream' : 'border-transparent hover:border-ink'"
+                [class]="p === currentPage() ? 'border-edge bg-ink text-cream' : 'border-transparent hover:border-brand-400'"
                 [attr.aria-current]="p === currentPage() ? 'page' : null"
                 [attr.aria-label]="'vendors.pageN' | translate: { page: p }"
                 (click)="goToPage(p)"

@@ -2,71 +2,18 @@
   display: block;
 }
 
+/* Brand-coloured light leaking into the hero video from the corners. */
 .hero-glow {
-  position: absolute;
-  inset: -10% -20% auto;
-  height: 46rem;
   background:
-    radial-gradient(38rem 26rem at 12% 18%, rgb(248 221 232 / 0.95), transparent 70%),
-    radial-gradient(32rem 24rem at 88% 8%, rgb(237 229 250 / 0.95), transparent 70%),
-    radial-gradient(30rem 20rem at 70% 85%, rgb(255 229 213 / 0.9), transparent 70%);
-  pointer-events: none;
+    radial-gradient(40rem 28rem at 8% 12%, color-mix(in oklab, var(--color-brand-600) 38%, transparent), transparent 70%),
+    radial-gradient(34rem 26rem at 92% 88%, color-mix(in oklab, var(--color-accent-600) 32%, transparent), transparent 70%);
+  mix-blend-mode: screen;
 }
 
-/* Highlighter stroke behind the key words of the headline. */
-.marker {
-  background: linear-gradient(
-    transparent 58%,
-    var(--color-blush-strong) 58%,
-    var(--color-blush-strong) 92%,
-    transparent 92%
-  );
-  padding-inline: 0.08em;
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-}
-
-.collage-main {
-  transform: rotate(-1.5deg);
-}
-.collage-side {
-  transform: rotate(3deg);
-}
-.collage-top {
-  transform: rotate(5deg);
-}
-
-.sticker {
+.hero-sticker {
   position: absolute;
-  animation: var(--animate-float);
-}
-.sticker-a {
-  top: 12%;
-  left: -1.5rem;
-  --tw-rotate: -6deg;
-}
-.sticker-b {
-  right: -0.5rem;
-  bottom: 14%;
-  --tw-rotate: 4deg;
-  animation-delay: -3s;
-}
-
-@media (width < 40rem) {
-  .sticker-a {
-    left: 0.5rem;
-    top: -1rem;
-  }
-  .sticker-b {
-    right: 0.5rem;
-    bottom: -1rem;
-  }
-}
-
-.trending-band {
-  background:
-    radial-gradient(40rem 20rem at 0% 0%, rgb(255 229 213 / 0.8), transparent 70%),
-    radial-gradient(40rem 20rem at 100% 100%, rgb(248 221 232 / 0.8), transparent 70%);
+  font-size: 1rem;
+  padding: 0.55rem 1.05rem;
 }
 
 .scroll-row {

@@ -1,0 +1,204 @@
+<section class="container-page max-w-3xl py-10 sm:py-14">
+  @if (loadError(); as err) {
+    @if (err.status === 404) {
+      <ev-empty-state icon="mail" [heading]="'rsvp.notFoundTitle' | translate" [body]="'rsvp.notFoundBody' | translate">
+        <a routerLink="/" class="btn btn-secondary btn-sm">
+          <svg lucideIcon="house" [size]="16"></svg>
+          {{ 'notFound.home' | translate }}
+        </a>
+      </ev-empty-state>
+    } @else if (err.code === 'TOO_MANY_REQUESTS') {
+      <ev-form-alert tone="info">{{ 'errors.TOO_MANY_REQUESTS' | translate }}</ev-form-alert>
+      <button type="button" class="btn btn-secondary btn-sm mt-4" (click)="page.reload()">
+        <svg lucideIcon="refresh-cw" [size]="16"></svg>
+        {{ 'common.retry' | translate }}
+      </button>
+    } @else {
+      <ev-error-state [error]="err" (retry)="page.reload()" />
+    }
+  } @else if (data(); as d) {
+    @if (view(); as v) {
+      <ev-invitation-card [view]="v" [guestName]="d.guestName" [headingLevel]="1" />
+    }
+
+    <div class="card mt-8 p-6 sm:p-8">
+      <h2 class="font-display text-2xl font-semibold text-ink">{{ 'rsvp.replyTitle' | translate }}</h2>
+
+      <div class="mt-4 flex flex-col gap-3" aria-live="polite">
+        @if (saveError(); as err) {
+          <ev-form-alert tone="danger">{{ err.i18nKey | translate: { fallback: err.message } }}</ev-form-alert>
+        }
+        @if (savedNow(); as s) {
+          <ev-form-alert tone="success">{{ 'rsvp.saved.' + s | translate }}</ev-form-alert>
+        }
+        @if (!d.open) {
+          <ev-form-alert tone="info">{{ 'rsvp.closed.' + (d.closedReason ?? 'CLOSED') | translate }}</ev-form-alert>
+        }
+      </div>
+
+      @if (replied() && !showForm()) {
+        <div class="mt-4 flex items-start gap-3 rounded-2xl border border-line bg-cream p-4">
+          <span
+            class="grid size-10 shrink-0 place-items-center rounded-full"
+            [class]="d.response === 'ATTENDING' ? 'bg-success-soft text-success' : 'bg-danger-soft text-danger'"
+            aria-hidden="true"
+          >
+            <svg [lucideIcon]="d.response === 'ATTENDING' ? 'circle-check' : 'circle-x'" [size]="22"></svg>
+          </span>
+          <div class="min-w-0">
+            <p class="font-semibold text-ink">
+              @if (d.response === 'ATTENDING') {
+                {{ 'rsvp.yourReply.attending' | translate: { count: d.attendeeCount ?? 1 } }}
+              } @else {
+                {{ 'rsvp.yourReply.declined' | translate }}
+              }
+            </p>
+            @if (d.response === 'ATTENDING' && d.dietary) {
+              <p class="text-sm text-ink-soft">
+                {{ 'planning.dietary.label' | translate }}: {{ 'planning.dietary.' + d.dietary | translate }}
+              </p>
+            }
+            @if (d.note) {
+              <p class="mt-1 text-sm break-words whitespace-pre-line text-ink-soft">“{{ d.note }}”</p>
+            }
+            @if (d.respondedAt) {
+              <p class="mt-1 text-xs text-ink-mute">
+                {{ 'rsvp.repliedOn' | translate: { date: (d.respondedAt | evDateTime) } }}
+              </p>
+            }
+          </div>
+        </div>
+        @if (d.open) {
+          <button type="button" class="btn btn-secondary mt-4" (click)="changeReply()">
+            <svg lucideIcon="pencil" [size]="18"></svg>
+            {{ 'rsvp.change' | translate }}
+          </button>
+        }
+      } @else if (!replied() && !d.open) {
+        <p class="mt-4 text-ink-soft">{{ 'rsvp.noReply' | translate }}</p>
+      }
+
+      @if (showForm()) {
+        <form [formGroup]="form" (ngSubmit)="send()" novalidate class="mt-4 flex flex-col gap-5">
+          <fieldset [attr.aria-describedby]="triedSubmit() && answer() === '' ? 'rsvp-answer-error' : null">
+            <legend class="field-label">{{ 'rsvp.question' | translate }}</legend>
+            <div class="grid gap-3 sm:grid-cols-2">
+              <label
+                class="flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-line bg-surface p-4 font-semibold text-ink transition-colors has-[:checked]:border-brand-600 has-[:checked]:bg-lavender has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-600 has-[:focus-visible]:ring-offset-2"
+              >
+                <input type="radio" class="sr-only" formControlName="response" value="ATTENDING" />
+                <svg lucideIcon="party-popper" [size]="22" class="shrink-0 text-brand-700" aria-hidden="true"></svg>
+                {{ 'rsvp.yes' | translate }}
+              </label>
+              <label
+                class="flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-line bg-surface p-4 font-semibold text-ink transition-colors has-[:checked]:border-brand-600 has-[:checked]:bg-lavender has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-600 has-[:focus-visible]:ring-offset-2"
+              >
+                <input type="radio" class="sr-only" formControlName="response" value="DECLINED" />
+                <svg lucideIcon="calendar-x" [size]="22" class="shrink-0 text-ink-soft" aria-hidden="true"></svg>
+                {{ 'rsvp.no' | translate }}
+              </label>
+            </div>
+            @if (triedSubmit() && answer() === '') {
+              <p id="rsvp-answer-error" class="field-error">{{ 'rsvp.chooseOne' | translate }}</p>
+            }
+          </fieldset>
+
+          @if (answer() === 'ATTENDING' && (d.partySize > 1 || d.invitation.collectDietary)) {
+            <div class="grid gap-4 sm:grid-cols-2">
+              @if (d.partySize > 1) {
+                <div>
+                  <label for="rsvp-count" class="field-label">{{ 'rsvp.count' | translate }}</label>
+                  <input
+                    id="rsvp-count"
+                    class="input"
+                    type="number"
+                    inputmode="numeric"
+                    min="1"
+                    [max]="d.partySize"
+                    step="1"
+                    formControlName="attendeeCount"
+                    [attr.aria-describedby]="countError() ? 'rsvp-count-hint rsvp-count-error' : 'rsvp-count-hint'"
+                    [attr.aria-invalid]="countError() || null"
+                  />
+                  <p id="rsvp-count-hint" class="field-hint">
+                    {{ 'rsvp.countHint' | translate: { max: d.partySize } }}
+                  </p>
+                  @if (countError()) {
+                    <p id="rsvp-count-error" class="field-error">{{ 'planning.guests.reply.countRange' | translate: { max: d.partySize } }}</p>
+                  }
+                </div>
+              }
+              @if (d.invitation.collectDietary) {
+                <div>
+                  <label for="rsvp-diet" class="field-label">{{ 'rsvp.dietary' | translate }}</label>
+                  <select id="rsvp-diet" class="input" formControlName="dietary">
+                    <option value="">{{ 'planning.dietary.notSaid' | translate }}</option>
+                    @for (c of dietaryChoices; track c) {
+                      <option [value]="c">{{ 'planning.dietary.' + c | translate }}</option>
+                    }
+                  </select>
+                </div>
+              }
+            </div>
+          }
+
+          <div>
+            <label for="rsvp-note" class="field-label">
+              {{ 'rsvp.note' | translate }}
+              <span class="font-normal text-ink-mute">({{ 'common.optional' | translate }})</span>
+            </label>
+            <textarea
+              id="rsvp-note"
+              class="input min-h-24"
+              formControlName="note"
+              maxlength="500"
+              [placeholder]="'rsvp.notePlaceholder' | translate"
+            ></textarea>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button type="submit" class="btn btn-primary btn-lg" [disabled]="saving()">
+              @if (saving()) {
+                <svg lucideIcon="loader-circle" [size]="20" class="animate-spin"></svg>
+              } @else {
+                <svg lucideIcon="send" [size]="20"></svg>
+              }
+              {{ 'rsvp.send' | translate }}
+            </button>
+            @if (editing()) {
+              <button type="button" class="btn btn-ghost btn-lg" (click)="cancelChange()">
+                {{ 'planning.cancel' | translate }}
+              </button>
+            }
+          </div>
+        </form>
+      }
+    </div>
+
+    @if (showCalendar() && calendarHref(); as href) {
+      <div class="mt-6 flex flex-wrap items-center gap-3">
+        <a [href]="href" class="btn btn-secondary" rel="nofollow">
+          <svg lucideIcon="calendar-plus" [size]="18"></svg>
+          {{ 'rsvp.addToCalendar' | translate }}
+        </a>
+        <p class="text-sm text-ink-mute">{{ 'rsvp.calendarHint' | translate }}</p>
+      </div>
+    }
+
+    <p class="mt-8 flex items-start gap-2 text-sm text-ink-mute">
+      <svg lucideIcon="lock" [size]="16" class="mt-0.5 shrink-0" aria-hidden="true"></svg>
+      {{ 'rsvp.privacy' | translate }}
+    </p>
+    @if (d.event.demo) {
+      <p class="mt-2 flex items-start gap-2 text-sm text-ink-mute">
+        <svg lucideIcon="info" [size]="16" class="mt-0.5 shrink-0" aria-hidden="true"></svg>
+        {{ 'rsvp.demoNote' | translate }}
+      </p>
+    }
+  } @else {
+    <div aria-busy="true" [attr.aria-label]="'planning.loading' | translate">
+      <div class="skeleton h-96 rounded-4xl"></div>
+      <div class="skeleton mt-8 h-56 rounded-3xl"></div>
+    </div>
+  }
+</section>

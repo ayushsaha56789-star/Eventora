@@ -17,12 +17,12 @@ import { NoticeService } from '../../core/notice/notice.service';
     <div aria-live="polite" aria-atomic="true" class="w-full max-w-md">
       @if (notices.current(); as n) {
         <div
-          class="pointer-events-auto flex items-start gap-3 rounded-2xl border-2 border-ink px-4 py-3 text-sm font-semibold shadow-pop-sm"
-          [class]="n.tone === 'danger' ? 'bg-danger-soft text-ink' : n.tone === 'success' ? 'bg-success-soft text-ink' : 'bg-white text-ink'"
+          class="pointer-events-auto flex items-start gap-3 rounded-2xl border-2 border-edge px-4 py-3 text-sm font-semibold shadow-pop-sm"
+          [class]="n.tone === 'danger' ? 'bg-danger-soft text-ink' : n.tone === 'success' ? 'bg-success-soft text-ink' : 'bg-surface text-ink'"
         >
           <svg
             class="mt-0.5 shrink-0"
-            [class]="n.tone === 'danger' ? 'text-danger' : n.tone === 'success' ? 'text-success' : 'text-brand-600'"
+            [class]="n.tone === 'danger' ? 'text-danger' : n.tone === 'success' ? 'text-success' : 'text-brand-700'"
             [lucideIcon]="n.tone === 'danger' ? 'circle-exclamation-point' : n.tone === 'success' ? 'circle-check' : 'info'"
             [size]="18"
           ></svg>

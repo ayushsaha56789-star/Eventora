@@ -13,7 +13,7 @@ import { ApiError } from '../../core/api/api-error';
       role="alert"
       class="flex flex-col items-center gap-3 rounded-3xl border-2 border-dashed border-danger/40 bg-danger-soft/60 px-6 py-8 text-center"
     >
-      <span class="grid size-12 place-items-center rounded-full bg-white text-danger shadow-card">
+      <span class="grid size-12 place-items-center rounded-full bg-surface text-danger shadow-card">
         <svg lucideIcon="circle-x" [size]="24"></svg>
       </span>
       <p class="font-bold text-ink">{{ titleKey() | translate }}</p>
@@ -49,7 +49,7 @@ export class ErrorState {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
-      class="flex flex-col items-center gap-3 rounded-3xl border-2 border-dashed border-line bg-white/70 px-6 py-10 text-center"
+      class="flex flex-col items-center gap-3 rounded-3xl border-2 border-dashed border-line bg-surface/70 px-6 py-10 text-center"
     >
       <span class="grid size-14 place-items-center rounded-full bg-lavender text-brand-700">
         <svg [lucideIcon]="icon()" [size]="26"></svg>

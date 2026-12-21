@@ -1,0 +1,425 @@
+<ev-planning-header [eventId]="eventId()" tab="guests" (loaded)="setEvent($event)">
+  @if (canEdit()) {
+    <button
+      type="button"
+      class="btn btn-secondary"
+      [attr.aria-expanded]="panel() === 'many'"
+      (click)="panel.set(panel() === 'many' ? 'none' : 'many')"
+    >
+      <svg lucideIcon="users" [size]="18"></svg>
+      {{ 'planning.guests.pasteMany' | translate }}
+    </button>
+    <button
+      type="button"
+      class="btn btn-primary"
+      [attr.aria-expanded]="panel() === 'one'"
+      (click)="panel.set(panel() === 'one' ? 'none' : 'one')"
+    >
+      <svg lucideIcon="user-plus" [size]="18"></svg>
+      {{ 'planning.guests.addGuest' | translate }}
+    </button>
+  }
+</ev-planning-header>
+
+@if (loadError(); as err) {
+  <div class="mt-8">
+    @if (err.status === 404) {
+      <ev-empty-state
+        icon="calendar-x"
+        [heading]="'planning.notFoundTitle' | translate"
+        [body]="'planning.notFoundBody' | translate"
+      >
+        <a routerLink="/app/events" class="btn btn-primary mt-2">{{ 'planning.allEvents' | translate }}</a>
+      </ev-empty-state>
+    } @else {
+      <ev-error-state [error]="err" (retry)="list.reload()" />
+    }
+  </div>
+} @else if (data(); as d) {
+  @let s = d.summary;
+
+  @if (!d.canEdit) {
+    <div class="mt-6">
+      <ev-form-alert tone="info">{{ 'planning.readOnly' | translate }}</ev-form-alert>
+    </div>
+  }
+
+  <section class="mt-8" aria-labelledby="ev-guest-summary">
+    <h2 id="ev-guest-summary" class="sr-only">{{ 'planning.guests.summaryTitle' | translate }}</h2>
+    <dl class="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <div class="card p-4">
+        <dt class="text-sm font-semibold text-ink-soft">{{ 'planning.guests.stat.list' | translate }}</dt>
+        <dd class="mt-1 font-display text-3xl font-semibold text-ink">{{ s.invitedPeople }}</dd>
+        <dd class="text-xs text-ink-mute">{{ 'planning.guests.stat.parties' | translate: { count: s.parties } }}</dd>
+      </div>
+      <div class="card p-4">
+        <dt class="text-sm font-semibold text-ink-soft">{{ 'planning.guests.stat.invited' | translate }}</dt>
+        <dd class="mt-1 font-display text-3xl font-semibold text-ink">{{ s.invitedParties }}</dd>
+        <dd class="text-xs text-ink-mute">{{ 'planning.guests.stat.ofParties' | translate: { count: s.parties } }}</dd>
+      </div>
+      <div class="card p-4">
+        <dt class="text-sm font-semibold text-success">{{ 'planning.guests.stat.coming' | translate }}</dt>
+        <dd class="mt-1 font-display text-3xl font-semibold text-ink">{{ s.expectedPeople }}</dd>
+        <dd class="text-xs text-ink-mute">{{ 'planning.guests.stat.parties' | translate: { count: s.attending } }}</dd>
+      </div>
+      <div class="card p-4">
+        <dt class="text-sm font-semibold text-danger">{{ 'planning.guests.stat.declined' | translate }}</dt>
+        <dd class="mt-1 font-display text-3xl font-semibold text-ink">{{ s.declined }}</dd>
+        <dd class="text-xs text-ink-mute">{{ 'planning.guests.stat.partiesWord' | translate: { count: s.declined } }}</dd>
+      </div>
+      <div class="card col-span-2 p-4 lg:col-span-1">
+        <dt class="text-sm font-semibold text-warning">{{ 'planning.guests.stat.awaiting' | translate }}</dt>
+        <dd class="mt-1 font-display text-3xl font-semibold text-ink">{{ s.awaitingPeople }}</dd>
+        <dd class="text-xs text-ink-mute">{{ 'planning.guests.stat.parties' | translate: { count: s.pending } }}</dd>
+      </div>
+    </dl>
+
+    @if (s.parties > 0) {
+      <div class="mt-4">
+        <p class="sr-only">{{ 'planning.guests.stat.replyBar' | translate }}</p>
+        <div class="flex h-3 overflow-hidden rounded-full bg-line" aria-hidden="true">
+          <span class="bg-success" [style.width.%]="(s.attending / s.parties) * 100"></span>
+          <span class="bg-danger" [style.width.%]="(s.declined / s.parties) * 100"></span>
+          <span class="bg-warning/60" [style.width.%]="(s.pending / s.parties) * 100"></span>
+        </div>
+      </div>
+    }
+
+    @if (dietary().length > 0) {
+      <div class="mt-4 flex flex-wrap items-center gap-2">
+        <span class="text-sm font-semibold text-ink-soft">{{ 'planning.guests.dietaryTitle' | translate }}</span>
+        @for (d of dietary(); track d.dietary) {
+          <span class="badge bg-lavender text-ink">
+            {{ 'planning.dietary.' + d.dietary | translate }} · {{ d.count }}
+          </span>
+        }
+      </div>
+    }
+  </section>
+
+  @if (d.canEdit && panel() !== 'none') {
+    <section class="card mt-6 p-5 sm:p-6" aria-labelledby="ev-add-guests">
+      <h2 id="ev-add-guests" class="text-lg font-bold text-ink">
+        {{ (panel() === 'one' ? 'planning.guests.addGuest' : 'planning.guests.pasteMany') | translate }}
+      </h2>
+      <div class="mt-4">
+        @if (panel() === 'one') {
+          <ev-guest-form
+            [eventId]="d.eventId"
+            [groups]="groups()"
+            (saved)="guestAdded($event)"
+            (cancelled)="panel.set('none')"
+          />
+        } @else {
+          <ev-guest-bulk-form [eventId]="d.eventId" (saved)="guestsAdded($event)" (cancelled)="panel.set('none')" />
+        }
+      </div>
+    </section>
+  }
+
+  <section class="mt-8" aria-labelledby="ev-guest-list">
+    <div class="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+      <h2 id="ev-guest-list" class="text-lg font-bold text-ink">{{ 'planning.guests.listTitle' | translate }}</h2>
+      @if (d.guests.length > 0) {
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div class="flex flex-wrap gap-2" role="group" [attr.aria-label]="'planning.guests.filterLabel' | translate">
+            @for (f of filters; track f) {
+              <button type="button" class="chip btn-sm" [attr.aria-pressed]="filter() === f" (click)="filter.set(f)">
+                {{ 'planning.guests.filter.' + f | translate }}
+                <span class="text-xs opacity-80">{{ counts()[f] }}</span>
+              </button>
+            }
+          </div>
+          <label class="relative block sm:w-56">
+            <span class="sr-only">{{ 'planning.guests.search' | translate }}</span>
+            <svg
+              lucideIcon="search"
+              [size]="16"
+              class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-mute"
+            ></svg>
+            <input
+              type="search"
+              class="input ps-9"
+              [ngModel]="query()"
+              (ngModelChange)="query.set($event)"
+              [attr.placeholder]="'planning.guests.search' | translate"
+            />
+          </label>
+        </div>
+      }
+    </div>
+
+    @if (d.guests.length === 0) {
+      <div class="mt-4">
+        <ev-empty-state
+          icon="users"
+          [heading]="'planning.guests.emptyTitle' | translate"
+          [body]="(d.canEdit ? 'planning.guests.emptyBody' : 'planning.guests.emptyBodyViewer') | translate"
+        >
+          @if (d.canEdit && panel() === 'none') {
+            <button type="button" class="btn btn-primary mt-2" (click)="panel.set('one')">
+              <svg lucideIcon="user-plus" [size]="18"></svg>
+              {{ 'planning.guests.addGuest' | translate }}
+            </button>
+          }
+        </ev-empty-state>
+      </div>
+    } @else if (visible().length === 0) {
+      <p class="mt-4 rounded-2xl border border-dashed border-line px-4 py-6 text-center text-ink-soft">
+        {{ 'planning.guests.noMatch' | translate }}
+      </p>
+    } @else {
+      <p class="sr-only" aria-live="polite">
+        {{ 'planning.guests.showing' | translate: { count: visible().length, total: d.guests.length } }}
+      </p>
+      <ul class="mt-4 flex flex-col gap-3">
+        @for (g of visible(); track g.id) {
+          <li class="card p-4 sm:p-5">
+            <div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="font-bold text-ink">{{ g.name }}</h3>
+                  @switch (g.response) {
+                    @case ('ATTENDING') {
+                      <span class="badge bg-success-soft text-success">
+                        <svg lucideIcon="circle-check" [size]="14"></svg>
+                        {{ 'planning.guests.comingCount' | translate: { count: g.attendeeCount ?? g.partySize } }}
+                      </span>
+                    }
+                    @case ('DECLINED') {
+                      <span class="badge bg-danger-soft text-danger">
+                        <svg lucideIcon="circle-x" [size]="14"></svg>
+                        {{ 'planning.rsvpStatus.DECLINED' | translate }}
+                      </span>
+                    }
+                    @default {
+                      <span class="badge bg-warning-soft text-warning">
+                        <svg lucideIcon="hourglass" [size]="14"></svg>
+                        {{ 'planning.rsvpStatus.PENDING' | translate }}
+                      </span>
+                    }
+                  }
+                  @if (g.groupLabel) {
+                    <span class="badge bg-lavender text-ink">{{ g.groupLabel }}</span>
+                  }
+                </div>
+                <p class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-soft">
+                  <span>{{ 'planning.guests.partyOf' | translate: { count: g.partySize } }}</span>
+                  @if (g.phone) {
+                    <span class="inline-flex items-center gap-1">
+                      <svg lucideIcon="phone" [size]="14"></svg>
+                      {{ displayPhone(g.phone) }}
+                    </span>
+                  }
+                  @if (g.email) {
+                    <span class="inline-flex min-w-0 items-center gap-1 break-all">
+                      <svg lucideIcon="mail" [size]="14"></svg>
+                      {{ g.email }}
+                    </span>
+                  }
+                </p>
+                <p class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-mute">
+                  @if (g.invitedAt) {
+                    <span>{{ 'planning.guests.invitedOn' | translate: { date: (g.invitedAt | evDateTime) } }}</span>
+                  } @else {
+                    <span>{{ 'planning.guests.notInvited' | translate }}</span>
+                  }
+                  @if (g.respondedAt) {
+                    <span>{{ 'planning.guests.repliedOn' | translate: { date: (g.respondedAt | evDateTime) } }}</span>
+                  }
+                  @if (g.response === 'ATTENDING' && g.dietary) {
+                    <span>{{ dietaryLabel(g.dietary) | translate }}</span>
+                  }
+                </p>
+                @if (g.rsvpNote) {
+                  <p class="mt-2 rounded-xl bg-cream px-3 py-2 text-sm text-ink-soft ring-1 ring-line">
+                    <span class="sr-only">{{ 'planning.guests.reply.note' | translate }}:</span>
+                    “{{ g.rsvpNote }}”
+                  </p>
+                }
+              </div>
+
+              @if (d.canEdit) {
+                <div class="flex shrink-0 flex-wrap gap-2 md:justify-end">
+                  @if (linkOf(g)) {
+                    <a
+                      class="btn btn-sm btn-primary"
+                      [href]="whatsappHref(g)"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      (click)="sentOnWhatsapp(g)"
+                    >
+                      <svg lucideIcon="message-circle" [size]="16"></svg>
+                      {{ 'planning.guests.whatsapp' | translate }}
+                      <span class="sr-only">{{ 'common.newTab' | translate }}</span>
+                    </a>
+                    <button type="button" class="btn btn-sm btn-secondary" (click)="copyLink(g)">
+                      <svg lucideIcon="external-link" [size]="16"></svg>
+                      {{ 'planning.guests.copyLink' | translate }}
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-ghost"
+                    [attr.aria-expanded]="isActive(g, 'reply')"
+                    (click)="open(g, 'reply')"
+                  >
+                    <svg lucideIcon="check-check" [size]="16"></svg>
+                    {{ 'planning.guests.recordReply' | translate }}
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-ghost"
+                    [attr.aria-expanded]="isActive(g, 'edit')"
+                    (click)="open(g, 'edit')"
+                  >
+                    <svg lucideIcon="pencil" [size]="16"></svg>
+                    {{ 'planning.edit' | translate }}
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-ghost"
+                    [attr.aria-expanded]="isActive(g, 'link')"
+                    (click)="open(g, 'link')"
+                  >
+                    <svg lucideIcon="settings" [size]="16"></svg>
+                    {{ 'planning.guests.more' | translate }}
+                  </button>
+                </div>
+              }
+            </div>
+
+            @if (rowError(); as re) {
+              @if (re.id === g.id) {
+                <div class="mt-3">
+                  <ev-form-alert tone="danger">{{ re.error.i18nKey | translate: { fallback: re.error.message } }}</ev-form-alert>
+                </div>
+              }
+            }
+
+            @if (isActive(g, 'edit')) {
+              <div class="mt-4 border-t border-line pt-4">
+                <ev-guest-form
+                  [eventId]="d.eventId"
+                  [guest]="g"
+                  [groups]="groups()"
+                  (saved)="guestSaved($event, 'planning.guests.updated')"
+                  (cancelled)="closeRow()"
+                />
+              </div>
+            } @else if (isActive(g, 'reply')) {
+              <div class="mt-4 border-t border-line pt-4">
+                <ev-guest-reply-form
+                  [eventId]="d.eventId"
+                  [guest]="g"
+                  (saved)="guestSaved($event, 'planning.guests.replySaved')"
+                  (cancelled)="closeRow()"
+                />
+              </div>
+            } @else if (isActive(g, 'link')) {
+              <div class="mt-4 flex flex-col gap-4 border-t border-line pt-4">
+                @if (linkOf(g); as link) {
+                  <div>
+                    <label [for]="'ev-link-' + g.id" class="field-label">{{ 'planning.guests.linkLabel' | translate }}</label>
+                    <input
+                      [id]="'ev-link-' + g.id"
+                      class="input font-mono text-sm"
+                      readonly
+                      [value]="link"
+                      (focus)="$any($event.target).select()"
+                    />
+                    <p class="field-hint">{{ 'planning.guests.linkHint' | translate }}</p>
+                  </div>
+                }
+                <div class="flex flex-wrap gap-2">
+                  @if (g.invitedAt) {
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-secondary"
+                      [disabled]="busy() === g.id"
+                      (click)="setInvited(g, false)"
+                    >
+                      <svg lucideIcon="undo-2" [size]="16"></svg>
+                      {{ 'planning.guests.markNotInvited' | translate }}
+                    </button>
+                  } @else {
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-secondary"
+                      [disabled]="busy() === g.id"
+                      (click)="setInvited(g, true)"
+                    >
+                      <svg lucideIcon="send" [size]="16"></svg>
+                      {{ 'planning.guests.markInvited' | translate }}
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-secondary"
+                    [disabled]="busy() === g.id"
+                    (click)="open(g, 'delete')"
+                  >
+                    <svg lucideIcon="trash-2" [size]="16"></svg>
+                    {{ 'planning.guests.delete' | translate }}
+                  </button>
+                </div>
+                <div class="rounded-2xl bg-cream p-4 ring-1 ring-line">
+                  <p class="text-sm text-ink-soft">{{ 'planning.guests.newLinkWarning' | translate }}</p>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-ghost mt-2"
+                    [disabled]="busy() === g.id"
+                    (click)="newLink(g)"
+                  >
+                    <svg lucideIcon="refresh-cw" [size]="16"></svg>
+                    {{ 'planning.guests.newLink' | translate }}
+                  </button>
+                </div>
+              </div>
+            } @else if (isActive(g, 'delete')) {
+              <div class="mt-4 rounded-2xl border border-danger/30 bg-danger-soft p-4" role="alertdialog" [attr.aria-labelledby]="'ev-del-' + g.id">
+                <p [id]="'ev-del-' + g.id" class="font-semibold text-ink">
+                  {{ 'planning.guests.deleteConfirm' | translate: { name: g.name } }}
+                </p>
+                <div class="mt-3 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-primary"
+                    [disabled]="busy() === g.id"
+                    (click)="deleteGuest(g)"
+                  >
+                    @if (busy() === g.id) {
+                      <svg lucideIcon="loader-circle" [size]="16" class="animate-spin"></svg>
+                    }
+                    {{ 'planning.guests.deleteYes' | translate }}
+                  </button>
+                  <button type="button" class="btn btn-sm btn-ghost" (click)="closeRow()">
+                    {{ 'planning.cancel' | translate }}
+                  </button>
+                </div>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </section>
+
+  <section class="card mt-8 flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+    <div>
+      <h2 class="font-bold text-ink">{{ 'planning.guests.invitationTitle' | translate }}</h2>
+      <p class="mt-1 text-sm text-ink-soft">{{ 'planning.guests.invitationBody' | translate }}</p>
+    </div>
+    <a [routerLink]="['/app/events', d.eventId, 'invitation']" class="btn btn-secondary shrink-0">
+      <svg lucideIcon="mail" [size]="18"></svg>
+      {{ 'planning.guests.invitationLink' | translate }}
+    </a>
+  </section>
+} @else {
+  <div class="mt-8 grid gap-3" aria-busy="true">
+    <span class="sr-only">{{ 'planning.loading' | translate }}</span>
+    <div class="skeleton h-24"></div>
+    <div class="skeleton h-20"></div>
+    <div class="skeleton h-20"></div>
+  </div>
+}

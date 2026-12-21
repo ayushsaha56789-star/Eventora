@@ -11,6 +11,7 @@ import {
   withComponentInputBinding,
   withInMemoryScrolling,
   withRouterConfig,
+  withViewTransitions,
 } from '@angular/router';
 import { provideLucideIcons } from '@lucide/angular';
 import { provideMissingTranslationHandler, provideTranslateService } from '@ngx-translate/core';
@@ -22,6 +23,7 @@ import { LanguageService } from './core/i18n/language.service';
 import { FallbackMissingTranslationHandler } from './core/i18n/missing-translation';
 import { TranslatedTitleStrategy } from './core/i18n/translated-title.strategy';
 import { APP_ICONS } from './core/icons';
+import { ThemeService } from './core/theme/theme.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -32,6 +34,8 @@ export const appConfig: ApplicationConfig = {
       withComponentInputBinding(),
       withInMemoryScrolling({ scrollPositionRestoration: 'enabled', anchorScrolling: 'enabled' }),
       withRouterConfig({ paramsInheritanceStrategy: 'always' }),
+      // Pages cross-fade (turned off for reduced motion in styles.css).
+      withViewTransitions({ skipInitialTransition: true }),
     ),
     { provide: TitleStrategy, useExisting: TranslatedTitleStrategy },
     provideTranslateService({
@@ -42,6 +46,10 @@ export const appConfig: ApplicationConfig = {
     }),
     provideLucideIcons(...APP_ICONS),
     // Load the starting language before first render so no raw keys flash on screen.
+    // Start following the saved theme and the device's light/dark setting.
+    provideAppInitializer(() => {
+      inject(ThemeService);
+    }),
     provideAppInitializer(() => {
       const language = inject(LanguageService);
       return firstValueFrom(language.use(language.initialLanguage()));

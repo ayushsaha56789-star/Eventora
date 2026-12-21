@@ -21,12 +21,12 @@ import { DemoBadge } from './demo-badge';
   template: `
     @let p = pkg();
     <article
-      class="flex h-full flex-col gap-4 rounded-3xl border-2 border-ink bg-white p-5 shadow-pop-sm"
+      class="card-hover flex h-full flex-col gap-4 rounded-4xl border border-line bg-surface p-5 shadow-card"
       [attr.aria-label]="p.name"
     >
       <div class="flex items-start justify-between gap-3">
         <span
-          class="grid size-11 shrink-0 place-items-center rounded-2xl border-2 border-ink bg-lavender text-brand-700"
+          class="grid size-11 shrink-0 place-items-center rounded-2xl bg-linear-135 from-brand-600 to-accent-600 text-white shadow-pop-sm"
         >
           <svg [lucideIcon]="p.vendor.category.icon" [size]="20"></svg>
         </span>
@@ -36,7 +36,7 @@ import { DemoBadge } from './demo-badge';
       </div>
 
       <div>
-        <h3 class="text-lg leading-snug font-bold text-ink">{{ p.name }}</h3>
+        <h3 class="font-display text-lg leading-snug font-extrabold tracking-tight text-ink">{{ p.name }}</h3>
         <p class="mt-1 text-sm text-ink-soft">
           <a
             [routerLink]="['/vendors', p.vendor.slug]"
@@ -47,11 +47,11 @@ import { DemoBadge } from './demo-badge';
         </p>
       </div>
 
-      <div class="rounded-2xl bg-cream px-4 py-3">
+      <div class="rounded-2xl bg-linear-120 from-lavender to-blush px-4 py-3">
         <p class="text-xs font-semibold text-ink-mute">
           {{ (p.demo ? 'price.samplePrice' : 'price.price') | translate }}
         </p>
-        <p class="text-2xl font-extrabold tracking-tight text-ink">{{ p.price | price: p.priceUnit }}</p>
+        <p class="font-display text-2xl font-extrabold tracking-tight text-ink">{{ p.price | price: p.priceUnit }}</p>
         @if (guestKey(); as key) {
           <p class="mt-0.5 flex items-center gap-1 text-xs font-semibold text-ink-soft">
             <svg lucideIcon="users-round" [size]="13"></svg>

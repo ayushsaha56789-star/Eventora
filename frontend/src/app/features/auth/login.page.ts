@@ -119,12 +119,12 @@ const DEMO_PASSWORD = 'Demo@12345';
       </p>
 
       @if (showDemoAccounts) {
-        <details class="mt-8 rounded-3xl border-2 border-dashed border-ink/40 bg-peach/50 p-5">
+        <details class="mt-8 rounded-3xl border-2 border-dashed border-edge/40 bg-peach/50 p-5">
           <summary class="cursor-pointer font-bold text-ink">{{ 'auth.demo.title' | translate }}</summary>
           <p class="mt-2 text-sm text-ink-soft">{{ 'auth.demo.body' | translate }}</p>
           <ul class="mt-4 flex flex-col gap-2">
             @for (account of demoAccounts; track account.email) {
-              <li class="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-white px-4 py-2.5">
+              <li class="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-surface px-4 py-2.5">
                 <span class="text-sm">
                   <span class="font-bold text-ink">{{ account.roleKey | translate }}</span>
                   <span class="block text-ink-mute">{{ account.email }}</span>

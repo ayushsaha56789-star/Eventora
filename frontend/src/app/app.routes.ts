@@ -29,6 +29,14 @@ export const routes: Routes = [
           import('./features/vendor-detail/vendor-detail.page').then((m) => m.VendorDetailPage),
       },
       {
+        path: 'vendors/:slug/book',
+        title: 'titles.bookVendor',
+        canActivate: [roleGuard('CUSTOMER')],
+        data: protectedArea,
+        loadComponent: () =>
+          import('./features/bookings/booking-request.page').then((m) => m.BookingRequestPage),
+      },
+      {
         path: 'compare',
         title: 'titles.compare',
         loadComponent: () => import('./features/compare/compare.page').then((m) => m.ComparePage),
@@ -37,6 +45,12 @@ export const routes: Routes = [
         path: 'events/:code',
         title: 'titles.eventGuide',
         loadComponent: () => import('./features/event-guide/event-guide.page').then((m) => m.EventGuidePage),
+      },
+      {
+        // A guest's private reply page: no sign-in, the token in the link is the key.
+        path: 'rsvp/:token',
+        title: 'titles.rsvp',
+        loadComponent: () => import('./features/rsvp/rsvp.page').then((m) => m.RsvpPage),
       },
       {
         path: 'login',
@@ -73,12 +87,99 @@ export const routes: Routes = [
         loadComponent: () => import('./features/favourites/favourites.page').then((m) => m.FavouritesPage),
       },
       {
+        path: 'app/events',
+        title: 'titles.events',
+        canActivate: [roleGuard('CUSTOMER')],
+        data: protectedArea,
+        loadComponent: () => import('./features/events/events.page').then((m) => m.EventsPage),
+      },
+      {
+        path: 'app/events/new',
+        title: 'titles.newEvent',
+        canActivate: [roleGuard('CUSTOMER')],
+        data: protectedArea,
+        loadComponent: () => import('./features/events/event-form.page').then((m) => m.EventFormPage),
+      },
+      {
+        path: 'app/events/:id',
+        title: 'titles.event',
+        canActivate: [roleGuard('CUSTOMER')],
+        data: protectedArea,
+        loadComponent: () =>
+          import('./features/events/event-overview.page').then((m) => m.EventOverviewPage),
+      },
+      {
+        path: 'app/events/:id/edit',
+        title: 'titles.editEvent',
+        canActivate: [roleGuard('CUSTOMER')],
+        data: protectedArea,
+        loadComponent: () => import('./features/events/event-form.page').then((m) => m.EventFormPage),
+      },
+      {
+        path: 'app/events/:id/budget',
+        title: 'titles.budget',
+        canActivate: [roleGuard('CUSTOMER')],
+        data: protectedArea,
+        loadComponent: () => import('./features/planning/budget.page').then((m) => m.BudgetPage),
+      },
+      {
+        path: 'app/events/:id/checklist',
+        title: 'titles.checklist',
+        canActivate: [roleGuard('CUSTOMER')],
+        data: protectedArea,
+        loadComponent: () => import('./features/planning/checklist.page').then((m) => m.ChecklistPage),
+      },
+      {
+        path: 'app/events/:id/guests',
+        title: 'titles.guests',
+        canActivate: [roleGuard('CUSTOMER')],
+        data: protectedArea,
+        loadComponent: () => import('./features/planning/guests.page').then((m) => m.GuestsPage),
+      },
+      {
+        path: 'app/events/:id/invitation',
+        title: 'titles.invitation',
+        canActivate: [roleGuard('CUSTOMER')],
+        data: protectedArea,
+        loadComponent: () => import('./features/planning/invitation.page').then((m) => m.InvitationPage),
+      },
+      {
+        path: 'app/bookings',
+        title: 'titles.bookings',
+        canActivate: [roleGuard('CUSTOMER')],
+        data: { ...protectedArea, viewer: 'CUSTOMER' },
+        loadComponent: () => import('./features/bookings/bookings.page').then((m) => m.BookingsPage),
+      },
+      {
+        path: 'app/bookings/:id',
+        title: 'titles.booking',
+        canActivate: [roleGuard('CUSTOMER')],
+        data: { ...protectedArea, viewer: 'CUSTOMER' },
+        loadComponent: () =>
+          import('./features/bookings/booking-detail.page').then((m) => m.BookingDetailPage),
+      },
+      {
         path: 'vendor',
         title: 'titles.vendor',
         canActivate: [roleGuard('VENDOR')],
         data: protectedArea,
         loadComponent: () =>
           import('./features/dashboard/vendor-dashboard.page').then((m) => m.VendorDashboardPage),
+      },
+      {
+        path: 'vendor/bookings',
+        title: 'titles.requests',
+        canActivate: [roleGuard('VENDOR')],
+        data: { ...protectedArea, viewer: 'VENDOR' },
+        loadComponent: () => import('./features/bookings/bookings.page').then((m) => m.BookingsPage),
+      },
+      {
+        path: 'vendor/bookings/:id',
+        title: 'titles.booking',
+        canActivate: [roleGuard('VENDOR')],
+        data: { ...protectedArea, viewer: 'VENDOR' },
+        loadComponent: () =>
+          import('./features/bookings/booking-detail.page').then((m) => m.BookingDetailPage),
       },
       {
         path: 'admin',

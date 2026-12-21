@@ -68,6 +68,23 @@ describe('authInterceptor', () => {
     }
   });
 
+  it('never sends the token with a guest RSVP request', () => {
+    signIn();
+    setUp();
+
+    http.get('/api/rsvp/abc123').subscribe();
+    http.post('/api/rsvp/abc123', {}).subscribe();
+    http.get('/api/events/7/guests').subscribe();
+
+    for (const req of backend.match('/api/rsvp/abc123')) {
+      expect(req.request.headers.has('Authorization')).toBe(false);
+      req.flush(ok({}));
+    }
+    const host = backend.expectOne('/api/events/7/guests');
+    expect(host.request.headers.get('Authorization')).toBe(`Bearer ${TOKEN}`);
+    host.flush(ok({}));
+  });
+
   it('ends the session on a 401 and retries a GET once without the token', async () => {
     signIn();
     setUp();

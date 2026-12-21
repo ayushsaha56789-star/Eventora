@@ -14,8 +14,8 @@
             class="flex cursor-pointer items-start gap-3 rounded-3xl border-2 p-4 transition-all has-focus-visible:ring-4 has-focus-visible:ring-brand-300"
             [class]="
               accountType() === type
-                ? 'border-ink bg-lavender shadow-pop-sm'
-                : 'border-line bg-white hover:border-brand-400'
+                ? 'border-edge bg-lavender shadow-pop-sm'
+                : 'border-line bg-surface hover:border-brand-400'
             "
           >
             <input
@@ -27,7 +27,7 @@
               (change)="chooseAccountType($any(type))"
             />
             <span
-              class="grid size-10 shrink-0 place-items-center rounded-2xl border-2 border-ink"
+              class="grid size-10 shrink-0 place-items-center rounded-2xl border-2 border-edge"
               [class]="type === 'VENDOR' ? 'bg-peach' : 'bg-blush'"
             >
               <svg [lucideIcon]="type === 'VENDOR' ? 'store' : 'party-popper'" [size]="20"></svg>
@@ -45,9 +45,9 @@
     </fieldset>
 
     @if (isVendor()) {
-      <div class="grid gap-5 rounded-3xl border border-line bg-white p-5">
+      <div class="grid gap-5 rounded-3xl border border-line bg-surface p-5">
         <p class="flex items-start gap-2 text-sm text-ink-soft">
-          <svg lucideIcon="info" [size]="16" class="mt-0.5 shrink-0 text-brand-600"></svg>
+          <svg lucideIcon="info" [size]="16" class="mt-0.5 shrink-0 text-brand-700"></svg>
           {{ 'auth.register.vendorNote' | translate }}
         </p>
         <div>
@@ -228,7 +228,7 @@
         @for (lang of ['en', 'hi']; track lang) {
           <label
             class="flex cursor-pointer items-center gap-2 rounded-full border-2 px-4 py-2 text-sm font-bold has-focus-visible:ring-4 has-focus-visible:ring-brand-300"
-            [class]="form.controls.preferredLanguage.value === lang ? 'border-ink bg-lavender' : 'border-line bg-white'"
+            [class]="form.controls.preferredLanguage.value === lang ? 'border-edge bg-lavender' : 'border-line bg-surface'"
           >
             <input type="radio" class="accent-brand-600" formControlName="preferredLanguage" [value]="lang" />
             {{ 'lang.' + lang | translate }}

@@ -58,7 +58,7 @@ export function toBars<K extends string>(
       @let s = stats.value();
       <section class="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4" [attr.aria-label]="'dash.admin.totals' | translate">
         @for (tile of tiles(); track tile.key) {
-          <div class="rounded-3xl border border-line bg-white p-5">
+          <div class="rounded-3xl border border-line bg-surface p-5">
             <span class="grid size-10 place-items-center rounded-2xl bg-lavender text-brand-700">
               <svg [lucideIcon]="tile.icon" [size]="18"></svg>
             </span>
@@ -69,7 +69,7 @@ export function toBars<K extends string>(
       </section>
 
       <div class="mt-6 grid gap-6 lg:grid-cols-2">
-        <section class="rounded-3xl border border-line bg-white p-6" aria-labelledby="ad-roles">
+        <section class="rounded-3xl border border-line bg-surface p-6" aria-labelledby="ad-roles">
           <h2 id="ad-roles" class="font-bold text-ink">{{ 'dash.admin.usersByRole' | translate }}</h2>
           <ul class="mt-5 flex flex-col gap-4">
             @for (row of roleBars(); track row.key) {
@@ -86,7 +86,7 @@ export function toBars<K extends string>(
           </ul>
         </section>
 
-        <section class="rounded-3xl border border-line bg-white p-6" aria-labelledby="ad-status">
+        <section class="rounded-3xl border border-line bg-surface p-6" aria-labelledby="ad-status">
           <h2 id="ad-status" class="font-bold text-ink">{{ 'dash.admin.vendorsByStatus' | translate }}</h2>
           <ul class="mt-5 flex flex-col gap-4">
             @for (row of statusBars(); track row.key) {

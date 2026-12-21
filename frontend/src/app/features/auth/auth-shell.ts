@@ -21,7 +21,7 @@ import { TranslatePipe } from '@ngx-translate/core';
       </div>
 
       <aside class="relative hidden lg:block" aria-hidden="true">
-        <div class="sticky top-28 overflow-hidden rounded-5xl border-2 border-ink shadow-pop">
+        <div class="sticky top-28 overflow-hidden rounded-5xl border-2 border-edge shadow-pop">
           <img
             src="/images/misc/auth-side.webp"
             alt=""
@@ -30,9 +30,9 @@ import { TranslatePipe } from '@ngx-translate/core';
             decoding="async"
             class="aspect-[3/4] max-h-[calc(100dvh-9rem)] w-full object-cover"
           />
-          <div class="absolute inset-x-5 bottom-5 rounded-3xl border-2 border-ink bg-white/95 p-5 backdrop-blur">
+          <div class="absolute inset-x-5 bottom-5 rounded-3xl border-2 border-edge bg-surface/95 p-5 backdrop-blur">
             <p class="flex items-center gap-2 font-bold text-ink">
-              <svg lucideIcon="sparkles" [size]="18" class="text-brand-600"></svg>
+              <svg lucideIcon="sparkles" [size]="18" class="text-brand-700"></svg>
               {{ 'auth.side.title' | translate }}
             </p>
             <ul class="mt-3 flex flex-col gap-2 text-sm text-ink-soft">

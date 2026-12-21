@@ -57,3 +57,14 @@ Photos are free-licence images used for development and demo purposes. All of th
 | misc/auth-side.webp | https://www.pexels.com/photo/joyful-indian-wedding-couple-embrace-38922738/ | STAR FILM PRODUCTION | Pexels License |
 | misc/ai-planning.webp | https://www.pexels.com/photo/shallow-focus-of-a-person-taking-down-notes-on-the-table-8367849/ | Vlada Karpovich | Pexels License |
 | misc/cta-celebration.webp | https://www.pexels.com/photo/smiling-women-with-bride-in-traditional-clothing-19998663/ | Fliqa India | Pexels License |
+
+## Videos
+
+Clips are free-licence Pexels videos under the [Pexels License](https://www.pexels.com/license/), credited here although attribution is not required. Files live in `public/videos/`. Each clip was trimmed, cropped, re-encoded as H.264 without audio and stripped of metadata (the festival clip is also slowed to half speed), and each `-poster.webp` is a still frame from the same clip.
+
+| File | Source page | Photographer / creator | Licence |
+|---|---|---|---|
+| videos/hero.mp4, videos/hero-poster.webp | https://www.pexels.com/video/people-holding-sparklers-8811045/ | Yan Krukau | Pexels License |
+| videos/reel-wedding.mp4, videos/reel-wedding-poster.webp | https://www.pexels.com/video/the-bride-and-groom-are-dancing-with-colorful-powder-16047387/ | The Attraction click wedding film's maker | Pexels License |
+| videos/reel-party.mp4, videos/reel-party-poster.webp | https://www.pexels.com/video/people-celebrating-a-birthday-5805060/ | Tima Miroshnichenko | Pexels License |
+| videos/reel-festival.mp4, videos/reel-festival-poster.webp | https://www.pexels.com/video/vibrant-holi-celebration-in-jaipur-india-34580608/ | Hemant Singh Bisht | Pexels License |

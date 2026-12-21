@@ -11,6 +11,7 @@ import { CatalogApi } from '../../core/api/eventora-api';
 import { AuthService } from '../../core/auth/auth.service';
 import { CITY_SUGGESTIONS } from '../../core/cities';
 import { formatInr } from '../../core/format/price';
+import { AutoplayVideoDirective, canAutoplayVideo } from '../../shared/directives/autoplay-video.directive';
 import { CountUpDirective } from '../../shared/directives/count-up.directive';
 import { RevealDirective } from '../../shared/directives/reveal.directive';
 import { CategoryVisual } from '../../shared/ui/category-visual';
@@ -22,6 +23,36 @@ import { VendorCard } from '../../shared/ui/vendor-card';
 const INITIAL_EVENT_TILES = 12;
 const BUDGET_PRESETS = [50_000, 150_000, 300_000, 800_000];
 
+/** A muted background clip (or just a photo when `video` is null). Files live in public/. */
+interface Media {
+  poster: string;
+  video: string | null;
+}
+
+/** "Pick your vibe" cards. Each opens the guide for a real event type (`/events/:code`). */
+interface Vibe extends Media {
+  key: string;
+  event: string;
+}
+
+const HERO_MEDIA: Media = { poster: '/videos/hero-poster.webp', video: '/videos/hero.mp4' };
+
+const VIBES: readonly Vibe[] = [
+  { key: 'shaadi', event: 'wedding', poster: '/videos/reel-wedding-poster.webp', video: '/videos/reel-wedding.mp4' },
+  { key: 'party', event: 'birthday', poster: '/videos/reel-party-poster.webp', video: '/videos/reel-party.mp4' },
+  { key: 'festive', event: 'navratri', poster: '/videos/reel-festival-poster.webp', video: '/videos/reel-festival.mp4' },
+  { key: 'fest', event: 'college-fest', poster: '/images/events/college-fest.webp', video: null },
+];
+
+/** Bento layout for the services grid: a few tiles span two cells, the rest fill in around them. */
+const BENTO_SPANS: Record<number, string> = {
+  0: 'col-span-2 row-span-2',
+  4: 'row-span-2',
+  9: 'col-span-2',
+};
+
+const TOOL_TINTS = ['bg-lavender', 'bg-blush', 'bg-peach', 'bg-brand-100'];
+
 @Component({
   selector: 'ev-home-page',
   imports: [
@@ -29,6 +60,7 @@ const BUDGET_PRESETS = [50_000, 150_000, 300_000, 800_000];
     RouterLink,
     TranslatePipe,
     LucideDynamicIcon,
+    AutoplayVideoDirective,
     CountUpDirective,
     RevealDirective,
     CategoryVisual,
@@ -56,6 +88,27 @@ export class HomePage {
     const err = this.feed.error();
     return err ? toApiError(err) : null;
   });
+
+  // ---- Background videos ----
+  protected readonly heroMedia = HERO_MEDIA;
+  protected readonly vibes = VIBES;
+  /** One switch pauses every video on the page (WCAG 2.2.2 "Pause, Stop, Hide"). */
+  protected readonly videosPaused = signal(false);
+  /** Only offer the switch when something can actually play (not with reduced motion or Save-Data). */
+  protected readonly showVideoToggle =
+    canAutoplayVideo() && (HERO_MEDIA.video !== null || VIBES.some((v) => v.video !== null));
+
+  protected toggleVideos(): void {
+    this.videosPaused.update((paused) => !paused);
+  }
+
+  protected bentoSpan(index: number): string {
+    return BENTO_SPANS[index] ?? '';
+  }
+
+  protected toolTint(index: number): string {
+    return TOOL_TINTS[index % TOOL_TINTS.length];
+  }
 
   // ---- Hero search ----
   protected readonly searchEventType = signal('');

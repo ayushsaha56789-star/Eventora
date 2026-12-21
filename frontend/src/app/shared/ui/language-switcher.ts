@@ -12,7 +12,7 @@ import { LanguageService } from '../../core/i18n/language.service';
     <div
       role="group"
       [attr.aria-label]="'lang.label' | translate"
-      class="inline-flex items-center rounded-full border-2 border-ink bg-white p-0.5 text-sm font-bold"
+      class="inline-flex items-center rounded-full border-[1.5px] border-edge bg-surface p-0.5 text-sm font-bold"
     >
       @for (option of options; track option.code) {
         <button

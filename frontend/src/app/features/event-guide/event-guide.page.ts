@@ -8,6 +8,7 @@ import { of, switchMap } from 'rxjs';
 import { EventCategoryDetail } from '../../core/api/api.models';
 import { ApiError, toApiError } from '../../core/api/api-error';
 import { CatalogApi, VendorApi } from '../../core/api/eventora-api';
+import { AuthService } from '../../core/auth/auth.service';
 import { BUDGET_MAX, parseBudget, splitBudget } from '../../core/format/budget';
 import { formatInr } from '../../core/format/price';
 import { TranslatedTitleStrategy } from '../../core/i18n/translated-title.strategy';
@@ -45,9 +46,14 @@ export class EventGuidePage {
   private readonly vendorsApi = inject(VendorApi);
   private readonly translate = inject(TranslateService);
   private readonly titles = inject(TranslatedTitleStrategy);
+  private readonly auth = inject(AuthService);
 
   /** From the `:code` path parameter. */
   readonly code = input.required<string>();
+
+  protected readonly signedIn = this.auth.isAuthenticated;
+  /** Guests (who sign in on the way) and customers can start planning; vendors and admins can't. */
+  protected readonly canPlan = computed(() => !this.signedIn() || this.auth.role() === 'CUSTOMER');
 
   protected readonly budgetPresets = BUDGET_PRESETS;
   protected readonly budgetMax = BUDGET_MAX;
