@@ -70,11 +70,55 @@ The response envelope and error format are described in [ARCHITECTURE.md](ARCHIT
 | GET/POST | `/api/events` | C | My events, soonest first / create an event (201). Rules: `eventType` is a code from `/api/categories/events` (`custom` needs `customCategoryName`); the date is today or later and within 3 years; `startTime` and `endTime` are both empty or both set, with the end after the start. At most 100 events (409 `EVENTS_LIMIT`) | ✅ |
 | GET/PUT/DELETE | `/api/events/{id}` | member / OWNER,EDITOR / OWNER | Read, replace or delete. Another user's event gives 404. With open bookings the date and times can't change (409 `EVENT_HAS_ACTIVE_BOOKINGS`). An event with any booking can't be deleted (409 `EVENT_HAS_BOOKINGS`) | ✅ |
 | GET | `/api/events/{id}/overview` | member | `{event, bookingsByStatus, openBookings, agreedTotal, paidTotal, budgetRemaining, daysToGo}`. Tasks and RSVPs are added in P4 | ✅ |
-| GET/POST | `/api/events/{id}/members` | member / OWNER | Collaborators / invite by email | P8 |
-| PATCH/DELETE | `/api/events/{id}/members/{memberId}` | OWNER | Change a role or remove a member | P8 |
-| POST | `/api/events/invites/{token}/accept` | auth | Accept a collaboration invite | P8 |
-| GET/POST | `/api/events/{id}/shortlist` · `/shortlist/{itemId}/vote` | member | Shared shortlist and voting | P8 |
+| GET/POST | `/api/events/{id}/members` | member / OWNER | The team `{eventId, myRole, myMemberId, canManage, memberLimit, members}` / invite by email: `{email, role: EDITOR \| VIEWER}` → the new member row (201) with its link code | P8 |
+| PATCH | `/api/events/{id}/members/{memberId}` | OWNER | Change a role: `{role: EDITOR \| VIEWER}` → the member row | P8 |
+| DELETE | `/api/events/{id}/members/{memberId}` | OWNER / the member | The owner removes someone or cancels an invitation; a member removes their own row to leave | P8 |
+| POST | `/api/events/{id}/members/{memberId}/link` | OWNER | A new private link for an invitation that hasn't been accepted (open, expired or declined; a declined one goes back to INVITED). The old link stops working. Returns the member row | P8 |
+| GET | `/api/events/invites/{token}` | public | What the private link shows before signing in (below). Rate-limited (429 `TOO_MANY_REQUESTS`) | P8 |
+| POST | `/api/events/invites/{token}/accept` | C | Join the event: `{eventId, role}` | P8 |
+| POST | `/api/events/invites/{token}/decline` | public | Say no; no account needed. Returns the updated preview | P8 |
+| GET/POST | `/api/events/{id}/shortlist` | member / OWNER,EDITOR | The shortlist `{eventId, canAdd, canVote, limit, items}` / add `{vendorSlug, packageId \| null, note \| null}` → the item (201) | P8 |
+| DELETE | `/api/events/{id}/shortlist/{itemId}` | OWNER,EDITOR or whoever added it | Remove an option and its votes | P8 |
+| POST | `/api/events/{id}/shortlist/{itemId}/vote` | member | `{vote: UP \| DOWN \| null}`; `null` takes the vote back. Returns the item | P8 |
 | GET | `/api/events/{id}/calendar.ics` | member | Calendar export | P4 |
+
+### Planning together (Phase 8)
+
+The frontend for these is built: the **Team** tab of each event (`/app/events/:id/team`) and the invitation page (`/join/:token`). Until the endpoints exist, both pages say the feature goes live with the next server update and send nothing. The shapes are in `frontend/src/app/core/api/team.models.ts`. In short:
+
+- **Members.** Each row is `{ id, role: OWNER | EDITOR | VIEWER, status: INVITED | ACCEPTED | DECLINED, name, email, you, invitedAt, respondedAt, inviteToken, inviteExpiresAt }`.
+  - The owner's own row is created with the event (`ACCEPTED`, `invitedAt` null). There is only one OWNER, and that role can't be given, changed or removed.
+  - `name` is set once someone accepts.
+  - `email` goes to the owner, and to each member for their own row; others get null.
+  - `inviteToken` goes to the owner only, while the invitation is not accepted. It is at least 32 random bytes, base64url without padding (43 characters, `[A-Za-z0-9_-]`). Store only its hash; the page builds the link `/join/{token}`.
+  - Invitations expire after 14 days (`inviteExpiresAt`).
+  - `memberLimit` counts everyone except declined invitations, the owner included (for example 10).
+  - `canManage` is true for the owner while the event is being planned (not cancelled or completed).
+- **Invitation preview.** `{ event: { title, eventType, customCategoryName, eventDate, city, demo }, invitedBy, role, inviteEmail, status, open, closedReason: ACCEPTED | DECLINED | EXPIRED | EVENT_CLOSED | null, expiresAt }`.
+  - `inviteEmail` is masked (`as***@example.com`), so the link doesn't reveal the address.
+  - An unknown token is 404 `NOT_FOUND`, the same as one that never existed.
+  - Accepting needs a CUSTOMER account whose email matches the invitation (403 `INVITE_EMAIL_MISMATCH` otherwise).
+- **Shortlist items.** `{ id, vendor: { slug, businessName, city, primaryCategory, ratingAvg, reviewCount, coverImageUrl, demo }, package: { id, name, price, priceUnit, demo } | null, note, addedBy: { memberId, name }, addedAt, up, down, myVote, votes: [{ memberId, name, vote, you }], available, canRemove }`.
+  - `package` null means the vendor in general, with no package chosen.
+  - `note` is at most 300 characters, trimmed; empty becomes null.
+  - `available` turns false once the vendor or package is no longer offered (paused, deleted or the vendor suspended). Votes on it are refused.
+  - `limit` is the most options per event (for example 30). Prices and ratings come from the vendor's own data; nothing is invented.
+  - `canAdd` is for the owner and editors, `canVote` for every member, both only while the event is being planned.
+- **Who paid.** Each expense in `GET /api/events/{id}/budget` gains `paidBy: { memberId, name } | null`. A server without this leaves `paidBy` out, and the Team page says so. The split between members is worked out on the page; no money moves through the app.
+- **Rights.** Every endpoint checks the caller's membership on the server. A non-member gets 404, like any other event that isn't theirs. Editors can do what the owner can except manage people; viewers read and vote.
+- Error codes:
+  - `MEMBER_EXISTS` (409): the email is already a member or has an open invitation.
+  - `MEMBERS_LIMIT` (409)
+  - `CANNOT_INVITE_SELF` (400)
+  - `OWNER_ROLE_FIXED` (409)
+  - `OWNER_CANNOT_LEAVE` (409)
+  - `INVITE_EMAIL_MISMATCH` (403)
+  - `INVITE_CLOSED` (409): accepted, declined, expired or the event closed. The page reloads the preview.
+  - `SHORTLIST_DUPLICATE` (409): the same vendor and package is already on the list.
+  - `SHORTLIST_LIMIT` (409)
+  - `PACKAGE_NOT_OF_VENDOR` (400)
+  - `PAYER_NOT_MEMBER` (400): the payer must be an accepted member.
+  - `FORBIDDEN` (403): a member without the right role.
 
 ## /api/bookings
 "Party" means the booking's customer or vendor. Anyone else gets 404; admins get 403 until their tools arrive in P7. Times are India time. Every detail response has `actions`, the list of what the caller may do next.
@@ -125,6 +169,7 @@ Payments are **simulated**: they record what the two parties say happened, and n
 | GET | `/api/events/{id}/budget/export?format=csv\|pdf` | member | Export | P4 |
 | GET/POST | `/api/events/{id}/expenses` | member / OWNER,EDITOR | Expenses | P4 |
 | PUT/DELETE | `/api/expenses/{id}` | OWNER,EDITOR | Update or delete | P4 |
+| PUT | `/api/events/{id}/expenses/{expenseId}/paid-by` | OWNER,EDITOR | Record who paid: `{memberId \| null}`, an accepted member of the event or null to clear. Returns the expense with `paidBy` | P8 |
 
 ## /api/tasks and schedule
 | Method | Path | Access | Purpose | Status |
