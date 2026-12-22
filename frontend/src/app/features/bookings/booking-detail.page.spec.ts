@@ -264,6 +264,20 @@ describe('BookingDetailPage', () => {
     });
   });
 
+  describe('report a problem', () => {
+    it('sends the customer to their complaints page with this booking chosen', async () => {
+      const root = await asCustomer(testDetail());
+      const link = root.querySelector('a[href="/app/complaints?booking=41"]');
+      expect(link?.textContent?.trim()).toBe(t('complaints.reportLink'));
+    });
+
+    it('sends the vendor to the vendor complaints page', async () => {
+      const root = await asVendor(testDetail());
+      expect(root.querySelector('a[href="/vendor/complaints?booking=41"]')).not.toBeNull();
+      expect(root.querySelector('a[href^="/app/complaints"]')).toBeNull();
+    });
+  });
+
   describe('where it stands', () => {
     it('gives the reason a request was turned down', async () => {
       const root = await asCustomer(

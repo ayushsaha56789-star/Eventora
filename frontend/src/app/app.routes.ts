@@ -1,6 +1,8 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard, roleGuard } from './core/auth/auth.guards';
 import { REQUIRES_AUTH } from './core/auth/auth.service';
+import { ADMIN_ROUTES } from './features/admin/admin.routes';
+import { COMPLAINT_ROUTES } from './features/complaints/complaints.routes';
 
 /** Marks routes that need a signed-in user (see AuthService.endSession). */
 const protectedArea = { [REQUIRES_AUTH]: true };
@@ -258,6 +260,8 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/dashboard/admin-dashboard.page').then((m) => m.AdminDashboardPage),
       },
+      ...ADMIN_ROUTES,
+      ...COMPLAINT_ROUTES,
       {
         path: 'account',
         title: 'titles.account',

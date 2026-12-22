@@ -324,7 +324,22 @@ The vendor sidebar now links every tool, and nothing is "Soon" any more. The con
 
 ## Phase 7: Admin dashboard
 
-- [ ] Users, vendor verification, categories, bookings, payments, reviews, complaints, reports, settings and audit log
+### Frontend (built and unit-tested; waits for its backend)
+
+The admin sidebar now links every admin tool, and the overview has a shortcut to each one plus a "Review now" link when vendors are waiting. The contract is in `docs/API.md` under `/api/admin` and `/api/complaints`. Until an endpoint exists, its page says "This admin tool isn't available on this server yet" and changes nothing. Each page shows only the actions the server allows for each row. After a conflict, it offers a refresh. Rows from demo data are labelled.
+
+- [x] **Users**, `/admin/users`. Every account, with search and role and status filters. Suspend or reactivate with a reason. An admin's own account is marked and has no suspend button.
+- [x] **Vendor verification**, `/admin/vendors` and `/admin/vendors/:id`. The queue, filtered by status, with search. The detail page shows the full profile, bookings by status and the vendor's audit history. Approve, reject, suspend and reinstate, with a reason where one is needed.
+- [x] **Categories**, `/admin/categories`. Event and vendor categories: add, edit, and delete when unused.
+- [x] **Bookings and payments**, `/admin/bookings` and `/admin/payments`. Read only. Bookings can be filtered by status and searched; payments are filtered by status and method. Payments show totals for confirmed, refunded and awaiting confirmation. A note says payments are records and no money moves.
+- [x] **Reviews**, `/admin/reviews`. Reported reviews first, with the report count and the latest reason. Hide (with a note) or publish.
+- [x] **Complaints**, `/admin/complaints`. Take, resolve (with a note), close or reopen.
+- [x] **Reports**, `/admin/reports`. Sign-ups, bookings, amounts recorded, categories and cities over 3, 6 or 12 months, drawn as CSS and SVG charts with no chart library. Sample data is left out unless the admin includes it, and the page says how many sample rows were counted.
+- [x] **Settings**, `/admin/settings`. On/off, number and text settings, whichever the server returns. Only changed values are sent, and refused values are marked next to their field.
+- [x] **Activity log**, `/admin/activity`. Every admin change, newest first, filtered by action and target, with links to vendors.
+- [x] **Help & complaints** for customers and vendors, `/app/complaints` and `/vendor/complaints`, linked from both sidebars. A form, with an optional booking, and the list of the user's complaints with their status and the admin's reply. "Report a problem" on each booking page opens the form with that booking chosen.
+- [x] Tests: 897 frontend unit tests pass in total, of which 141 are new for Phase 7. The production build is clean, the first load is 530 kB (budget 600 kB), and English and Hindi have the same keys.
+- [ ] **Backend not built yet.** Apart from `GET /api/admin/stats`, the `/api/admin/*` and `/api/complaints*` endpoints don't exist. They will be built when the user moves on to the backend.
 
 ## Phase 8: Advanced polish
 

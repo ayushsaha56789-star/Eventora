@@ -291,6 +291,15 @@
       </section>
 
       <ev-booking-timeline [history]="d.history" [viewer]="viewer()" />
+
+      <a
+        [routerLink]="vendor ? '/vendor/complaints' : '/app/complaints'"
+        [queryParams]="{ booking: b.id }"
+        class="inline-flex items-center gap-2 self-start px-1 text-sm font-bold text-brand-700 hover:underline"
+      >
+        <svg lucideIcon="flag" [size]="16"></svg>
+        {{ 'complaints.reportLink' | translate }}
+      </a>
     </aside>
   </div>
 } @else {

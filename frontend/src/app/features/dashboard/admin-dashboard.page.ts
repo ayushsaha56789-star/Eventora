@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AdminStats, Role, VerificationStatus } from '../../core/api/api.models';
@@ -37,9 +38,23 @@ export function toBars<K extends string>(
   });
 }
 
+/** Shortcuts to the admin tools, in sidebar order. */
+export const ADMIN_TOOLS: readonly { labelKey: string; icon: string; link: string }[] = [
+  { labelKey: 'dash.nav.vendorApprovals', icon: 'shield-check', link: '/admin/vendors' },
+  { labelKey: 'dash.nav.users', icon: 'users', link: '/admin/users' },
+  { labelKey: 'dash.nav.categories', icon: 'layout-grid', link: '/admin/categories' },
+  { labelKey: 'dash.nav.adminBookings', icon: 'ticket', link: '/admin/bookings' },
+  { labelKey: 'dash.nav.adminPayments', icon: 'wallet', link: '/admin/payments' },
+  { labelKey: 'dash.nav.adminReviews', icon: 'star', link: '/admin/reviews' },
+  { labelKey: 'dash.nav.adminComplaints', icon: 'flag', link: '/admin/complaints' },
+  { labelKey: 'dash.nav.adminReports', icon: 'chart-column', link: '/admin/reports' },
+  { labelKey: 'dash.nav.adminSettings', icon: 'settings', link: '/admin/settings' },
+  { labelKey: 'dash.nav.adminActivity', icon: 'history', link: '/admin/activity' },
+];
+
 @Component({
   selector: 'ev-admin-dashboard-page',
-  imports: [TranslatePipe, LucideDynamicIcon, ErrorState, DashboardHeading],
+  imports: [RouterLink, TranslatePipe, LucideDynamicIcon, ErrorState, DashboardHeading],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ev-dashboard-heading
@@ -102,9 +117,12 @@ export function toBars<K extends string>(
             }
           </ul>
           @if ((s.vendorsByStatus.PENDING ?? 0) > 0) {
-            <p class="mt-5 flex items-start gap-2 rounded-2xl bg-warning-soft px-4 py-3 text-sm text-warning">
-              <svg lucideIcon="hourglass" [size]="16" class="mt-0.5 shrink-0"></svg>
-              {{ 'dash.admin.pendingNote' | translate: { count: s.vendorsByStatus.PENDING } }}
+            <p class="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-warning-soft px-4 py-3 text-sm text-warning">
+              <svg lucideIcon="hourglass" [size]="16" class="shrink-0"></svg>
+              <span>{{ 'dash.admin.pendingCount' | translate: { count: s.vendorsByStatus.PENDING } }}</span>
+              <a routerLink="/admin/vendors" class="font-bold underline underline-offset-2 hover:no-underline">
+                {{ 'dash.admin.reviewNow' | translate }}
+              </a>
             </p>
           }
         </section>
@@ -115,7 +133,25 @@ export function toBars<K extends string>(
           {{ 'dash.admin.demoUsers' | translate: { count: s.demoUsers } }}
         </p>
       }
-      <p class="mt-2 text-sm text-ink-mute">{{ 'dash.admin.toolsSoon' | translate }}</p>
+      <section class="mt-8" aria-labelledby="ad-tools">
+        <h2 id="ad-tools" class="font-bold text-ink">{{ 'dash.admin.tools' | translate }}</h2>
+        <ul class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          @for (tool of tools; track tool.link) {
+            <li>
+              <a
+                [routerLink]="tool.link"
+                class="flex h-full items-center gap-3 rounded-2xl border border-line bg-surface p-4 font-semibold text-ink transition hover:border-brand-400 hover:text-brand-700"
+              >
+                <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-lavender text-brand-700">
+                  <svg [lucideIcon]="tool.icon" [size]="17"></svg>
+                </span>
+                {{ tool.labelKey | translate }}
+              </a>
+            </li>
+          }
+        </ul>
+        <p class="mt-3 text-sm text-ink-mute">{{ 'dash.admin.toolsNote' | translate }}</p>
+      </section>
     } @else {
       <div class="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
         @for (i of [1, 2, 3, 4]; track i) {
@@ -134,6 +170,7 @@ export class AdminDashboardPage {
   private readonly auth = inject(AuthService);
 
   protected readonly name = computed(() => firstName(this.auth.user()?.fullName));
+  protected readonly tools = ADMIN_TOOLS;
   protected readonly stats = rxResource({ stream: () => this.admin.stats() });
   protected readonly error = computed<ApiError | null>(() => {
     const err = this.stats.error();

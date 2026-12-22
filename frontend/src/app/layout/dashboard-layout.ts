@@ -30,6 +30,7 @@ const NAV: Record<Role, DashNavItem[]> = {
     { labelKey: 'dash.nav.messages', icon: 'messages-square', link: '/app/messages' },
     // Budget, checklist, guests and invitation are tabs of each event, reached from "My events".
     { labelKey: 'dash.nav.assistant', icon: 'bot', link: '/app/assistant' },
+    { labelKey: 'dash.nav.complaints', icon: 'flag', link: '/app/complaints' },
   ],
   VENDOR: [
     { labelKey: 'dash.nav.overview', icon: 'layout-dashboard', link: '/vendor', exact: true },
@@ -41,12 +42,20 @@ const NAV: Record<Role, DashNavItem[]> = {
     { labelKey: 'dash.nav.services', icon: 'package', link: '/vendor/services' },
     { labelKey: 'dash.nav.earnings', icon: 'trending-up', link: '/vendor/earnings' },
     { labelKey: 'dash.nav.reviews', icon: 'star', link: '/vendor/reviews' },
+    { labelKey: 'dash.nav.complaints', icon: 'flag', link: '/vendor/complaints' },
   ],
   ADMIN: [
     { labelKey: 'dash.nav.overview', icon: 'layout-dashboard', link: '/admin', exact: true },
-    { labelKey: 'dash.nav.vendorApprovals', icon: 'shield-check' },
-    { labelKey: 'dash.nav.users', icon: 'users' },
-    { labelKey: 'dash.nav.categories', icon: 'layout-grid' },
+    { labelKey: 'dash.nav.vendorApprovals', icon: 'shield-check', link: '/admin/vendors' },
+    { labelKey: 'dash.nav.users', icon: 'users', link: '/admin/users' },
+    { labelKey: 'dash.nav.categories', icon: 'layout-grid', link: '/admin/categories' },
+    { labelKey: 'dash.nav.adminBookings', icon: 'ticket', link: '/admin/bookings' },
+    { labelKey: 'dash.nav.adminPayments', icon: 'wallet', link: '/admin/payments' },
+    { labelKey: 'dash.nav.adminReviews', icon: 'star', link: '/admin/reviews' },
+    { labelKey: 'dash.nav.adminComplaints', icon: 'flag', link: '/admin/complaints' },
+    { labelKey: 'dash.nav.adminReports', icon: 'chart-column', link: '/admin/reports' },
+    { labelKey: 'dash.nav.adminSettings', icon: 'settings', link: '/admin/settings' },
+    { labelKey: 'dash.nav.adminActivity', icon: 'history', link: '/admin/activity' },
   ],
 };
 

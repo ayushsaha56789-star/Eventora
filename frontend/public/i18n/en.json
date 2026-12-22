@@ -55,7 +55,19 @@
     "studioCalendar": "Calendar",
     "messages": "Messages",
     "studioEarnings": "Earnings",
-    "studioReviews": "Reviews"
+    "studioReviews": "Reviews",
+    "adminVendors": "Vendor verification",
+    "adminVendor": "Vendor review",
+    "complaints": "Help & complaints",
+    "adminBookings": "All bookings",
+    "adminPayments": "Payment records",
+    "adminReviews": "Review moderation",
+    "adminComplaints": "Complaints",
+    "adminUsers": "Users",
+    "adminCategories": "Categories",
+    "adminReports": "Reports",
+    "adminSettings": "Platform settings",
+    "adminActivity": "Activity log"
   },
   "common": {
     "retry": "Try again",
@@ -223,7 +235,15 @@
     "PACKAGE_IN_USE": "A booking uses this package, so it can't be deleted. Pause it instead.",
     "SERVICE_IN_USE": "A booking uses this service, so it can't be deleted. Pause it instead.",
     "REVIEW_NOT_ALLOWED": "You can review a vendor once your booking with them is completed.",
-    "ALREADY_REVIEWED": "You've already reviewed this booking."
+    "ALREADY_REVIEWED": "You've already reviewed this booking.",
+    "INVALID_VERIFICATION_TRANSITION": "That vendor's status has already changed. Refresh to see where it stands.",
+    "CANNOT_CHANGE_SELF": "You can't change your own account here.",
+    "CATEGORY_CODE_TAKEN": "Another category already uses this code.",
+    "CATEGORY_IN_USE": "This category is in use, so it can't be deleted. Switch it off instead.",
+    "INVALID_REVIEW_STATUS": "That review has already changed. Refresh to see where it stands.",
+    "INVALID_COMPLAINT_TRANSITION": "That complaint has already changed. Refresh to see where it stands.",
+    "SETTING_UNKNOWN": "One of these settings doesn't exist on the server any more. Refresh the page.",
+    "SETTING_INVALID": "One of the values isn't allowed. Check the highlighted settings."
   },
   "validation": {
     "server": "{{fallback}}",
@@ -862,7 +882,15 @@
       "photos": "Photos",
       "messages": "Messages",
       "earnings": "Earnings",
-      "reviews": "Reviews"
+      "reviews": "Reviews",
+      "adminBookings": "Bookings",
+      "adminPayments": "Payments",
+      "adminReviews": "Reviews",
+      "adminComplaints": "Complaints",
+      "adminReports": "Reports",
+      "adminSettings": "Settings",
+      "adminActivity": "Activity log",
+      "complaints": "Help & complaints"
     },
     "customer": {
       "greeting": "Hi {{name}}, let's plan something",
@@ -951,7 +979,11 @@
       "vendorsByStatus": "Vendors by status",
       "pendingNote": "Vendors waiting for review: {{count}}. Approval tools are coming soon.",
       "demoUsers": "Demo accounts included in these numbers: {{count}}.",
-      "toolsSoon": "Vendor approvals, user management and category editing are coming soon."
+      "toolsSoon": "Vendor approvals, user management and category editing are coming soon.",
+      "pendingCount": "Vendors waiting for review: {{count}}.",
+      "reviewNow": "Review them",
+      "tools": "Admin tools",
+      "toolsNote": "If this server doesn't have a tool's admin API yet, its page says so and nothing is changed."
     }
   },
   "account": {
@@ -2648,5 +2680,545 @@
       "body": "The copy of the app on this device is out of date and can't keep working."
     },
     "reload": "Reload"
+  },
+  "admin": {
+    "notOnServer": {
+      "title": "This admin tool isn't available on this server yet",
+      "body": "The page is ready, but the backend running here doesn't have this part of the admin API yet. Nothing has been changed.",
+      "check": "Check again"
+    },
+    "loading": "Loading…",
+    "pages": "Pages",
+    "pageOf": "Page {{page}} of {{total}}",
+    "search": "Search",
+    "clearSearch": "Clear",
+    "all": "All",
+    "reason": "Reason",
+    "reasonHint": "Saved in the audit log.",
+    "vendors": {
+      "title": "Vendor verification",
+      "lead": "Check new vendors before they appear in the marketplace, and act on vendors already listed.",
+      "filter": "Show vendors by status",
+      "search": "Business, owner, email or city",
+      "tabs": {
+        "PENDING": "Waiting for review",
+        "APPROVED": "Approved",
+        "REJECTED": "Rejected",
+        "SUSPENDED": "Suspended",
+        "ALL": "All vendors"
+      },
+      "empty": {
+        "PENDING": "No vendors are waiting for review",
+        "APPROVED": "No approved vendors yet",
+        "REJECTED": "No rejected vendors",
+        "SUSPENDED": "No suspended vendors",
+        "ALL": "No vendors yet"
+      },
+      "noMatches": "No vendors match your search",
+      "noMatchesBody": "Try a different name, email or city, or clear the search.",
+      "count": "{{count}} vendors",
+      "accountSuspended": "Account suspended",
+      "offer": "{{services}} services · {{packages}} packages",
+      "joined": "Joined {{date}}",
+      "review": "Review",
+      "actions": {
+        "APPROVE": "Approve",
+        "REJECT": "Reject",
+        "SUSPEND": "Suspend",
+        "REINSTATE": "Reinstate"
+      },
+      "confirm": {
+        "APPROVE": "Approve {{name}}? Their profile and packages will appear in the marketplace.",
+        "REJECT": "Reject {{name}}? They stay out of the marketplace and see your reason.",
+        "SUSPEND": "Suspend {{name}}? They leave the marketplace and can't get new requests. Existing bookings are kept.",
+        "REINSTATE": "Reinstate {{name}}? Their profile goes back into the marketplace."
+      },
+      "reasonLabel": "Reason (the vendor will see this)",
+      "reasonHint": "Say what to fix, for example missing details or photos. Saved in the audit log.",
+      "done": {
+        "APPROVE": "{{name}} is approved and now in the marketplace.",
+        "REJECT": "{{name}} was rejected.",
+        "SUSPEND": "{{name}} was suspended.",
+        "REINSTATE": "{{name}} was reinstated."
+      }
+    },
+    "actionMissing": "That didn't work: the item no longer exists, or this server doesn't support this action yet. Refresh to check.",
+    "bookings": {
+      "title": "All bookings",
+      "lead": "Every booking on Eventora, for oversight. Customers and vendors manage their own bookings; admins can't change them here.",
+      "filter": "Show bookings by status",
+      "search": "Booking reference, customer or vendor",
+      "empty": "No bookings yet",
+      "emptyStatus": "No bookings with this status",
+      "noMatches": "No bookings match your search",
+      "noMatchesBody": "Try a booking reference such as EV-2026-00012, or a customer or vendor name.",
+      "count": "{{count}} bookings",
+      "customer": "Customer",
+      "vendor": "Vendor",
+      "requested": "Requested {{date}}"
+    },
+    "payments": {
+      "title": "Payment records",
+      "lead": "Payments that customers and vendors have recorded against their bookings.",
+      "noMoneyMoved": "Eventora doesn't take, hold or send money. These are records of payments made outside the app (UPI, bank transfer, cash or card), entered by customers and vendors. Admins can't change them here.",
+      "statusFilter": "Show payments by status",
+      "methodFilter": "Show payments by method",
+      "empty": "No payments recorded yet",
+      "emptyBody": "Payments appear here once customers or vendors record them on a booking.",
+      "noMatches": "No payments match these filters",
+      "noMatchesBody": "Choose \"All\" on a filter to see more.",
+      "totals": {
+        "title": "Totals for these filters",
+        "note": "Sums of every matching record, not just this page. This is not money held by Eventora.",
+        "confirmed": "Confirmed",
+        "awaiting": "Awaiting confirmation",
+        "refunded": "Refunded"
+      },
+      "count": "{{count}} payment records",
+      "parties": "{{customer}} → {{vendor}}",
+      "paidAt": "Paid {{when}}",
+      "recordedAt": "Recorded {{when}}",
+      "simulated": "Simulated – no money moved"
+    },
+    "reviews": {
+      "title": "Review moderation",
+      "lead": "Check reviews that people have reported, and hide ones that break the rules. Hidden reviews stay saved and can be published again.",
+      "filter": "Show reviews by status",
+      "tabs": {
+        "FLAGGED": "Reported",
+        "PUBLISHED": "Published",
+        "HIDDEN": "Hidden",
+        "ALL": "All reviews"
+      },
+      "status": {
+        "FLAGGED": "Reported",
+        "PUBLISHED": "Published",
+        "HIDDEN": "Hidden"
+      },
+      "empty": {
+        "FLAGGED": "No reported reviews. All clear!",
+        "PUBLISHED": "No published reviews yet",
+        "HIDDEN": "No hidden reviews",
+        "ALL": "No reviews yet"
+      },
+      "count": "{{count}} reviews",
+      "rating": "{{rating}} out of 5",
+      "verified": "Verified booking",
+      "by": "By {{customer}}",
+      "reports": "Reports: {{count}}",
+      "lastReason": "Latest reason: {{reason}}",
+      "vendorReply": "Vendor's reply",
+      "actions": {
+        "KEEP": "Keep published",
+        "PUBLISH": "Publish",
+        "HIDE": "Hide"
+      },
+      "confirm": {
+        "KEEP": "Keep this review on {{vendor}}'s profile? Its reports will be cleared.",
+        "PUBLISH": "Publish this review on {{vendor}}'s profile again?",
+        "HIDE": "Hide this review from {{vendor}}'s profile? It stays saved and can be published again."
+      },
+      "noteLabel": "Why are you hiding it?",
+      "done": {
+        "KEEP": "The review stays on {{vendor}}'s profile and its reports were cleared.",
+        "PUBLISH": "The review is back on {{vendor}}'s profile.",
+        "HIDE": "The review is hidden from {{vendor}}'s profile."
+      },
+      "search": "Vendor, customer or review text",
+      "noMatches": "No reviews match your search",
+      "noMatchesBody": "Try a vendor or customer name, a word from the review, or clear the search."
+    },
+    "complaints": {
+      "title": "Complaints",
+      "lead": "Complaints raised by customers and vendors. Take one to handle it, then write down how it was resolved.",
+      "filter": "Show complaints by status",
+      "tabs": {
+        "OPEN": "Open",
+        "IN_REVIEW": "In review",
+        "RESOLVED": "Resolved",
+        "CLOSED": "Closed",
+        "ALL": "All complaints"
+      },
+      "status": {
+        "OPEN": "Open",
+        "IN_REVIEW": "In review",
+        "RESOLVED": "Resolved",
+        "CLOSED": "Closed"
+      },
+      "empty": {
+        "OPEN": "No open complaints",
+        "IN_REVIEW": "No complaints in review",
+        "RESOLVED": "No resolved complaints",
+        "CLOSED": "No closed complaints",
+        "ALL": "No complaints yet"
+      },
+      "count": "{{count}} complaints",
+      "raisedBy": "Raised by {{name}} ({{role}})",
+      "assigned": "Handled by {{name}}",
+      "unassigned": "Not taken yet",
+      "raisedOn": "Raised {{date}}",
+      "updated": "Updated {{when}}",
+      "resolution": "Resolution",
+      "actions": {
+        "TAKE": "Take it",
+        "RESOLVE": "Resolve",
+        "CLOSE": "Close",
+        "REOPEN": "Reopen"
+      },
+      "confirm": {
+        "TAKE": "Take \"{{subject}}\"? It moves to In review, with you as the admin handling it.",
+        "RESOLVE": "Resolve \"{{subject}}\"? Write down what was done.",
+        "CLOSE": "Close \"{{subject}}\"? No more work will be done on it.",
+        "REOPEN": "Reopen \"{{subject}}\"? It goes back on the list to be handled."
+      },
+      "resolutionLabel": "Resolution",
+      "resolutionHint": "Say what was done to sort it out. Saved with the complaint and in the audit log.",
+      "done": {
+        "TAKE": "You're now handling \"{{subject}}\".",
+        "RESOLVE": "\"{{subject}}\" is resolved.",
+        "CLOSE": "\"{{subject}}\" is closed.",
+        "REOPEN": "\"{{subject}}\" is reopened."
+      },
+      "search": "Subject, booking reference or name",
+      "noMatches": "No complaints match your search",
+      "noMatchesBody": "Try a booking reference, the name of whoever raised it, or clear the search."
+    },
+    "users": {
+      "title": "Users",
+      "lead": "Every customer, vendor and admin account. Suspend an account to stop it signing in; nothing is deleted.",
+      "roleFilter": "Show users by role",
+      "statusFilter": "Show users by account status",
+      "search": "Name, email or phone",
+      "status": {
+        "ACTIVE": "Active",
+        "SUSPENDED": "Suspended"
+      },
+      "empty": "No users yet",
+      "emptyFiltered": "No users with these filters",
+      "emptyFilteredBody": "Try another role or status, or choose All.",
+      "noMatches": "No users match your search",
+      "noMatchesBody": "Try a different name, email or phone number, or clear the search.",
+      "count": "{{count}} users",
+      "you": "This is you",
+      "youNote": "You can't change your own account here.",
+      "business": "Business: {{name}}",
+      "bookingsMade": "{{count}} bookings made",
+      "bookingsReceived": "{{count}} bookings received",
+      "lastLogin": "Last sign-in {{when}}",
+      "neverSignedIn": "Never signed in",
+      "joined": "Joined {{date}}",
+      "actions": {
+        "SUSPENDED": "Suspend",
+        "ACTIVE": "Reactivate"
+      },
+      "confirm": {
+        "SUSPENDED": "Suspend {{name}}? They won't be able to sign in until you reactivate the account. Their bookings and data are kept.",
+        "ACTIVE": "Reactivate {{name}}? They can sign in again."
+      },
+      "reasonLabel": "Reason for suspending",
+      "reasonHint": "Say why, for example abuse reports or a fake account. Saved in the audit log.",
+      "done": {
+        "SUSPENDED": "{{name}} was suspended.",
+        "ACTIVE": "{{name}} was reactivated."
+      }
+    },
+    "vendorDetail": {
+      "back": "Vendor verification",
+      "loading": "Loading vendor…",
+      "notFoundTitle": "This vendor wasn't found, or this server doesn't have the admin vendor API yet",
+      "notFoundBody": "Check the link, or go back to the vendor list. Nothing has been changed.",
+      "actionsTitle": "Decision",
+      "noActions": "There's nothing to decide for this vendor right now.",
+      "contact": "Owner and contact",
+      "owner": "Owner",
+      "email": "Email",
+      "phone": "Phone",
+      "address": "Address",
+      "city": "City",
+      "noValue": "Not given",
+      "business": "Business details",
+      "years": "Years in business",
+      "startingPrice": "Starting price",
+      "primary": "Main service",
+      "categories": "Services offered",
+      "areas": "Service areas",
+      "noAreas": "No service areas listed.",
+      "about": "About",
+      "noDescription": "No description yet.",
+      "policy": "Cancellation policy",
+      "noPolicy": "No cancellation policy published.",
+      "links": "Online",
+      "noLinks": "No website or Instagram given.",
+      "website": "Website",
+      "instagram": "Instagram",
+      "rating": "Rating",
+      "ratingValue": "{{rating}} out of 5 from {{count}} reviews",
+      "joined": "Joined {{date}}",
+      "verifiedOn": "Verified {{date}}",
+      "bookings": "Bookings by status",
+      "noBookings": "No bookings yet.",
+      "history": "Decision history",
+      "noHistory": "No decisions recorded yet.",
+      "historyBy": "{{name}} · {{when}}",
+      "unknownAdmin": "An admin",
+      "historyReason": "Reason: {{reason}}",
+      "historyActions": {
+        "VENDOR_APPROVED": "Approved",
+        "VENDOR_REJECTED": "Rejected",
+        "VENDOR_SUSPENDED": "Suspended",
+        "VENDOR_REINSTATED": "Reinstated"
+      }
+    },
+    "categories": {
+      "title": "Categories",
+      "lead": "The event types customers plan and the services vendors offer. Switch off a category to hide it; delete it only if nothing uses it.",
+      "tabsLabel": "Choose which categories to edit",
+      "tabs": {
+        "events": "Event types",
+        "vendors": "Vendor services"
+      },
+      "add": {
+        "events": "Add event type",
+        "vendors": "Add vendor service"
+      },
+      "formTitle": {
+        "new": {
+          "events": "New event type",
+          "vendors": "New vendor service"
+        },
+        "edit": "Edit {{name}}"
+      },
+      "empty": {
+        "events": "No event types yet",
+        "vendors": "No vendor services yet"
+      },
+      "emptyBody": "Add the first one with the button above.",
+      "count": "{{count}} categories",
+      "code": "Code {{code}}",
+      "order": "Order {{order}}",
+      "trending": "Trending",
+      "on": "On",
+      "off": "Off",
+      "usage": {
+        "events": "Used by {{count}} events",
+        "vendors": "Offered by {{count}} vendors"
+      },
+      "inUse": "In use, so it can't be deleted. Switch it off instead.",
+      "edit": "Edit",
+      "delete": "Delete",
+      "confirmDelete": "Delete {{name}}? This can't be undone.",
+      "deleted": "{{name}} was deleted.",
+      "created": "{{name}} was added.",
+      "updated": "{{name}} was saved.",
+      "save": "Save changes",
+      "create": "Add category",
+      "fields": {
+        "name": "Name",
+        "nameRequired": "Enter a name.",
+        "code": "Code",
+        "codeRequired": "Enter a code.",
+        "codeHint": "Lower-case letters, numbers and hyphens, like baby-shower. It can't be changed later.",
+        "codeLocked": "The code can't be changed after the category is created.",
+        "codePattern": "Use 2 to 40 lower-case letters, numbers and single hyphens, like baby-shower.",
+        "group": "Group",
+        "description": "Description",
+        "icon": "Icon",
+        "iconRequired": "Choose an icon.",
+        "sortOrder": "Order in lists",
+        "sortOrderHint": "Lower numbers come first.",
+        "sortOrderRequired": "Enter a number from 0 to {{max}}.",
+        "trending": "Show as trending",
+        "trendingHint": "Trending event types are highlighted on the homepage.",
+        "active": "Switched on",
+        "activeHint": "When off, it's hidden from new choices. Events and vendors that already use it keep it."
+      }
+    },
+    "reports": {
+      "title": "Reports",
+      "lead": "Sign-ups, bookings and recorded amounts per month, and activity by service category and city.",
+      "period": "Report period",
+      "months": {
+        "3": "Last 3 months",
+        "6": "Last 6 months",
+        "12": "Last 12 months"
+      },
+      "excludeDemo": "Leave out sample data",
+      "demoLeftOutHint": "Sample (demo) data is left out, so the numbers show real activity only.",
+      "demoCountedHint": "Sample (demo) data is counted. Each report says how many sample rows it includes.",
+      "demoIncluded": "Sample rows included: {{count}}",
+      "emptyWithoutDemo": "Sample data is left out. Untick “Leave out sample data” to include it.",
+      "showTable": "Show as a table",
+      "month": "Month",
+      "total": "{{value}} in total",
+      "topShown": "Showing the top {{shown}} of {{count}}. The table lists them all.",
+      "vendors": "Vendors",
+      "events": "Events",
+      "bookingsColumn": "Bookings",
+      "signups": {
+        "title": "New sign-ups",
+        "lead": "New customer and vendor accounts each month.",
+        "customers": "Customers",
+        "vendors": "Vendors",
+        "empty": "No new sign-ups in this period"
+      },
+      "bookings": {
+        "title": "Bookings",
+        "lead": "Bookings requested, confirmed and cancelled each month.",
+        "requested": "Requested",
+        "confirmed": "Confirmed",
+        "cancelled": "Cancelled",
+        "empty": "No bookings in this period"
+      },
+      "revenue": {
+        "title": "Amounts recorded",
+        "lead": "Per month: the agreed price of confirmed and completed bookings, and payments recorded as received, less refunds.",
+        "agreed": "Agreed price",
+        "paid": "Recorded as paid",
+        "empty": "No amounts recorded in this period",
+        "note": "Eventora doesn't handle payments. These are amounts customers and vendors recorded in Eventora, not money processed by Eventora."
+      },
+      "categories": {
+        "title": "By service category",
+        "lead": "Bookings per service category in this period, most first, with the number of vendors offering it.",
+        "category": "Service category",
+        "empty": "No category activity in this period",
+        "note": "Vendors: {{vendors}}"
+      },
+      "cities": {
+        "title": "By city",
+        "lead": "Bookings per city in this period, most first, with the vendors and events there.",
+        "city": "City",
+        "empty": "No city activity in this period",
+        "note": "Vendors: {{vendors}} · Events: {{events}}"
+      }
+    },
+    "settings": {
+      "title": "Platform settings",
+      "lead": "Settings that change how Eventora works for everyone. Every change is saved in the activity log.",
+      "empty": "No settings to show",
+      "emptyBody": "This server doesn't offer any editable settings yet.",
+      "lastChanged": "Last changed {{when}}",
+      "lastChangedBy": "Last changed {{when}} by {{who}}",
+      "neverChanged": "Not changed yet",
+      "on": "On",
+      "off": "Off",
+      "rangeHint": "A whole number from {{min}} to {{max}}",
+      "minHint": "A whole number, {{min}} or more",
+      "maxHint": "A whole number, {{max}} or less",
+      "length": "{{count}} / {{max}} characters",
+      "errors": {
+        "whole": "Enter a whole number.",
+        "range": "Enter a number from {{min}} to {{max}}.",
+        "atLeast": "Enter {{min}} or more.",
+        "atMost": "Enter {{max}} or less.",
+        "tooLong": "Use {{max}} characters or fewer.",
+        "onOff": "Choose on or off.",
+        "refused": "The server didn't accept this value."
+      },
+      "was": "Changed. Saved value: {{value}}",
+      "noChanges": "No unsaved changes",
+      "fixFirst": "Fix the highlighted settings before saving.",
+      "changes": "Unsaved changes: {{count}}",
+      "reset": "Reset",
+      "save": "Save changes",
+      "saving": "Saving…",
+      "saved": "Settings saved ({{count}} changed)."
+    },
+    "activity": {
+      "title": "Activity log",
+      "lead": "A read-only record of what admins have done, newest first. Entries can't be edited or deleted.",
+      "actionFilter": "Action",
+      "allActions": "All actions",
+      "targetFilter": "Show activity by what it affected",
+      "targets": {
+        "VENDOR": "Vendor",
+        "USER": "User",
+        "CATEGORY": "Category",
+        "REVIEW": "Review",
+        "COMPLAINT": "Complaint",
+        "SETTING": "Setting"
+      },
+      "actions": {
+        "VENDOR_APPROVED": "Vendor approved",
+        "VENDOR_REJECTED": "Vendor rejected",
+        "VENDOR_SUSPENDED": "Vendor suspended",
+        "VENDOR_REINSTATED": "Vendor reinstated",
+        "USER_SUSPENDED": "User suspended",
+        "USER_REACTIVATED": "User reactivated",
+        "CATEGORY_CREATED": "Category created",
+        "CATEGORY_UPDATED": "Category updated",
+        "CATEGORY_DELETED": "Category deleted",
+        "REVIEW_HIDDEN": "Review hidden",
+        "REVIEW_PUBLISHED": "Review published",
+        "COMPLAINT_TAKEN": "Complaint taken up",
+        "COMPLAINT_RESOLVED": "Complaint resolved",
+        "COMPLAINT_CLOSED": "Complaint closed",
+        "COMPLAINT_REOPENED": "Complaint reopened",
+        "SETTINGS_UPDATED": "Settings changed"
+      },
+      "empty": "No admin activity yet",
+      "emptyBody": "Actions such as approving a vendor or changing a setting will appear here.",
+      "noMatches": "No activity matches these filters",
+      "noMatchesBody": "Try another action or type, or clear the filters.",
+      "clearFilters": "Clear filters",
+      "count": "Entries: {{count}}",
+      "unknownTarget": "Not recorded",
+      "by": "By {{name}}",
+      "byUnknown": "Admin not recorded",
+      "ip": "IP {{ip}}",
+      "details": {
+        "reason": "Reason",
+        "from": "From",
+        "to": "To",
+        "changes": "Changes",
+        "keys": "Settings",
+        "status": "Status",
+        "note": "Note",
+        "resolution": "Resolution",
+        "name": "Name",
+        "code": "Code"
+      }
+    }
+  },
+  "complaints": {
+    "title": "Help & complaints",
+    "lead": "Tell the Eventora team about a problem with a booking or the site. An admin reads every complaint and replies here.",
+    "raise": "Report a problem",
+    "form": {
+      "title": "Report a problem",
+      "lead": "Say what happened and what you'd like done. Don't include passwords or card numbers.",
+      "booking": "Which booking is it about?",
+      "noBooking": "Not about one booking",
+      "bookingHint": "Your 50 newest bookings are listed.",
+      "loadingBookings": "Loading your bookings…",
+      "bookingsFailed": "Your bookings couldn't be loaded. You can still report a problem without choosing one.",
+      "subject": "Subject",
+      "subjectRequired": "Write a short subject.",
+      "description": "What happened?",
+      "descriptionRequired": "Describe the problem.",
+      "descriptionShort": "Write at least {{min}} characters so the team can help.",
+      "descriptionHint": "Include dates, amounts and what was agreed, if they matter.",
+      "submit": "Send to the Eventora team",
+      "sending": "Sending…",
+      "notOnServer": "Complaints can't be sent on this server yet. Nothing was sent."
+    },
+    "raised": "Your complaint was sent. An admin will look at it.",
+    "mine": "Your complaints",
+    "empty": "No complaints yet",
+    "emptyBody": "If something goes wrong with a booking, report it here.",
+    "notOnServer": {
+      "title": "Complaints aren't available on this server yet",
+      "body": "This page is ready, but the backend running here can't store complaints yet."
+    },
+    "status": {
+      "OPEN": "Open",
+      "IN_REVIEW": "Being looked at",
+      "RESOLVED": "Resolved",
+      "CLOSED": "Closed"
+    },
+    "raisedOn": "Sent {{when}}",
+    "adminReply": "Reply from the Eventora team",
+    "waiting": "Waiting for an admin to pick this up.",
+    "reportLink": "Report a problem with this booking"
   }
 }
