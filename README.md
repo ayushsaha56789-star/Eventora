@@ -62,6 +62,8 @@ npm install
 npm start          # http://localhost:4200, with /api proxied to http://localhost:8080
 ```
 
+Eventora is an installable web app (PWA). Production builds (`npm run build`) include a service worker that keeps the app's own files for offline use, never your data, and offers updates after a deploy. `npm start` runs without it, so changes always show at once. The service worker needs HTTPS or `localhost`.
+
 ### Demo accounts (DEMO DATA)
 
 With demo data enabled (the default in `dev`), these accounts exist. They are all marked as demo, and all their vendors, packages and prices are **fictional samples**. They are not real businesses, quotes or reviews.

@@ -2631,5 +2631,22 @@
       "packagePaused": "“{{name}}” is paused.",
       "packageDeleted": "“{{name}}” is deleted."
     }
+  },
+  "pwa": {
+    "backOnline": "You're back online.",
+    "offline": {
+      "title": "You're offline",
+      "body": "Eventora can't load or save your data until you're back online."
+    },
+    "update": {
+      "title": "A new version of Eventora is ready",
+      "body": "Reload to start using it. Save anything you're typing first.",
+      "later": "Later"
+    },
+    "broken": {
+      "title": "Eventora needs to reload",
+      "body": "The copy of the app on this device is out of date and can't keep working."
+    },
+    "reload": "Reload"
   }
 }

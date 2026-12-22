@@ -335,7 +335,14 @@ The vendor sidebar now links every tool, and nothing is "Soon" any more. The con
   - short muted background videos on the homepage hero and three event cards. They are free Pexels clips, credited in `public/images/CREDITS.md`. They play only while on screen, have a pause control, and stay still with reduced motion or data saver;
   - a refreshed 404 page;
   - unit tests for the theme service, the theme picker and the video player.
-- [ ] Full Hindi coverage, collaboration and voting, maps (Leaflet and OpenStreetMap), PWA, a performance pass
+- [x] **Installable app (PWA)**, using Angular's own service worker (free, no extra service):
+  - a web app manifest with name, colours and icons (192 px, 512 px, a maskable 512 px and an Apple touch icon), so browsers offer "Install app" and phones can add Eventora to the home screen;
+  - production builds keep the app's own files (code, styles, both languages, icons and images) on the device, so the app opens and moves between pages without a connection. It never keeps API answers: bookings, guests and payments always come from the server, and offline the pages show their normal "couldn't load" state instead of old data. `ngsw-config.json` has no data groups, and a unit test guards that;
+  - a notice says when the device is offline and what can't work, and a short message says when the connection is back;
+  - after a new deploy, the app offers "A new version of Eventora is ready" with Reload and Later. It checks again when the tab comes back, at most every 15 minutes. If the copy on the device is broken, it asks for a reload;
+  - development (`ng serve`) and tests run without a service worker;
+  - tests: 17 unit tests, plus a live check against a production build and the local backend. That check covers installability, the stored files, signing in, offline pages, Hindi offline, 375 px width, coming back online, and both update choices, and confirms that no API answer was stored.
+- [ ] Full Hindi coverage, collaboration and voting, maps (Leaflet and OpenStreetMap), a performance pass
 
 ## Phase 9: Testing and deployment preparation
 
@@ -359,3 +366,6 @@ The vendor sidebar now links every tool, and nothing is "Soon" any more. The con
 - **The Phase 4 backend is not on GitHub yet.** It is built and working locally, but parked until the user moves on to the backend. Against the committed backend, the planning pages show their error state.
 - **The bookings filter by event is in the parked backend.** The event overview asks for `GET /api/bookings?eventId=…`, which only the parked backend supports. The committed backend ignores the filter, so the page keeps that event's bookings from the newest 50. For a customer with more than 50 bookings, some could be missing from the overview until the backend is pushed.
 - **Compare picks stay on one device.** They are kept in the browser (`localStorage`), not in the account. Favourites are saved in the database.
+- **Offline means the app itself, not your data.** Without a connection the app opens and pages load, but nothing can be viewed or saved until the connection is back. This is on purpose, so old bookings or payments are never shown as current. The background videos aren't stored for offline use.
+- **Installing on iPhone and iPad** is done from Safari's Share menu with "Add to Home Screen". iOS shows no install prompt of its own.
+- **The service worker needs HTTPS** (or `localhost`) once deployed. Free hosts such as GitHub Pages, Netlify or Render provide it.

@@ -2,6 +2,7 @@ import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/
 import {
   ApplicationConfig,
   inject,
+  isDevMode,
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
@@ -13,6 +14,7 @@ import {
   withRouterConfig,
   withViewTransitions,
 } from '@angular/router';
+import { provideServiceWorker } from '@angular/service-worker';
 import { provideLucideIcons } from '@lucide/angular';
 import { provideMissingTranslationHandler, provideTranslateService } from '@ngx-translate/core';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
@@ -45,6 +47,12 @@ export const appConfig: ApplicationConfig = {
       missingTranslationHandler: provideMissingTranslationHandler(FallbackMissingTranslationHandler),
     }),
     provideLucideIcons(...APP_ICONS),
+    // Installable app (PWA): production builds only. It keeps the app's own files for offline use,
+    // never API data (see ngsw-config.json). Registered once the app settles, or after 30 s.
+    provideServiceWorker('ngsw-worker.js', {
+      enabled: !isDevMode(),
+      registrationStrategy: 'registerWhenStable:30000',
+    }),
     // Load the starting language before first render so no raw keys flash on screen.
     // Start following the saved theme and the device's light/dark setting.
     provideAppInitializer(() => {
