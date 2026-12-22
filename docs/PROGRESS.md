@@ -263,6 +263,7 @@ Each event has four planning tabs, linked from the event overview: Budget, Check
   - closed replies (event cancelled, completed or past, or the deadline passed) are explained;
   - a malformed link is refused before any request, and the page is not indexed by search engines.
 - [x] Every new text is in English and Hindi with the same keys.
+- [x] Counts read correctly for one: "in 1 party", "1 guest ready to add", "Add 1 guest", "Added 1 guest." and "in 1 day", not "1 parties" or "1 days" (fixed 2026-12-22). Texts with a number have a `…One` key next to them, picked by the `evCountKey` pipe; Hindi uses the singular verb where it changes ("1 मेहमान जोड़ा गया"). Checked live, 19 of 19.
 - [x] Unit tests for the page logic: filters, "due this week", read-only rules, budget bar colours, the sample split, alerts, phone numbers and `wa.me` links, pasted guest lists, CSV file names and the RSVP invitation view.
 - [x] Live browser check of all five pages (2026-12-21) against the backend running locally, with the parked Phase 4 code:
   - budget: the sample split, saving the plan, the confirmed booking and an expense adding up to the committed total, the alert for a category over its share, and the CSV;

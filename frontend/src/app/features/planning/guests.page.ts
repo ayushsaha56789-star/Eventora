@@ -11,6 +11,7 @@ import { ApiError, toApiError } from '../../core/api/api-error';
 import { GuestApi } from '../../core/api/planning-api';
 import { DIETARY_CHOICES, Dietary, Guest, GuestList } from '../../core/api/planning.models';
 import { formatDate } from '../../core/format/dates';
+import { CountKeyPipe, countKey } from '../../core/i18n/count-key';
 import { LanguageService } from '../../core/i18n/language.service';
 import { NoticeService } from '../../core/notice/notice.service';
 import { EvDateTimePipe } from '../../shared/pipes/date-time.pipes';
@@ -61,6 +62,7 @@ export function filterGuests(guests: readonly Guest[], filter: GuestFilter, quer
     RouterLink,
     LucideDynamicIcon,
     TranslatePipe,
+    CountKeyPipe,
     EvDateTimePipe,
     EmptyState,
     ErrorState,
@@ -165,11 +167,8 @@ export class GuestsPage {
     const before = this.data()?.guests.length ?? 0;
     this.list.set(list);
     this.panel.set('none');
-    this.notices.show({
-      tone: 'success',
-      key: 'planning.guests.bulk.added',
-      params: { count: Math.max(list.guests.length - before, 0) },
-    });
+    const count = Math.max(list.guests.length - before, 0);
+    this.notices.show({ tone: 'success', key: countKey('planning.guests.bulk.added', count), params: { count } });
   }
 
   protected guestSaved(g: Guest, key: string): void {

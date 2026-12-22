@@ -1258,6 +1258,7 @@
       "due": "Due {{date}}",
       "today": "today",
       "inDays": "in {{count}} days",
+      "inDaysOne": "in {{count}} day",
       "suggested": "Suggested",
       "doneOn": "Done {{date}}",
       "editTask": "Edit {{title}}",
@@ -1324,8 +1325,11 @@
         "declined": "Can't come",
         "awaiting": "Awaiting reply",
         "parties": "in {{count}} parties",
+        "partiesOne": "in {{count}} party",
         "ofParties": "of {{count}} parties",
+        "ofPartiesOne": "of {{count}} party",
         "partiesWord": "parties",
+        "partiesWordOne": "party",
         "replyBar": "Replies so far: coming, can't come and awaiting."
       },
       "dietaryTitle": "Food preferences of guests coming",
@@ -1404,6 +1408,7 @@
         "hint": "One guest per line: name, phone, party size, group. Only the name is needed. Up to {{max}} at a time.",
         "placeholder": "Asha Mehta, +91 98765 43210, 3, Bride's family\nRavi Kumar",
         "ready": "{{count}} guests ready to add.",
+        "readyOne": "{{count}} guest ready to add.",
         "tooMany": "Paste up to {{max}} guests at a time.",
         "fix": "Fix these lines first:",
         "line": "Line {{line}}:",
@@ -1413,7 +1418,9 @@
         "badSize": "the party size must be a whole number from 1 to 50.",
         "groupTooLong": "the group is too long (60 characters at most).",
         "add": "Add {{count}} guests",
-        "added": "Added {{count}} guests."
+        "addOne": "Add {{count}} guest",
+        "added": "Added {{count}} guests.",
+        "addedOne": "Added {{count}} guest."
       }
     },
     "invitation": {

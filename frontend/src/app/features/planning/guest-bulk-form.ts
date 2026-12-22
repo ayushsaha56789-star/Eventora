@@ -6,6 +6,7 @@ import { finalize } from 'rxjs';
 import { ApiError, toApiError } from '../../core/api/api-error';
 import { GuestApi } from '../../core/api/planning-api';
 import { GUESTS_BULK_MAX, GuestList } from '../../core/api/planning.models';
+import { CountKeyPipe } from '../../core/i18n/count-key';
 import { FormAlert } from '../../shared/ui/status-blocks';
 import { parseGuestLines } from './guest-helpers';
 
@@ -21,7 +22,7 @@ interface LineProblem {
  */
 @Component({
   selector: 'ev-guest-bulk-form',
-  imports: [FormsModule, TranslatePipe, LucideDynamicIcon, FormAlert],
+  imports: [FormsModule, TranslatePipe, CountKeyPipe, LucideDynamicIcon, FormAlert],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form (ngSubmit)="save()" class="flex flex-col gap-4">
@@ -45,7 +46,7 @@ interface LineProblem {
 
       @if (parsed().length > 0) {
         <p class="text-sm font-semibold text-ink" aria-live="polite">
-          {{ 'planning.guests.bulk.ready' | translate: { count: parsed().length } }}
+          {{ 'planning.guests.bulk.ready' | evCountKey: parsed().length | translate: { count: parsed().length } }}
         </p>
       }
       @if (tooMany()) {
@@ -77,7 +78,7 @@ interface LineProblem {
           } @else {
             <svg lucideIcon="users" [size]="18"></svg>
           }
-          {{ 'planning.guests.bulk.add' | translate: { count: parsed().length } }}
+          {{ 'planning.guests.bulk.add' | evCountKey: parsed().length | translate: { count: parsed().length } }}
         </button>
         <button type="button" class="btn btn-ghost" (click)="cancelled.emit()">{{ 'planning.cancel' | translate }}</button>
       </div>

@@ -50,27 +50,27 @@
       <div class="card p-4">
         <dt class="text-sm font-semibold text-ink-soft">{{ 'planning.guests.stat.list' | translate }}</dt>
         <dd class="mt-1 font-display text-3xl font-semibold text-ink">{{ s.invitedPeople }}</dd>
-        <dd class="text-xs text-ink-mute">{{ 'planning.guests.stat.parties' | translate: { count: s.parties } }}</dd>
+        <dd class="text-xs text-ink-mute">{{ 'planning.guests.stat.parties' | evCountKey: s.parties | translate: { count: s.parties } }}</dd>
       </div>
       <div class="card p-4">
         <dt class="text-sm font-semibold text-ink-soft">{{ 'planning.guests.stat.invited' | translate }}</dt>
         <dd class="mt-1 font-display text-3xl font-semibold text-ink">{{ s.invitedParties }}</dd>
-        <dd class="text-xs text-ink-mute">{{ 'planning.guests.stat.ofParties' | translate: { count: s.parties } }}</dd>
+        <dd class="text-xs text-ink-mute">{{ 'planning.guests.stat.ofParties' | evCountKey: s.parties | translate: { count: s.parties } }}</dd>
       </div>
       <div class="card p-4">
         <dt class="text-sm font-semibold text-success">{{ 'planning.guests.stat.coming' | translate }}</dt>
         <dd class="mt-1 font-display text-3xl font-semibold text-ink">{{ s.expectedPeople }}</dd>
-        <dd class="text-xs text-ink-mute">{{ 'planning.guests.stat.parties' | translate: { count: s.attending } }}</dd>
+        <dd class="text-xs text-ink-mute">{{ 'planning.guests.stat.parties' | evCountKey: s.attending | translate: { count: s.attending } }}</dd>
       </div>
       <div class="card p-4">
         <dt class="text-sm font-semibold text-danger">{{ 'planning.guests.stat.declined' | translate }}</dt>
         <dd class="mt-1 font-display text-3xl font-semibold text-ink">{{ s.declined }}</dd>
-        <dd class="text-xs text-ink-mute">{{ 'planning.guests.stat.partiesWord' | translate: { count: s.declined } }}</dd>
+        <dd class="text-xs text-ink-mute">{{ 'planning.guests.stat.partiesWord' | evCountKey: s.declined | translate: { count: s.declined } }}</dd>
       </div>
       <div class="card col-span-2 p-4 lg:col-span-1">
         <dt class="text-sm font-semibold text-warning">{{ 'planning.guests.stat.awaiting' | translate }}</dt>
         <dd class="mt-1 font-display text-3xl font-semibold text-ink">{{ s.awaitingPeople }}</dd>
-        <dd class="text-xs text-ink-mute">{{ 'planning.guests.stat.parties' | translate: { count: s.pending } }}</dd>
+        <dd class="text-xs text-ink-mute">{{ 'planning.guests.stat.parties' | evCountKey: s.pending | translate: { count: s.pending } }}</dd>
       </div>
     </dl>
 

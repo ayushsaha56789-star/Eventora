@@ -164,7 +164,7 @@
                             {{ 'planning.checklist.due' | translate: { date: (t.dueDate | evDate) } }}
                             @if (!t.done && daysLeft(t) !== null && daysLeft(t)! <= 14) {
                               <span class="text-ink-mute">
-                                ({{ (daysLeft(t) === 0 ? 'planning.checklist.today' : 'planning.checklist.inDays') | translate: { count: daysLeft(t) } }})
+                                ({{ (daysLeft(t) === 0 ? 'planning.checklist.today' : ('planning.checklist.inDays' | evCountKey: daysLeft(t))) | translate: { count: daysLeft(t) } }})
                               </span>
                             }
                           </span>

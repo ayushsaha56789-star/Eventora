@@ -9,6 +9,7 @@ import { CatalogApi } from '../../core/api/eventora-api';
 import { ChecklistApi } from '../../core/api/planning-api';
 import { Checklist, ChecklistTask } from '../../core/api/planning.models';
 import { daysBetween, indiaToday } from '../../core/format/dates';
+import { CountKeyPipe } from '../../core/i18n/count-key';
 import { NoticeService } from '../../core/notice/notice.service';
 import { EvDatePipe, EvDateTimePipe } from '../../shared/pipes/date-time.pipes';
 import { EmptyState, ErrorState, FormAlert } from '../../shared/ui/status-blocks';
@@ -51,7 +52,7 @@ type RowMode = 'edit' | 'delete';
  */
 @Component({
   selector: 'ev-checklist-page',
-  imports: [RouterLink, LucideDynamicIcon, TranslatePipe, EvDatePipe, EvDateTimePipe, EmptyState, ErrorState, FormAlert, PlanningHeader, TaskForm],
+  imports: [RouterLink, LucideDynamicIcon, TranslatePipe, CountKeyPipe, EvDatePipe, EvDateTimePipe, EmptyState, ErrorState, FormAlert, PlanningHeader, TaskForm],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './checklist.page.html',
 })
