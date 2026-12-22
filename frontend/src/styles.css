@@ -639,3 +639,13 @@
     clip-path: circle(150vmax at var(--reveal-x, 50%) var(--reveal-y, 0%));
   }
 }
+
+/* A long, below-the-fold page section the browser may skip laying out and painting until it nears
+ * the screen. Set --lazy-h to the section's usual content height (without its padding) so the
+ * scrollbar and in-page links stay close to right before it is drawn; after that the browser
+ * remembers the real height. Paint containment clips anything drawn outside the section, so keep
+ * it to sections with room around their content (vertical padding, nothing overhanging). */
+@utility render-lazy {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto var(--lazy-h, 800px);
+}

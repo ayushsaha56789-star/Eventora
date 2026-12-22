@@ -102,7 +102,7 @@ _Last updated: 2026-12-21_
 - [x] Route guards (signed in, and by role), an auth interceptor (never sends an expired token; a 401 signs the user out), and a dev proxy from `/api` to `:8080`.
 - [x] Dashboard shells for customer, vendor and admin (live data where an endpoint exists; later features shown as "Soon"), plus the `/account` page.
 - [x] Basic `/vendors` results page for the homepage search.
-- [x] GSAP animations that respect `prefers-reduced-motion`.
+- [x] Scroll animations that respect `prefers-reduced-motion`. First built with GSAP; in Phase 8 the performance pass replaced it with the browser's own APIs.
   - The floating hero stickers were not animating, because Tailwind left out `--animate-float`. Fixed with `@source inline('animate-float')`.
 - [x] Free-licence images (Pexels License) with [credits](../frontend/public/images/CREDITS.md).
 - [x] Frontend tests and build:
@@ -380,7 +380,19 @@ The admin sidebar now links every admin tool, and the overview has a shortcut to
   - The sign-in and registration pages keep a safe return address on the links between them.
   - Tests: 990 frontend unit tests pass in total, of which 60 are new for planning together. The production build is clean, the first load is 535 kB (budget 600 kB), and English and Hindi have the same keys (183 new each, added only).
 - [ ] **Backend for planning together not built yet.** The `/api/events/{id}/members`, `/api/events/invites/*`, `/api/events/{id}/shortlist*` and `paid-by` endpoints don't exist. They will be built when the user moves on to the backend.
-- [ ] Maps (Leaflet and OpenStreetMap), a performance pass
+- [x] **Performance pass** (2026-12-22). Measured on production builds in a headless browser with a slow mobile profile, before and after:
+  - home page: main-thread blocking time 4.1 s down to 2.5 s, largest paint 7.7 s down to 6.3 s, layout shift 0.11 down to 0.001;
+  - `/vendors` blocking time 2.0 s down to 1.6 s; the event guide (`/events/wedding`) layout shift 0.18 down to 0; the customer dashboard blocking time 0.69 s down to 0.40 s;
+  - not improved: the budget page still shifts by 0.08 as its numbers arrive.
+  - What changed:
+    - GSAP is removed. The `reveal` and `countUp` directives use the browser's IntersectionObserver and Web Animations API and never read layout. What is on screen when the page first draws is never hidden or re-animated, and nothing moves with reduced motion;
+    - the home page's card lists (event types, services, featured vendors and packages) are built only as they near the screen (`@defer`), and long sections below the first screen are skipped by the browser until needed (`render-lazy` in `styles.css`: `content-visibility` with a reserved height);
+    - layout shifts: the hero keeps room for its category chips while the feed loads, the main area is at least a screen tall so the footer isn't shown and then pushed away, and the language file starts downloading with the page;
+    - background videos also stay still on 3G or slower connections, where they would crowd out the page.
+  - The home page's own code is 48 kB instead of 120 kB. The first load is 551 kB (budget 600 kB): 15 kB more, because Angular's `@defer` code sits in the shared framework code every page loads (about 4 kB more over the network).
+- [x] **Section links land on their section.** "FAQ", "Packages", "How it works" and the other section links now stop just below the sticky header, on a fresh load and on a click, at 1350, 1024, 412 and 360 px wide. Before, they could land hundreds or thousands of pixels off, because the page kept growing after the jump. Now the section is held in place while the page fills in, and let go as soon as the reader scrolls, taps or types (`core/scroll/section-links.ts`). Going back still returns to where the reader was.
+- [x] Tests: 1,005 frontend unit tests pass in total, of which 15 are new for the performance pass and section links. The production build is clean.
+- [ ] Maps (Leaflet and OpenStreetMap)
 
 ## Phase 9: Testing and deployment preparation
 

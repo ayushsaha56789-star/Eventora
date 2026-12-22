@@ -27,6 +27,25 @@
       } catch (e) {}
     })();
   </script>
+  <!-- Start downloading the starting language's translations alongside the app's code rather than
+       after it: the app waits for them before its first render. Pick the language the same way as
+       initialLanguage() in core/i18n/language.service.ts (saved choice, else the browser's). -->
+  <script>
+    (function () {
+      var saved = null;
+      try {
+        saved = localStorage.getItem('ev.lang');
+      } catch (e) {}
+      var browserHi = (navigator.language || '').toLowerCase().indexOf('hi') === 0;
+      var lang = saved === 'en' || saved === 'hi' ? saved : browserHi ? 'hi' : 'en';
+      var link = document.createElement('link');
+      link.rel = 'preload';
+      link.as = 'fetch';
+      link.crossOrigin = 'anonymous';
+      link.href = '/i18n/' + lang + '.json';
+      document.head.appendChild(link);
+    })();
+  </script>
 </head>
 <body>
   <ev-root></ev-root>

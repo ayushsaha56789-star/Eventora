@@ -32,7 +32,7 @@
   </div>
 
   <div class="container-page relative flex min-h-[min(88svh,52rem)] flex-col justify-center pt-14 pb-24 lg:pt-20 lg:pb-32">
-    <div class="max-w-3xl" evReveal="stagger">
+    <div class="max-w-3xl">
       <p class="chip glass border-line text-ink">
         <svg lucideIcon="sparkles" [size]="15" class="text-pop-400"></svg>
         {{ 'home.hero.eyebrow' | translate }}
@@ -93,18 +93,28 @@
         </div>
       </form>
 
-      @if (feed.hasValue() && feed.value().trendingEvents.length) {
-        <div class="mt-6 flex flex-wrap items-center gap-2">
+      @if (feed.hasValue()) {
+        @if (feed.value().trendingEvents.length) {
+          <div class="mt-6 flex flex-wrap items-center gap-2">
+            <span class="text-sm font-bold text-ink-soft">{{ 'home.hero.popular' | translate }}</span>
+            @for (c of feed.value().trendingEvents.slice(0, 5); track c.code) {
+              <a
+                class="chip glass border-line text-sm text-ink transition hover:border-brand-400"
+                [routerLink]="['/vendors']"
+                [queryParams]="{ eventType: c.code }"
+              >
+                <svg [lucideIcon]="c.icon" [size]="14" class="text-pop-400"></svg>
+                {{ 'cat.event.' + c.code | translate: { fallback: c.name } }}
+              </a>
+            }
+          </div>
+        }
+      } @else if (!feedError()) {
+        <!-- Holds the row's place while the feed loads, so the hero does not jump when it arrives. -->
+        <div class="mt-6 flex flex-wrap items-center gap-2" aria-hidden="true">
           <span class="text-sm font-bold text-ink-soft">{{ 'home.hero.popular' | translate }}</span>
-          @for (c of feed.value().trendingEvents.slice(0, 5); track c.code) {
-            <a
-              class="chip glass border-line text-sm text-ink transition hover:border-brand-400"
-              [routerLink]="['/vendors']"
-              [queryParams]="{ eventType: c.code }"
-            >
-              <svg [lucideIcon]="c.icon" [size]="14" class="text-pop-400"></svg>
-              {{ 'cat.event.' + c.code | translate: { fallback: c.name } }}
-            </a>
+          @for (width of [6.5, 7.5, 6, 8, 7]; track $index) {
+            <span class="chip glass h-[2.1875rem] border-line opacity-50" [style.width.rem]="width"></span>
           }
         </div>
       }
@@ -207,7 +217,7 @@
 }
 
 <!-- Pick your vibe: tall story-style cards that open the guide for that event type. -->
-<section class="container-page py-14" aria-labelledby="vibes-title">
+<section class="container-page render-lazy py-14 [--lazy-h:664px]" aria-labelledby="vibes-title">
   <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between" evReveal>
     <div>
       <p class="eyebrow"><svg lucideIcon="sparkles" [size]="15"></svg>{{ 'home.vibes.eyebrow' | translate }}</p>
@@ -278,7 +288,7 @@
 
 @if (!feedError()) {
   <!-- Event categories -->
-  <section id="events" class="container-page py-14">
+  <section id="events" class="container-page render-lazy py-14 [--lazy-h:2036px] lg:[--lazy-h:870px]">
     <div evReveal>
       <p class="eyebrow"><svg lucideIcon="party-popper" [size]="15"></svg>{{ 'home.events.eyebrow' | translate }}</p>
       <h2 class="section-title mt-3">{{ 'home.events.title' | translate }}</h2>
@@ -307,21 +317,30 @@
       }
     </div>
 
-    @if (feed.hasValue()) {
-      <div class="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6" aria-live="polite">
-        @for (c of visibleEvents(); track c.code) {
-          <ev-event-card [category]="c" [compact]="true" />
+    <!-- Built as it nears the screen, like the other card lists below: they are most of the page's work. -->
+    @defer (on viewport({ rootMargin: '0px 0px 600px 0px' }); prefetch on idle) {
+      @if (feed.hasValue()) {
+        <div class="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6" aria-live="polite">
+          @for (c of visibleEvents(); track c.code) {
+            <ev-event-card [category]="c" [compact]="true" />
+          }
+        </div>
+        @if (hiddenEventCount() > 0) {
+          <div class="mt-8 text-center">
+            <button type="button" class="btn btn-secondary" (click)="showAllEvents.set(true)">
+              {{ 'home.events.showAll' | translate: { count: filteredEvents().length } }}
+              <svg lucideIcon="chevron-down" [size]="16"></svg>
+            </button>
+          </div>
         }
-      </div>
-      @if (hiddenEventCount() > 0) {
-        <div class="mt-8 text-center">
-          <button type="button" class="btn btn-secondary" (click)="showAllEvents.set(true)">
-            {{ 'home.events.showAll' | translate: { count: filteredEvents().length } }}
-            <svg lucideIcon="chevron-down" [size]="16"></svg>
-          </button>
+      } @else {
+        <div class="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+          @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+            <div class="skeleton aspect-[3/4] rounded-3xl"></div>
+          }
         </div>
       }
-    } @else {
+    } @placeholder {
       <div class="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
         @for (i of [1, 2, 3, 4, 5, 6]; track i) {
           <div class="skeleton aspect-[3/4] rounded-3xl"></div>
@@ -332,7 +351,7 @@
 
   <!-- Trending -->
   @if (feed.hasValue() && feed.value().trendingEvents.length) {
-    <section class="relative overflow-hidden py-16" [attr.aria-labelledby]="'trending-title'">
+    <section class="relative render-lazy overflow-hidden py-16 [--lazy-h:507px] lg:[--lazy-h:518px]" [attr.aria-labelledby]="'trending-title'">
       <div class="aurora" aria-hidden="true"></div>
       <div class="bg-grid absolute inset-0 opacity-70" aria-hidden="true"></div>
       <div class="container-page relative">
@@ -352,41 +371,49 @@
   }
 
   <!-- Vendor services, as a bento grid -->
-  <section id="services" class="container-page py-16">
+  <section id="services" class="container-page render-lazy py-16 [--lazy-h:1996px] lg:[--lazy-h:1303px]">
     <div evReveal>
       <p class="eyebrow"><svg lucideIcon="store" [size]="15"></svg>{{ 'home.services.eyebrow' | translate }}</p>
       <h2 class="section-title mt-3">{{ 'home.services.title' | translate }}</h2>
       <p class="section-lead">{{ 'home.services.lead' | translate }}</p>
     </div>
-    @if (feed.hasValue()) {
-      <ul
-        class="mt-10 grid grid-flow-row-dense auto-rows-[9.5rem] grid-cols-2 gap-3 sm:auto-rows-[11rem] sm:grid-cols-3 sm:gap-4 lg:grid-cols-4"
-        evReveal="stagger"
-      >
-        @for (s of feed.value().vendorCategories; track s.code; let i = $index) {
-          <li [class]="bentoSpan(i)">
-            <a
-              [routerLink]="['/vendors']"
-              [queryParams]="{ category: s.code }"
-              class="group card-hover relative block size-full overflow-hidden rounded-3xl bg-night shadow-card"
-            >
-              <ev-category-visual [imageUrl]="s.imageUrl" [icon]="s.icon" [seed]="s.code" [compact]="true" />
-              <span class="absolute inset-0 bg-linear-to-t from-night/90 via-night/25 to-transparent"></span>
-              <span class="absolute inset-x-0 bottom-0 flex items-center gap-2 p-3 text-white sm:p-4">
-                <span
-                  class="grid size-8 shrink-0 place-items-center rounded-full bg-white/95 text-night transition-transform duration-300 group-hover:rotate-12"
-                >
-                  <svg [lucideIcon]="s.icon" [size]="16"></svg>
+    @defer (on viewport({ rootMargin: '0px 0px 600px 0px' }); prefetch on idle) {
+      @if (feed.hasValue()) {
+        <ul
+          class="mt-10 grid grid-flow-row-dense auto-rows-[9.5rem] grid-cols-2 gap-3 sm:auto-rows-[11rem] sm:grid-cols-3 sm:gap-4 lg:grid-cols-4"
+          evReveal="stagger"
+        >
+          @for (s of feed.value().vendorCategories; track s.code; let i = $index) {
+            <li [class]="bentoSpan(i)">
+              <a
+                [routerLink]="['/vendors']"
+                [queryParams]="{ category: s.code }"
+                class="group card-hover relative block size-full overflow-hidden rounded-3xl bg-night shadow-card"
+              >
+                <ev-category-visual [imageUrl]="s.imageUrl" [icon]="s.icon" [seed]="s.code" [compact]="true" />
+                <span class="absolute inset-0 bg-linear-to-t from-night/90 via-night/25 to-transparent"></span>
+                <span class="absolute inset-x-0 bottom-0 flex items-center gap-2 p-3 text-white sm:p-4">
+                  <span
+                    class="grid size-8 shrink-0 place-items-center rounded-full bg-white/95 text-night transition-transform duration-300 group-hover:rotate-12"
+                  >
+                    <svg [lucideIcon]="s.icon" [size]="16"></svg>
+                  </span>
+                  <span class="text-sm leading-tight font-bold sm:text-base" [class]="i === 0 ? 'lg:text-xl' : ''">
+                    {{ 'cat.vendor.' + s.code | translate: { fallback: s.name } }}
+                  </span>
                 </span>
-                <span class="text-sm leading-tight font-bold sm:text-base" [class]="i === 0 ? 'lg:text-xl' : ''">
-                  {{ 'cat.vendor.' + s.code | translate: { fallback: s.name } }}
-                </span>
-              </span>
-            </a>
-          </li>
-        }
-      </ul>
-    } @else {
+              </a>
+            </li>
+          }
+        </ul>
+      } @else {
+        <div class="mt-10 grid auto-rows-[9.5rem] grid-cols-2 gap-3 sm:auto-rows-[11rem] sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+          @for (i of [1, 2, 3, 4, 5, 6, 7, 8]; track i) {
+            <div class="skeleton rounded-3xl"></div>
+          }
+        </div>
+      }
+    } @placeholder {
       <div class="mt-10 grid auto-rows-[9.5rem] grid-cols-2 gap-3 sm:auto-rows-[11rem] sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
         @for (i of [1, 2, 3, 4, 5, 6, 7, 8]; track i) {
           <div class="skeleton rounded-3xl"></div>
@@ -396,7 +423,7 @@
   </section>
 
   <!-- Featured vendors -->
-  <section class="bg-linear-to-b from-lavender/70 via-blush/40 to-cream py-16">
+  <section class="render-lazy bg-linear-to-b from-lavender/70 via-blush/40 to-cream py-16 [--lazy-h:2871px] lg:[--lazy-h:1058px]">
     <div class="container-page">
       <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between" evReveal>
         <div>
@@ -409,17 +436,25 @@
           <svg lucideIcon="arrow-right" [size]="16"></svg>
         </a>
       </div>
-      @if (feed.hasValue()) {
-        @if (feed.value().featuredVendors.length) {
-          <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" evReveal="stagger">
-            @for (v of feed.value().featuredVendors.slice(0, 6); track v.slug) {
-              <ev-vendor-card [vendor]="v" />
+      @defer (on viewport({ rootMargin: '0px 0px 600px 0px' }); prefetch on idle) {
+        @if (feed.hasValue()) {
+          @if (feed.value().featuredVendors.length) {
+            <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" evReveal="stagger">
+              @for (v of feed.value().featuredVendors.slice(0, 6); track v.slug) {
+                <ev-vendor-card [vendor]="v" />
+              }
+            </div>
+          } @else {
+            <p class="mt-10 text-ink-soft">{{ 'home.featured.none' | translate }}</p>
+          }
+        } @else {
+          <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            @for (i of [1, 2, 3]; track i) {
+              <div class="skeleton h-96 rounded-3xl"></div>
             }
           </div>
-        } @else {
-          <p class="mt-10 text-ink-soft">{{ 'home.featured.none' | translate }}</p>
         }
-      } @else {
+      } @placeholder {
         <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           @for (i of [1, 2, 3]; track i) {
             <div class="skeleton h-96 rounded-3xl"></div>
@@ -430,23 +465,31 @@
   </section>
 
   <!-- Budget packages -->
-  <section id="packages" class="container-page py-16">
+  <section id="packages" class="container-page render-lazy py-16 [--lazy-h:3572px] lg:[--lazy-h:1072px]">
     <div evReveal>
       <p class="eyebrow"><svg lucideIcon="indian-rupee" [size]="15"></svg>{{ 'home.packages.eyebrow' | translate }}</p>
       <h2 class="section-title mt-3">{{ 'home.packages.title' | translate }}</h2>
       <p class="section-lead">{{ 'home.packages.lead' | translate }}</p>
     </div>
-    @if (feed.hasValue()) {
-      @if (feed.value().budgetPackages.length) {
-        <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4" evReveal="stagger">
-          @for (p of feed.value().budgetPackages; track p.id) {
-            <ev-package-card [pkg]="p" />
+    @defer (on viewport({ rootMargin: '0px 0px 600px 0px' }); prefetch on idle) {
+      @if (feed.hasValue()) {
+        @if (feed.value().budgetPackages.length) {
+          <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4" evReveal="stagger">
+            @for (p of feed.value().budgetPackages; track p.id) {
+              <ev-package-card [pkg]="p" />
+            }
+          </div>
+        } @else {
+          <p class="mt-10 text-ink-soft">{{ 'home.packages.none' | translate }}</p>
+        }
+      } @else {
+        <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          @for (i of [1, 2, 3, 4]; track i) {
+            <div class="skeleton h-80 rounded-3xl"></div>
           }
         </div>
-      } @else {
-        <p class="mt-10 text-ink-soft">{{ 'home.packages.none' | translate }}</p>
       }
-    } @else {
+    } @placeholder {
       <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
         @for (i of [1, 2, 3, 4]; track i) {
           <div class="skeleton h-80 rounded-3xl"></div>
@@ -457,7 +500,7 @@
 }
 
 <!-- Budget split estimator -->
-<section id="budget" class="container-page py-16">
+<section id="budget" class="container-page render-lazy py-16 [--lazy-h:1118px] lg:[--lazy-h:618px]">
   <div
     class="relative isolate grid gap-10 overflow-hidden rounded-5xl border border-line bg-surface p-6 shadow-pop sm:p-10 lg:grid-cols-[0.9fr_1.1fr]"
   >
@@ -563,7 +606,7 @@
 </section>
 
 <!-- How it works -->
-<section id="how-it-works" class="bg-blush/50 py-16">
+<section id="how-it-works" class="render-lazy bg-blush/50 py-16 [--lazy-h:1153px] lg:[--lazy-h:452px]">
   <div class="container-page">
     <div class="text-center" evReveal>
       <p class="eyebrow justify-center"><svg lucideIcon="compass" [size]="15"></svg>{{ 'home.how.eyebrow' | translate }}</p>
@@ -594,7 +637,7 @@
 </section>
 
 <!-- AI assistant preview -->
-<section class="container-page py-16">
+<section class="container-page render-lazy py-16 [--lazy-h:758px] lg:[--lazy-h:482px]">
   <div class="grid items-center gap-10 lg:grid-cols-2">
     <div evReveal>
       <p class="eyebrow"><svg lucideIcon="bot" [size]="15"></svg>{{ 'home.ai.eyebrow' | translate }}</p>
@@ -673,7 +716,7 @@
 </section>
 
 <!-- FAQ -->
-<section id="faq" class="py-16">
+<section id="faq" class="render-lazy py-16 [--lazy-h:613px] lg:[--lazy-h:504px]">
   <div class="container-page grid gap-10 lg:grid-cols-[0.8fr_1.2fr]">
     <div evReveal>
       <p class="eyebrow"><svg lucideIcon="circle-question-mark" [size]="15"></svg>{{ 'home.faq.eyebrow' | translate }}</p>

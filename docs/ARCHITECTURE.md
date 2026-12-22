@@ -26,7 +26,7 @@ Eventora is a marketplace and a planning workspace in one product:
 ```mermaid
 flowchart LR
   subgraph Browser
-    A[Angular 22 SPA<br/>Tailwind · GSAP · ECharts · Leaflet]
+    A[Angular 22 SPA<br/>Tailwind · ECharts · Leaflet]
   end
   subgraph Local machine / server
     B[Spring Boot 4.2 REST API<br/>Spring Security + JWT]
@@ -151,7 +151,7 @@ Eventora/
 - Design tokens are defined in Tailwind v4 `@theme` in `styles.css`. Component styles use SCSS.
 - i18n uses `@ngx-translate`, with JSON files in `public/i18n/`. The chosen language is saved per user and updates `<html lang>`.
 - Motion:
-  - GSAP and ScrollTrigger handle reveals and counters.
+  - Reveals and counters are small directives built on the browser's own IntersectionObserver and Web Animations API, with no animation library. They never read layout, so they add no layout work however many a page has.
   - Hover and zoom effects are pure CSS.
   - Page transitions use the View Transitions API.
   - Everything is turned off under `prefers-reduced-motion`.

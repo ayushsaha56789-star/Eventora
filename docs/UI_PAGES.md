@@ -73,6 +73,6 @@ Routes are Angular routes, and each feature area is lazy-loaded.
 - **Language:** language switcher (English / हिन्दी).
 - **Cards:** event category card, vendor card, package card, and a DEMO badge.
 - **Loading and empty states:** skeleton loaders, empty state, error state with retry.
-- **Motion:** scroll-reveal directive (GSAP, off for reduced motion) and an animated counter directive.
+- **Motion:** scroll-reveal directive (IntersectionObserver and the Web Animations API, off for reduced motion) and an animated counter directive.
 - **Forms:** form field with accessible error text, password visibility toggle.
 - **Future phases:** modal/dialog, toast notifications, date picker, charts wrapper, map wrapper.

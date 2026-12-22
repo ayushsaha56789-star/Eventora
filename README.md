@@ -10,7 +10,7 @@ Everything runs locally for free. No paid service, subscription or API key is ne
 
 | Layer | Technology |
 |---|---|
-| Frontend | Angular 22, TypeScript, Tailwind CSS v4, SCSS, Lucide icons, GSAP, ngx-translate (English + Hindi) |
+| Frontend | Angular 22, TypeScript, Tailwind CSS v4, SCSS, Lucide icons, ngx-translate (English + Hindi) |
 | Backend | Java 21, Spring Boot 4.2, Spring Security 7 with JWT, Spring Data JPA (Hibernate 7), Flyway |
 | Database | PostgreSQL 17 |
 | Tests | JUnit 5 + MockMvc with embedded PostgreSQL (no Docker needed); Vitest for the frontend |

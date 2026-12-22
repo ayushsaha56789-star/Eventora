@@ -1,8 +1,13 @@
 import { DestroyRef, Directive, ElementRef, effect, inject, input } from '@angular/core';
-import { gsap } from 'gsap';
 import { canObserveIntersections, prefersReducedMotion } from './motion';
 
 const grouping = new Intl.NumberFormat('en-IN');
+const DURATION_MS = 1400;
+
+/** Starts fast and settles gently on the final value (a cubic ease-out). */
+export function easeOutCubic(t: number): number {
+  return 1 - (1 - t) ** 3;
+}
 
 /**
  * Counts a number up from zero when it first scrolls into view. Under reduced motion (or without
@@ -15,7 +20,7 @@ export class CountUpDirective {
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private observer: IntersectionObserver | null = null;
-  private tween: gsap.core.Tween | null = null;
+  private frame = 0;
 
   constructor() {
     effect(() => {
@@ -33,15 +38,8 @@ export class CountUpDirective {
             return;
           }
           this.observer?.disconnect();
-          const state = { value: 0 };
-          this.tween = gsap.to(state, {
-            value: target,
-            duration: 1.4,
-            ease: 'power2.out',
-            onUpdate: () => {
-              el.textContent = grouping.format(Math.round(state.value));
-            },
-          });
+          this.observer = null;
+          this.count(el, target);
         },
         { threshold: 0.4 },
       );
@@ -50,10 +48,24 @@ export class CountUpDirective {
     inject(DestroyRef).onDestroy(() => this.stop());
   }
 
+  /** One text update per frame, from 0 to the target over 1.4 s. */
+  private count(el: HTMLElement, target: number): void {
+    let start: number | null = null;
+    const step = (now: number): void => {
+      start ??= now;
+      const t = Math.min(1, (now - start) / DURATION_MS);
+      el.textContent = grouping.format(Math.round(target * easeOutCubic(t)));
+      this.frame = t < 1 ? requestAnimationFrame(step) : 0;
+    };
+    this.frame = requestAnimationFrame(step);
+  }
+
   private stop(): void {
     this.observer?.disconnect();
     this.observer = null;
-    this.tween?.kill();
-    this.tween = null;
+    if (this.frame) {
+      cancelAnimationFrame(this.frame);
+      this.frame = 0;
+    }
   }
 }

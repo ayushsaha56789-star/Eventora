@@ -1,6 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { EventCategory, HomeFeed, VendorCategory } from '../../core/api/api.models';
 import { fail, ok, provideTestUi } from '../../../testing/test-providers';
@@ -45,6 +45,8 @@ describe('HomePage', () => {
     TestBed.configureTestingModule({
       imports: [HomePage],
       providers: [provideTestUi(), provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      // The card lists are built as they near the screen; jsdom has no screen, so tests build them.
+      deferBlockBehavior: DeferBlockBehavior.Manual,
     });
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(HomePage);
@@ -76,6 +78,24 @@ describe('HomePage', () => {
     expect(text()).toContain('Approved vendors');
     expect(text()).toContain("You're looking at demo data");
     expect(text()).toContain('Sangeet');
+  });
+
+  it('builds the card lists only when asked (as they near the screen), skeletons until then', async () => {
+    http.expectOne('/api/home').flush(ok(feed()));
+    flushBudget();
+    await fixture.whenStable();
+
+    const blocks = await fixture.getDeferBlocks();
+    expect(blocks.length).toBe(4);
+    expect(text()).not.toContain('Decorators');
+    expect(fixture.nativeElement.querySelectorAll('#services .skeleton').length).toBe(8);
+
+    for (const block of blocks) {
+      await block.render(DeferBlockState.Complete);
+    }
+    expect(text()).toContain('Decorators');
+    expect(fixture.nativeElement.querySelector('#services .skeleton')).toBeNull();
+    expect(fixture.nativeElement.querySelector('#events ev-event-card')).not.toBeNull();
   });
 
   it('does not show the demo notice when the data is real', async () => {
@@ -114,4 +134,5 @@ describe('HomePage', () => {
 
     expect(text()).toContain("We can't reach Eventora right now");
   });
+
 });

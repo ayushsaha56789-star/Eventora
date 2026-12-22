@@ -20,7 +20,9 @@ import { SiteHeader } from './site-header';
       >{{ 'nav.skip' | translate }}</a
     >
     <ev-site-header />
-    <main id="main" tabindex="-1" class="flex-1 outline-none">
+    <!-- At least a screen tall, so the footer starts below the fold and is not shown, then pushed
+         away, while a page loads its content. -->
+    <main id="main" tabindex="-1" class="min-h-dvh flex-1 outline-none">
       <router-outlet />
     </main>
     <ev-compare-tray />

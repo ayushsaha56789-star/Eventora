@@ -125,6 +125,16 @@ describe('AutoplayVideoDirective', () => {
     expect(canAutoplayVideo()).toBe(false);
   });
 
+  it('shows only the poster on a slow (3G or worse) connection', () => {
+    allowMotion();
+    for (const effectiveType of ['slow-2g', '2g', '3g']) {
+      vi.stubGlobal('navigator', { ...navigator, connection: { effectiveType } });
+      expect(canAutoplayVideo()).toBe(false);
+    }
+    vi.stubGlobal('navigator', { ...navigator, connection: { effectiveType: '4g', saveData: false } });
+    expect(canAutoplayVideo()).toBe(true);
+  });
+
   it('stops watching and pauses when removed', async () => {
     allowMotion();
     const { fixture } = await render();

@@ -25,6 +25,7 @@ import { LanguageService } from './core/i18n/language.service';
 import { FallbackMissingTranslationHandler } from './core/i18n/missing-translation';
 import { TranslatedTitleStrategy } from './core/i18n/translated-title.strategy';
 import { APP_ICONS } from './core/icons';
+import { setUpSectionLinks } from './core/scroll/section-links';
 import { ThemeService } from './core/theme/theme.service';
 
 export const appConfig: ApplicationConfig = {
@@ -62,5 +63,8 @@ export const appConfig: ApplicationConfig = {
       const language = inject(LanguageService);
       return firstValueFrom(language.use(language.initialLanguage()));
     }),
+    // Section links ("/#faq") stop below the sticky header and stay on their section while the
+    // page fills in around it.
+    provideAppInitializer(setUpSectionLinks),
   ],
 };

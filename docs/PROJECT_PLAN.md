@@ -63,7 +63,7 @@ Eventora connects **customers** who are planning an occasion with **vendors** wh
 ```mermaid
 flowchart LR
   subgraph Browser
-    SPA["Angular 22 SPA<br/>Tailwind · GSAP · ECharts · Leaflet"]
+    SPA["Angular 22 SPA<br/>Tailwind · ECharts · Leaflet"]
   end
   subgraph Local["Developer machine / server"]
     API["Spring Boot 4.2 API<br/>REST + JWT"]
@@ -102,7 +102,7 @@ Controller (HTTP, validation, DTOs)  →  Service (business rules, @Transactiona
   - design tokens (colours, radii, shadows, fonts) are defined once in Tailwind's `@theme` (`src/styles.css`);
   - reusable UI pieces live in `shared/ui`;
   - SCSS is used for component-specific styles.
-- **Animations:** a `reveal` directive (GSAP ScrollTrigger) and a `countUp` directive. Both switch off under `prefers-reduced-motion`.
+- **Animations:** a `reveal` directive and a `countUp` directive, built on IntersectionObserver and the Web Animations API (no animation library). Both switch off under `prefers-reduced-motion`.
 - **i18n:** a translation service with a `t` pipe. The language choice is saved in the browser and sent to the API as `Accept-Language`.
 
 ### 2.3 Folder structure
