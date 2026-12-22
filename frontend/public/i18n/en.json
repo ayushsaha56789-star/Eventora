@@ -1685,6 +1685,11 @@
       "changed": "Status: {{status}}",
       "created": "Request sent",
       "empty": "No changes yet.",
+      "note": {
+        "quotationAccepted": "Quotation v{{version}} accepted.",
+        "quotationDeclined": "Quotation v{{version}} declined.",
+        "quotationSent": "Quotation v{{version}} sent."
+      },
       "title": "Booking history"
     },
     "messages": {

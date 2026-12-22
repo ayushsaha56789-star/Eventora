@@ -156,6 +156,7 @@ All payments are simulated in this project. The page says so.
   - `id` and `rating` (1–5);
   - `title` (≤ 80 or null) and `body` (20–2000);
   - `customerName` (first name and initial, e.g. "Asha V."), `eventTypeName` and `eventMonth` (`YYYY-MM`);
+  - `eventType`: the listed event type's code (e.g. `sangeet`), or null when the event used its own type name. The page shows the name in the reader's language from this code, and `eventTypeName` as written when it is null;
   - `verified`, which is always true: a review can only come from a COMPLETED booking;
   - `createdAt`, `reply` (`{ body, createdAt, updatedAt }` or null) and `demo`.
 - `ReviewPage`:

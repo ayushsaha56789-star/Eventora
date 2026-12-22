@@ -168,7 +168,7 @@ interface StatusCount {
                 <dt class="text-ink-mute">{{ 'admin.vendorDetail.primary' | translate }}</dt>
                 <dd class="mt-1 font-semibold text-ink">
                   @if (v.primaryCategory; as c) {
-                    <span class="inline-flex items-center gap-1.5"><svg [lucideIcon]="c.icon" [size]="15"></svg>{{ c.name }}</span>
+                    <span class="inline-flex items-center gap-1.5"><svg [lucideIcon]="c.icon" [size]="15"></svg>{{ 'cat.vendor.' + c.code | translate: { fallback: c.name } }}</span>
                   } @else {
                     {{ 'admin.vendorDetail.noValue' | translate }}
                   }
@@ -196,7 +196,7 @@ interface StatusCount {
                       @for (c of v.categories; track c.code) {
                         <li class="badge bg-cream text-ink-soft ring-1 ring-line">
                           <svg [lucideIcon]="c.icon" [size]="14"></svg>
-                          {{ c.name }}
+                          {{ 'cat.vendor.' + c.code | translate: { fallback: c.name } }}
                         </li>
                       }
                     </ul>

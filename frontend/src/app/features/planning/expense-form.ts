@@ -14,6 +14,7 @@ import { ApiError, toApiError } from '../../core/api/api-error';
 import { BudgetApi } from '../../core/api/planning-api';
 import { BUDGET_AMOUNT_MAX, BudgetCategory, Expense, ExpenseRequest } from '../../core/api/planning.models';
 import { isIsoDate } from '../../core/format/dates';
+import { budgetNameKey } from './budget-helpers';
 import { FieldMessage, applyServerErrors, describeErrors, notBlank, twoDecimals } from '../../shared/forms/validators';
 import { FormAlert } from '../../shared/ui/status-blocks';
 
@@ -110,7 +111,8 @@ const paidWithinAmount: ValidatorFn = (group) => {
           >
             <option [ngValue]="null">{{ 'planning.budget.uncategorised' | translate }}</option>
             @for (c of categories(); track c.id) {
-              <option [ngValue]="c.id">{{ c.name }}</option>
+              @let nameKey = budgetNameKey(c);
+              <option [ngValue]="c.id">{{ nameKey ? (nameKey | translate: { fallback: c.name }) : c.name }}</option>
             }
           </select>
           @if (showError('categoryId') && message('categoryId'); as msg) {
@@ -171,6 +173,7 @@ export class ExpenseForm implements OnInit {
   readonly cancelled = output<void>();
 
   protected readonly uid = `ev-expense-${ExpenseForm.nextId++}`;
+  protected readonly budgetNameKey = budgetNameKey;
   protected readonly saving = signal(false);
   protected readonly submitted = signal(false);
   protected readonly error = signal<ApiError | null>(null);

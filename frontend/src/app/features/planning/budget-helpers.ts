@@ -1,4 +1,4 @@
-import { BudgetAlert, BudgetCategory, BudgetSuggestion } from '../../core/api/planning.models';
+import { BudgetAlert, BudgetCategory, BudgetSuggestion, PlanningService } from '../../core/api/planning.models';
 import { formatMoney } from '../../core/format/money';
 
 /**
@@ -51,15 +51,28 @@ export function barWidth(usedPercent: number | null): number {
   return usedPercent === null ? 0 : Math.min(100, Math.max(0, usedPercent));
 }
 
-/** The i18n key and parameters for a budget alert. */
+/**
+ * The translation key for a budget category's name, or null to show the name as it is. The sample
+ * split names a category after its service type ("Decorators"); while it keeps that name it is
+ * shown in the reader's language, like the service. A name the planner chose is shown as typed.
+ */
+export function budgetNameKey(category: { name: string; service: PlanningService | null } | null | undefined): string | null {
+  return category?.service && category.name === category.service.name ? `cat.vendor.${category.service.code}` : null;
+}
+
+/**
+ * The i18n key and parameters for a budget alert. `params.category` is the name as saved;
+ * `categoryKey` is set when that name should be shown translated (see `budgetNameKey`).
+ */
 export function alertMessage(
   alert: BudgetAlert,
   categories: readonly BudgetCategory[],
-): { key: string; params: Record<string, string> } {
+): { key: string; params: Record<string, string>; categoryKey: string | null } {
   const category = alert.categoryId === null ? undefined : categories.find((c) => c.id === alert.categoryId);
   return {
     key: `planning.budget.alert.${alert.type}`,
     params: { amount: formatMoney(alert.amount), category: category?.name ?? '' },
+    categoryKey: budgetNameKey(category),
   };
 }
 

@@ -39,7 +39,8 @@
         <ev-form-alert tone="info">{{ 'planning.readOnly' | translate }}</ev-form-alert>
       }
       @for (a of alerts(); track a.type + a.params['category']) {
-        <ev-form-alert [tone]="a.tone">{{ a.key | translate: a.params }}</ev-form-alert>
+        @let alertCategory = a.categoryKey ? (a.categoryKey | translate: { fallback: a.params['category'] }) : a.params['category'];
+        <ev-form-alert [tone]="a.tone">{{ a.key | translate: { amount: a.params['amount'], category: alertCategory } }}</ev-form-alert>
       }
 
       @if (editingPlan()) {
@@ -188,15 +189,17 @@
           }
           <ul class="mt-4 flex flex-col gap-4">
             @for (c of categoryRows(); track trackCategory(c)) {
+              @let nameKey = budgetNameKey(c);
+              @let label = c.id === null ? ('planning.budget.uncategorised' | translate) : nameKey ? (nameKey | translate: { fallback: c.name }) : c.name;
               <li class="rounded-2xl border p-4" [class]="c.over ? 'border-danger bg-danger-soft' : 'border-line'">
                 <div class="flex flex-wrap items-start justify-between gap-2">
                   <div class="min-w-0">
                     <p class="font-semibold break-words text-ink">
-                      {{ c.id === null ? ('planning.budget.uncategorised' | translate) : c.name }}
+                      {{ label }}
                     </p>
                     <div class="mt-1 flex flex-wrap items-center gap-2 text-xs">
                       @if (c.service) {
-                        <span class="badge bg-lavender text-brand-800">{{ c.service.name }}</span>
+                        <span class="badge bg-lavender text-brand-800">{{ 'cat.vendor.' + c.service.code | translate: { fallback: c.service.name } }}</span>
                       }
                       @if (c.over) {
                         <span class="badge bg-danger-strong text-white">{{ 'planning.budget.categories.over' | translate }}</span>
@@ -224,7 +227,7 @@
                     aria-valuemax="100"
                     [attr.aria-valuenow]="barWidth(c.usedPercent)"
                     [attr.aria-valuetext]="'planning.budget.usedPercent' | translate: { percent: c.usedPercent ?? 0 }"
-                    [attr.aria-label]="'planning.budget.categories.usageLabel' | translate: { name: c.name }"
+                    [attr.aria-label]="'planning.budget.categories.usageLabel' | translate: { name: label }"
                   >
                     <div
                       class="h-full rounded-full transition-[width] duration-500 motion-reduce:transition-none"
@@ -284,9 +287,13 @@
                     <div class="mt-1 flex flex-wrap items-center gap-2 text-xs">
                       <ev-booking-status [status]="asStatus(l.status)" />
                       @if (l.service) {
-                        <span class="badge bg-lavender text-brand-800">{{ l.service.name }}</span>
+                        <span class="badge bg-lavender text-brand-800">{{ 'cat.vendor.' + l.service.code | translate: { fallback: l.service.name } }}</span>
                       }
-                      <span class="text-ink-mute">{{ categoryName(l.categoryId) ?? ('planning.budget.uncategorised' | translate) }}</span>
+                      @let lineCategory = categoryOf(l.categoryId);
+                      @let lineKey = budgetNameKey(lineCategory);
+                      <span class="text-ink-mute">
+                        {{ lineCategory === null ? ('planning.budget.uncategorised' | translate) : lineKey ? (lineKey | translate: { fallback: lineCategory.name }) : lineCategory.name }}
+                      </span>
                       @if (l.bookingId !== null) {
                         <a [routerLink]="['/app/bookings', l.bookingId]" class="inline-flex items-center gap-1 font-semibold text-brand-700 hover:underline">
                           {{ 'planning.budget.bookings.view' | translate: { ref: l.bookingRef ?? l.bookingId } }}
@@ -355,7 +362,8 @@
                       <p class="font-semibold break-words text-ink">{{ e.title }}</p>
                       <div class="mt-1 flex flex-wrap items-center gap-2 text-xs">
                         <span class="badge bg-cream text-ink-soft ring-1 ring-line">
-                          {{ e.categoryName ?? ('planning.budget.uncategorised' | translate) }}
+                          @let expenseKey = budgetNameKey(categoryOf(e.categoryId));
+                          {{ e.categoryName === null ? ('planning.budget.uncategorised' | translate) : expenseKey ? (expenseKey | translate: { fallback: e.categoryName }) : e.categoryName }}
                         </span>
                         @if (e.dueDate) {
                           <span class="inline-flex items-center gap-1 text-ink-soft">

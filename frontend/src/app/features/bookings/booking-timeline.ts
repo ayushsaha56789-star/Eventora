@@ -14,6 +14,32 @@ const STATUS_ICONS: Record<BookingStatus, string> = {
   REJECTED: 'circle-x',
 };
 
+/** A note the server wrote itself, read so it can be shown in the reader's language. */
+export interface SystemNote {
+  key: string;
+  version: string;
+  /** The customer's reason, when a quotation was declined: their own words, shown as written. */
+  reason: string | null;
+}
+
+/** The status change each server-written note comes with, and its translation key. */
+const SYSTEM_NOTES: Partial<Record<BookingStatus, { pattern: RegExp; key: string }>> = {
+  QUOTATION_SENT: { pattern: /^Quotation v(\d+) sent$/, key: 'bookings.timeline.note.quotationSent' },
+  ACCEPTED: { pattern: /^Quotation v(\d+) accepted$/, key: 'bookings.timeline.note.quotationAccepted' },
+  REJECTED: { pattern: /^Quotation v(\d+) declined: ([\s\S]+)$/, key: 'bookings.timeline.note.quotationDeclined' },
+};
+
+/**
+ * The server writes "Quotation v2 sent", "… accepted" and "… declined: <reason>" in English
+ * (QuotationService). Those, and only on the status change they belong to, are read here; any
+ * other note is someone's own words and is shown as written.
+ */
+export function systemNote(h: BookingHistoryEntry): SystemNote | null {
+  const known = SYSTEM_NOTES[h.toStatus];
+  const match = h.note && known ? known.pattern.exec(h.note) : null;
+  return match && known ? { key: known.key, version: match[1], reason: match[2] ?? null } : null;
+}
+
 /** Every status change on a booking, oldest first, with who made it and their note. */
 @Component({
   selector: 'ev-booking-timeline',
@@ -48,7 +74,13 @@ const STATUS_ICONS: Record<BookingStatus, string> = {
                 <p class="text-xs text-ink-mute">
                   {{ 'bookings.timeline.by.' + by(h) | translate }} · {{ h.createdAt | evDateTime }}
                 </p>
-                @if (h.note) {
+                @let sys = systemNote(h);
+                @if (sys) {
+                  <p class="mt-1 text-ink-soft">{{ sys.key | translate: { version: sys.version } }}</p>
+                  @if (sys.reason) {
+                    <p class="mt-1 break-words whitespace-pre-line text-ink-soft">“{{ sys.reason }}”</p>
+                  }
+                } @else if (h.note) {
                   <p class="mt-1 break-words whitespace-pre-line text-ink-soft">“{{ h.note }}”</p>
                 }
               </div>
@@ -62,6 +94,7 @@ const STATUS_ICONS: Record<BookingStatus, string> = {
 export class BookingTimeline {
   readonly history = input.required<BookingHistoryEntry[]>();
   readonly viewer = input.required<Party>();
+  protected readonly systemNote = systemNote;
 
   protected icon(status: BookingStatus): string {
     return STATUS_ICONS[status] ?? 'circle-dashed';

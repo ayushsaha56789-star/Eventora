@@ -364,7 +364,14 @@ The admin sidebar now links every admin tool, and the overview has a shortcut to
   - the photos are 480×360 copies (about 277 kB for all twelve, against about 700 kB for the originals). The wall is only rendered on large screens and the strip only on small ones, so each loads only its own images;
   - a pause button stops all of it (WCAG 2.2.2), and nothing moves with reduced motion or data saver;
   - English and Hindi; unit tests in `auth-shell.spec.ts`.
-- [ ] Full Hindi coverage, collaboration and voting, maps (Leaflet and OpenStreetMap), a performance pass
+- [x] **Hindi review** (2026-12-22). Every page was opened in Hindi as a visitor, customer, vendor and admin (52 pages), listing each line with English letters and no Hindi. What is still English is people's own text, demo data, names (Eventora, UPI, email addresses, booking references) and "English" in the language switch. Fixed:
+  - budget category names, their service-type badges and the budget alerts. A category still named after its service type (as the sample split names them) now follows the language; a name the user typed stays as typed. The plan form saves an unchanged default name under the service type's own name, so it keeps following the language;
+  - service-type names in the checklist, the task and expense forms and the admin vendor pages, and the service-type descriptions in the event guide (Hindi texts for all 16);
+  - the event type on the invitation card;
+  - the booking history notes "Quotation v1 sent", "… accepted" and "… declined", which the server writes in English. The page translates only those exact notes, and only on the status change they belong to; anything typed is shown as written;
+  - the review card's event type, once the reviews endpoint sends the new optional `eventType` code (added to `PHASE5_API.md`);
+  - a unit test now checks both translation files: the same keys and placeholders, no empty text, and a Hindi description for every listed category.
+- [ ] Collaboration and voting, maps (Leaflet and OpenStreetMap), a performance pass
 
 ## Phase 9: Testing and deployment preparation
 
@@ -390,4 +397,5 @@ The admin sidebar now links every admin tool, and the overview has a shortcut to
 - **Compare picks stay on one device.** They are kept in the browser (`localStorage`), not in the account. Favourites are saved in the database.
 - **Offline means the app itself, not your data.** Without a connection the app opens and pages load, but nothing can be viewed or saved until the connection is back. This is on purpose, so old bookings or payments are never shown as current. The background videos aren't stored for offline use.
 - **Installing on iPhone and iPad** is done from Safari's Share menu with "Add to Home Screen". iOS shows no install prompt of its own.
+- **Some text written by the server is in English.** Notification titles and texts, and the event type on a guest's RSVP page, arrive from the server in English, so they stay English on a Hindi page. Backend follow-ups: send notifications as a message code with values (or write them in the reader's chosen language), send the event type code in the public RSVP answer, and keep a code with booking history notes instead of English sentences.
 - **The service worker needs HTTPS** (or `localhost`) once deployed. Free hosts such as GitHub Pages, Netlify or Render provide it.

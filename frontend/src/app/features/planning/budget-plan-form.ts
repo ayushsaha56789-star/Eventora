@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, OnInit, computed, injec
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, FormGroup, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { LucideDynamicIcon } from '@lucide/angular';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { finalize } from 'rxjs';
 import { VendorCategory } from '../../core/api/api.models';
 import { ApiError, toApiError } from '../../core/api/api-error';
@@ -12,7 +12,7 @@ import { sumAmounts } from '../../core/format/money';
 import { FieldMessage, applyServerErrors, describeErrors, notBlank, twoDecimals } from '../../shared/forms/validators';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { FormAlert } from '../../shared/ui/status-blocks';
-import { suggestedRows } from './budget-helpers';
+import { budgetNameKey, suggestedRows } from './budget-helpers';
 
 type CategoryForm = FormGroup<{
   id: FormControl<number | null>;
@@ -113,7 +113,7 @@ type CategoryForm = FormGroup<{
                 >
                   <option value="">{{ 'planning.budget.plan.noService' | translate }}</option>
                   @for (s of services(); track s.code) {
-                    <option [value]="s.code">{{ s.name }}</option>
+                    <option [value]="s.code">{{ 'cat.vendor.' + s.code | translate: { fallback: s.name } }}</option>
                   }
                 </select>
                 @if (rowError(i, 'serviceCode'); as msg) {
@@ -187,6 +187,9 @@ export class BudgetPlanForm implements OnInit {
   private readonly budgetApi = inject(BudgetApi);
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly translate = inject(TranslateService);
+  /** Each service type's own name by code, from the plan, the sample split and the service list. */
+  private readonly serviceNames = new Map<string, string>();
 
   readonly eventId = input.required<number>();
   readonly budget = input.required<Budget>();
@@ -229,7 +232,12 @@ export class BudgetPlanForm implements OnInit {
     const b = this.budget();
     this.form.controls.totalBudget.setValue(b.totals.totalBudget);
     for (const c of b.categories) {
-      this.rows.push(this.row(c.id, c.name, c.service?.code ?? '', c.allocated));
+      if (c.service) {
+        this.serviceNames.set(c.service.code, c.service.name);
+      }
+      const key = budgetNameKey(c);
+      const name = key ? (this.translate.instant(key, { fallback: c.name }) as string) : c.name;
+      this.rows.push(this.row(c.id, name, c.service?.code ?? '', c.allocated));
     }
   }
 
@@ -286,17 +294,23 @@ export class BudgetPlanForm implements OnInit {
       .pipe(finalize(() => this.suggesting.set(false)))
       .subscribe({
         next: (s) => {
+          for (const r of s.rows) {
+            if (r.service) {
+              this.serviceNames.set(r.service.code, r.service.name);
+            }
+          }
           const suggested = suggestedRows(s, this.total());
           for (const r of suggested) {
+            const name = r.serviceCode ? this.localName(r.serviceCode, r.name) : r.name;
             const existing = this.rows.controls.find(
               (row) =>
                 (r.serviceCode !== null && row.controls.serviceCode.value === r.serviceCode) ||
-                row.controls.name.value.trim().toLowerCase() === r.name.toLowerCase(),
+                [r.name.toLowerCase(), name.toLowerCase()].includes(row.controls.name.value.trim().toLowerCase()),
             );
             if (existing) {
               existing.controls.allocated.setValue(r.amount);
             } else if (this.rows.length < BUDGET_MAX_CATEGORIES) {
-              this.rows.push(this.row(null, r.name, r.serviceCode ?? '', r.amount));
+              this.rows.push(this.row(null, name, r.serviceCode ?? '', r.amount));
             }
           }
           this.form.markAsDirty();
@@ -312,14 +326,29 @@ export class BudgetPlanForm implements OnInit {
       });
   }
 
+  /** A service type's name in the reader's language ("डेकोरेटर" for "Decorators" in Hindi). */
+  private localName(code: string, name: string): string {
+    return this.translate.instant(`cat.vendor.${code}`, { fallback: name }) as string;
+  }
+
+  /**
+   * The name to save. A row still showing its service type's name in the reader's language is
+   * saved under the service's own name, so it keeps following the language (see `budgetNameKey`);
+   * any other name is saved as typed.
+   */
+  private savedName(name: string, code: string): string {
+    const own = code ? (this.serviceNames.get(code) ?? this.services().find((s) => s.code === code)?.name) : undefined;
+    return own !== undefined && name === this.localName(code, own) ? own : name;
+  }
+
   /** Two rows with the same name or the same service: the server would refuse the plan. */
   private markDuplicates(): boolean {
     const names = new Map<string, number>();
     const codes = new Map<string, number>();
     let found = false;
     this.rows.controls.forEach((row, i) => {
-      const name = row.controls.name.value.trim().toLowerCase();
       const code = row.controls.serviceCode.value;
+      const name = this.savedName(row.controls.name.value.trim(), code).toLowerCase();
       if (name && names.has(name)) {
         row.controls.name.setErrors({ duplicateName: true });
         found = true;
@@ -354,7 +383,7 @@ export class BudgetPlanForm implements OnInit {
       totalBudget: v.totalBudget,
       categories: v.categories.map((c) => ({
         id: c.id,
-        name: c.name.trim(),
+        name: this.savedName(c.name.trim(), c.serviceCode),
         serviceCode: c.serviceCode || null,
         allocated: c.allocated ?? 0,
       })),

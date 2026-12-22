@@ -15,6 +15,8 @@ export interface InvitationView {
   dressCode: string | null;
   rsvpDeadline: string | null;
   eventType: string | null;
+  /** A listed event type's code, so its name follows the reader's language; null for the host's own type. */
+  eventTypeCode: string | null;
   date: string | null;
   startTime: string | null;
   endTime: string | null;
@@ -66,7 +68,7 @@ export const INVITATION_STYLES: Record<InvitationTemplate, TemplateStyle> = {
           <ev-demo-badge />
         }
         @if (v.eventType) {
-          <p class="eyebrow">{{ v.eventType }}</p>
+          <p class="eyebrow">{{ v.eventTypeCode ? ('cat.event.' + v.eventTypeCode | translate: { fallback: v.eventType }) : v.eventType }}</p>
         }
         @if (guestName(); as name) {
           <p class="text-ink-soft">{{ 'planning.card.dear' | translate: { name } }}</p>

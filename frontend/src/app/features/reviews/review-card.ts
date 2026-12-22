@@ -40,7 +40,7 @@ export function indiaDayOf(instant: string | null | undefined): string {
           <div class="min-w-0">
             <p class="truncate font-bold text-ink">{{ r.customerName }}</p>
             <p class="text-sm text-ink-mute">
-              {{ r.eventTypeName }}
+              {{ r.eventType ? ('cat.event.' + r.eventType | translate: { fallback: r.eventTypeName }) : r.eventTypeName }}
               @if (eventDay()) {
                 · {{ eventDay() | evDate: 'month' }}
               }

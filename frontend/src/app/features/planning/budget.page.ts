@@ -16,7 +16,7 @@ import { BookingStatusBadge } from '../../shared/ui/booking-badges';
 import { DemoBadge } from '../../shared/ui/demo-badge';
 import { EmptyState, ErrorState, FormAlert } from '../../shared/ui/status-blocks';
 import { BudgetPlanForm } from './budget-plan-form';
-import { alertMessage, alertTone, barWidth } from './budget-helpers';
+import { alertMessage, alertTone, barWidth, budgetNameKey } from './budget-helpers';
 import { ExpenseForm } from './expense-form';
 import { PlanningHeader, parseEventId } from './planning-header';
 
@@ -121,6 +121,7 @@ export class BudgetPage {
   protected readonly pageError = signal<ApiError | null>(null);
 
   protected barWidth = barWidth;
+  protected budgetNameKey = budgetNameKey;
 
   protected barClass(usedPercent: number | null, over: boolean): string {
     return BAR_CLASSES[usageTone(usedPercent, over)];
@@ -130,8 +131,8 @@ export class BudgetPage {
     return status as BookingStatus;
   }
 
-  protected categoryName(id: number | null): string | null {
-    return id === null ? null : (this.data()?.categories.find((c) => c.id === id)?.name ?? null);
+  protected categoryOf(id: number | null): BudgetCategory | null {
+    return id === null ? null : (this.data()?.categories.find((c) => c.id === id) ?? null);
   }
 
   protected trackCategory(c: BudgetCategory): string {

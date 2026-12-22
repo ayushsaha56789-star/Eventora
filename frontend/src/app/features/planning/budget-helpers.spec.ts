@@ -1,5 +1,5 @@
 import { BudgetSuggestion } from '../../core/api/planning.models';
-import { alertMessage, alertTone, barWidth, splitTotal, suggestedRows } from './budget-helpers';
+import { alertMessage, alertTone, barWidth, budgetNameKey, splitTotal, suggestedRows } from './budget-helpers';
 
 describe('splitTotal', () => {
   it('rounds every share but the last down to ₹100 and keeps the exact total', () => {
@@ -63,10 +63,38 @@ describe('budget display helpers', () => {
     expect(msg.key).toBe('planning.budget.alert.CATEGORY_OVER');
     expect(msg.params['category']).toBe('Food');
     expect(msg.params['amount']).toContain('2,500');
+    expect(msg.categoryKey).toBeNull();
+  });
+
+  it("gives a category alert the service's translation key when the category keeps its default name", () => {
+    const msg = alertMessage({ type: 'CATEGORY_OVER', categoryId: 4, amount: 900 }, [
+      { id: 4, name: 'Caterers', service: { code: 'caterers', name: 'Caterers', icon: null } } as never,
+    ]);
+    expect(msg.params['category']).toBe('Caterers');
+    expect(msg.categoryKey).toBe('cat.vendor.caterers');
   });
 
   it('marks overspending as a warning', () => {
     expect(alertTone({ type: 'OVER_BUDGET', categoryId: null, amount: 1 })).toBe('danger');
     expect(alertTone({ type: 'NO_TOTAL', categoryId: null, amount: null })).toBe('info');
+  });
+});
+
+describe('budgetNameKey', () => {
+  const decor = { code: 'decorators', name: 'Decorators', icon: 'flower-2' };
+
+  it("translates a category still called by its service type's own name", () => {
+    expect(budgetNameKey({ name: 'Decorators', service: decor })).toBe('cat.vendor.decorators');
+  });
+
+  it('keeps a name the planner typed, with or without a service', () => {
+    expect(budgetNameKey({ name: 'Stage flowers', service: decor })).toBeNull();
+    expect(budgetNameKey({ name: 'decorators', service: decor })).toBeNull();
+    expect(budgetNameKey({ name: 'Decorators', service: null })).toBeNull();
+  });
+
+  it('has nothing to translate without a category', () => {
+    expect(budgetNameKey(null)).toBeNull();
+    expect(budgetNameKey(undefined)).toBeNull();
   });
 });

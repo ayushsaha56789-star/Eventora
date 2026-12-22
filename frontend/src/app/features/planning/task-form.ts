@@ -84,7 +84,7 @@ function dateCheck(control: AbstractControl<string>): ValidationErrors | null {
           >
             <option value="">{{ 'planning.checklist.fields.noService' | translate }}</option>
             @for (s of services(); track s.code) {
-              <option [value]="s.code">{{ s.name }}</option>
+              <option [value]="s.code">{{ 'cat.vendor.' + s.code | translate: { fallback: s.name } }}</option>
             }
           </select>
           @if (showError('serviceCode') && message('serviceCode'); as msg) {

@@ -265,6 +265,7 @@ describe('invitationViewOf', () => {
       rsvpDeadline: '2027-02-01',
       collectDietary: true,
       eventType: 'Wedding',
+      eventTypeCode: null,
       date: '2027-02-14',
       startTime: '18:00',
       endTime: null,

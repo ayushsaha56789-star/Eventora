@@ -177,7 +177,7 @@
                         {{ 'planning.checklist.priority.' + t.priority | translate }}
                       </span>
                       @if (t.service; as s) {
-                        <span class="badge bg-lavender text-brand-800">{{ s.name }}</span>
+                        <span class="badge bg-lavender text-brand-800">{{ 'cat.vendor.' + s.code | translate: { fallback: s.name } }}</span>
                       }
                       @if (t.suggested) {
                         <span class="badge bg-cream text-ink-mute ring-1 ring-line">{{ 'planning.checklist.suggested' | translate }}</span>

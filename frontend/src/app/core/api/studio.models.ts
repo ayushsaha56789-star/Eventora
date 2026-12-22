@@ -236,6 +236,8 @@ export interface Review {
   body: string;
   /** First name and initial, e.g. "Asha V.". */
   customerName: string;
+  /** The listed event type's code, so its name can follow the reader's language; null for the host's own type. */
+  eventType?: string | null;
   eventTypeName: string;
   /** `YYYY-MM`. */
   eventMonth: string;

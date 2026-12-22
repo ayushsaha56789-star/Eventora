@@ -120,6 +120,7 @@ export class InvitationPage {
       dressCode: v.dressCode.trim() || null,
       rsvpDeadline: isIsoDate(v.rsvpDeadline) ? v.rsvpDeadline : null,
       eventType: e ? (e.customCategoryName ?? e.eventType.name) : null,
+      eventTypeCode: e && !e.customCategoryName ? e.eventType.code : null,
       date: e?.eventDate ?? null,
       startTime: e?.startTime ?? null,
       endTime: e?.endTime ?? null,

@@ -116,7 +116,7 @@ export const DANGEROUS_VENDOR_ACTIONS: ReadonlySet<VendorAction> = new Set(['REJ
                     @if (v.primaryCategory; as c) {
                       <span class="inline-flex items-center gap-1.5">
                         <svg [lucideIcon]="c.icon" [size]="15"></svg>
-                        {{ c.name }}
+                        {{ 'cat.vendor.' + c.code | translate: { fallback: c.name } }}
                       </span>
                     }
                     <span class="inline-flex items-center gap-1.5">
