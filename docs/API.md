@@ -179,16 +179,71 @@ The frontend for these is built (`/app/assistant`). Until the endpoints exist, t
 
   After a 429 or 503, the page asks for `/status` again.
 
+## /api/complaints
+| Method | Path | Access | Purpose | Status |
+|---|---|---|---|---|
+| POST | `/api/complaints` | C · V | Raise a complaint: `{ bookingId, subject, description }`. `bookingId` is optional and must be one of the user's own bookings | P7 |
+| GET | `/api/complaints/mine?page=&size=` | C · V | The user's own complaints, newest first, with the admin's reply | P7 |
+
+The frontend for these is built (`/app/complaints` and `/vendor/complaints`, linked from the sidebar). "Report a problem with this booking" on each booking page opens the form with `?booking=` chosen. Until the endpoints exist, the page shows "Complaints aren't available on this server yet" and sends nothing. The shapes it expects are in `frontend/src/app/core/api/complaints.models.ts`. In short:
+
+- `subject` is at most 120 characters. `description` is 10–2000 characters. Both are trimmed.
+- Rows are `{ id, subject, description, status: OPEN | IN_REVIEW | RESOLVED | CLOSED, bookingId, bookingRef, otherPartyName, resolution, createdAt, updatedAt }`.
+  - `otherPartyName` is the vendor's business name for a customer, and the customer's name for a vendor.
+  - `resolution` is what the admin wrote when resolving or closing it.
+- The list uses the usual page envelope (`size` 10).
+
 ## /api/admin
 | Method | Path | Access | Purpose | Status |
 |---|---|---|---|---|
 | GET | `/api/admin/stats` | A | Platform counts: users by role, vendors by verification status, categories | ✅ |
-| GET | `/api/admin/users` | A | Customers and vendors, with search | P7 |
-| PATCH | `/api/admin/users/{id}/status` | A | Suspend or reactivate | P7 |
-| GET | `/api/admin/vendors?status=PENDING` | A | Verification queue | P7 |
-| POST | `/api/admin/vendors/{id}/approve` · `/reject` · `/suspend` | A | Verification actions (logged) | P7 |
-| CRUD | `/api/admin/categories/events` · `/vendors` | A | Category management | P7 |
-| GET | `/api/admin/bookings` · `/payments` · `/reviews` · `/complaints` | A | Oversight and moderation | P7 |
-| GET | `/api/admin/reports/*` | A | Analytics series for ECharts | P7 |
-| GET/PUT | `/api/admin/settings` | A | Platform settings | P7 |
-| GET | `/api/admin/activity-logs` | A | Audit log | P7 |
+| GET | `/api/admin/users?q=&role=&status=&page=&size=` | A | Users of every role, with search | P7 |
+| PATCH | `/api/admin/users/{id}/status` | A | Suspend or reactivate: `{ status: ACTIVE \| SUSPENDED, reason }` (logged) | P7 |
+| GET | `/api/admin/vendors?status=&q=&page=&size=` | A | Verification queue. No `status` means all | P7 |
+| GET | `/api/admin/vendors/{id}` | A | Full vendor profile, bookings by status and its audit history | P7 |
+| POST | `/api/admin/vendors/{id}/approve` · `/reject` · `/suspend` · `/reinstate` | A | Verification actions: `{ reason }` (logged) | P7 |
+| GET · POST | `/api/admin/categories/events` · `/vendors` | A | List and create categories | P7 |
+| PUT · DELETE | `/api/admin/categories/events/{id}` · `/vendors/{id}` | A | Edit, or delete when unused | P7 |
+| GET | `/api/admin/bookings?status=&q=&page=&size=` | A | All bookings, read only | P7 |
+| GET | `/api/admin/payments?status=&method=&page=&size=` | A | Payment records and totals, read only | P7 |
+| GET | `/api/admin/reviews?status=&q=&page=&size=` | A | Reviews, reported first | P7 |
+| PATCH | `/api/admin/reviews/{id}/status` | A | Hide or publish: `{ status: HIDDEN \| PUBLISHED, note }` (logged) | P7 |
+| GET | `/api/admin/complaints?status=&q=&page=&size=` | A | Complaints from customers and vendors | P7 |
+| PATCH | `/api/admin/complaints/{id}` | A | `{ action: TAKE \| RESOLVE \| CLOSE \| REOPEN, note }` (logged) | P7 |
+| GET | `/api/admin/reports/{signups \| bookings \| revenue \| categories \| cities}?months=&excludeDemo=` | A | Report data for the charts | P7 |
+| GET · PUT | `/api/admin/settings` | A | Platform settings: `PUT { values: { key: value } }` with only the changed keys (logged) | P7 |
+| GET | `/api/admin/activity-logs?action=&targetType=&page=&size=` | A | Audit log, newest first | P7 |
+
+The frontend for these is built (`/admin/*`, linked from the admin sidebar and the overview). Until an endpoint exists, its page shows "This admin tool isn't available on this server yet" and changes nothing. The shapes it expects are in `frontend/src/app/core/api/admin.models.ts`. In short:
+
+- Lists use the usual page envelope `{ items, page, size, totalItems, totalPages }` (zero-based `page`, `size` 20). `q` is trimmed and at most 100 characters. Payments add `totals: { confirmed, refunded, awaitingConfirmation }`.
+- Every row that can be acted on carries `actions`, the actions the server allows right now. The page shows only those buttons.
+  - Vendors: `APPROVE`, `REJECT`, `SUSPEND`, `REINSTATE`.
+  - Complaints: `TAKE`, `RESOLVE`, `CLOSE`, `REOPEN`.
+- Reasons and notes are 3–500 characters.
+  - Required for rejecting or suspending a vendor, suspending a user, hiding a review and resolving a complaint.
+  - Optional (`null`) otherwise.
+- Reviews carry `reportCount` and `lastReportReason`, from `POST /api/reviews/{id}/flag`. Publishing a reported review clears its reports.
+- Rows from demo data carry `demo: true` and are labelled on screen.
+  - Reports accept `excludeDemo=true`. The page sends it by default, so reports count real activity unless the admin includes sample data.
+  - Each report returns `demoRows`, the number of sample rows counted in it. It is 0 when `excludeDemo=true`.
+- Revenue reports and payment totals are amounts recorded in Eventora. No money moves through the app.
+- Settings are `{ key, value (string), type: BOOLEAN | NUMBER | TEXT, description, min, max, maxLength, updatedAt, updatedBy }`.
+  - The backend decides which keys exist; the page edits whatever it returns.
+  - `SETTING_INVALID` names each refused key in `fields`, keyed by the setting key. `values.<key>` is accepted too.
+- Every change writes an activity-log row `{ admin, action, targetType, targetId, targetLabel, details, ipAddress, createdAt }`.
+  - Action codes: `VENDOR_APPROVED`, `VENDOR_REJECTED`, `VENDOR_SUSPENDED`, `VENDOR_REINSTATED`, `USER_SUSPENDED`, `USER_REACTIVATED`, `CATEGORY_CREATED`, `CATEGORY_UPDATED`, `CATEGORY_DELETED`, `REVIEW_HIDDEN`, `REVIEW_PUBLISHED`, `COMPLAINT_TAKEN`, `COMPLAINT_RESOLVED`, `COMPLAINT_CLOSED`, `COMPLAINT_REOPENED`, `SETTINGS_UPDATED`.
+  - Target types: `VENDOR`, `USER`, `CATEGORY`, `REVIEW`, `COMPLAINT`, `SETTING`.
+  - `details` is a flat object. The page labels `reason`, `from`, `to`, `changes`, `keys`, `status`, `note`, `resolution`, `name` and `code`, and shows any other key by its raw name.
+- Error codes:
+  - `INVALID_VERIFICATION_TRANSITION` (409)
+  - `CANNOT_CHANGE_SELF` (409)
+  - `CATEGORY_CODE_TAKEN` (409)
+  - `CATEGORY_IN_USE` (409)
+  - `INVALID_REVIEW_STATUS` (409)
+  - `INVALID_COMPLAINT_TRANSITION` (409)
+  - `SETTING_UNKNOWN` (400)
+  - `SETTING_INVALID` (400)
+  - `CONCURRENT_UPDATE` (409)
+  - `NOT_FOUND` (404)
+- After a 409, the page offers a refresh.
