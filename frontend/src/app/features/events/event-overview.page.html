@@ -58,9 +58,9 @@
   </div>
 
   <nav class="mt-6" [attr.aria-label]="'events.overview.planTitle' | translate">
-    <ul class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
       @for (tool of planTools; track tool.path) {
-        <li>
+        <li class="last:col-span-2 sm:last:col-span-1">
           <a
             [routerLink]="['/app/events', e.id, tool.path]"
             class="group flex h-full items-center gap-3 rounded-3xl border border-line bg-surface p-4 transition hover:-translate-y-0.5 hover:border-brand-400 hover:shadow-pop-sm"

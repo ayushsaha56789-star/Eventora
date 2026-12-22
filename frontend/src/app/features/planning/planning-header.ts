@@ -14,7 +14,7 @@ export function parseEventId(id: string | undefined): number | null {
   return id !== undefined && /^\d+$/.test(id) && Number.isSafeInteger(n) && n > 0 ? n : null;
 }
 
-export type PlanningTab = 'budget' | 'checklist' | 'guests' | 'invitation';
+export type PlanningTab = 'budget' | 'checklist' | 'guests' | 'invitation' | 'team';
 
 interface TabLink {
   tab: PlanningTab;
@@ -26,6 +26,7 @@ export const PLANNING_TABS: readonly TabLink[] = [
   { tab: 'checklist', icon: 'list-checks' },
   { tab: 'guests', icon: 'users' },
   { tab: 'invitation', icon: 'mail' },
+  { tab: 'team', icon: 'handshake' },
 ];
 
 /**

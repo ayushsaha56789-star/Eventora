@@ -17,7 +17,7 @@ Routes are Angular routes, and each feature area is lazy-loaded.
 | `/compare` | Package comparison | Up to 3 packages side by side, with differences highlighted and an "only differences" switch. Shareable `?ids=` links; picks kept in a compare tray | ✅ P2 |
 | `/events/:code` | Event type guide | Suggested services linking to vendors, a sample budget split (labelled as an estimate), vendors for the event, checklist preview (coming in Phase 4) | ✅ P2 |
 | `/rsvp/:token` | Guest invitation and RSVP | Guest-facing page with no login; the private link is the key. Shows the reply the server saved | 🚧 P4 |
-| `/join/:token` | Collaboration invite | Accept an invitation to an event | P8 |
+| `/join/:token` | Collaboration invite | Event, organiser and role from a private link. Signed out: sign in or register and come back to the link. Customers join or decline; a different account or a vendor account is told why and can switch. Hidden from search engines and referrers | 🚧 P8 |
 | `**` | Not found | | ✅ P1 |
 
 ## Customer (`/app`, role CUSTOMER)
@@ -32,7 +32,7 @@ Routes are Angular routes, and each feature area is lazy-loaded.
 | `/app/events/:id/checklist` | Tasks, suggested tasks for the event type, progress, and `.ics` calendar export | 🚧 P4 |
 | `/app/events/:id/guests` | Guests, RSVP summary, private links shared through free `wa.me` links | 🚧 P4 |
 | `/app/events/:id/invitation` | Invitation template, wording and RSVP deadline, with a live preview | 🚧 P4 |
-| `/app/events/:id/team` | Collaborators, shortlist, votes, shared expenses | P8 |
+| `/app/events/:id/team` | Plan together: invite people as editors or viewers through a private link (copy, WhatsApp, email), change roles, remove or leave; a shared shortlist of vendors and packages with likes, top picks, compare and book links; who paid each expense and an even split saying who pays whom | 🚧 P8 |
 | `/app/messages` | Messages inbox across all the customer's bookings (same page as the vendor's) | ✅ P5 |
 | `/app/assistant` | AI Event Assistant with quick actions (shows "not available on this server yet" until `/api/ai` exists) | 🚧 P6 |
 | `/app/complaints` | Help & complaints: report a problem, optionally about one booking, and read the admin's reply | 🚧 P7 |

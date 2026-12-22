@@ -1,0 +1,170 @@
+<section class="container-page max-w-2xl py-10 sm:py-14">
+  @if (pending()) {
+    <ev-pending-feature icon="handshake" [heading]="'join.pendingTitle' | translate" />
+  } @else if (loadError(); as err) {
+    @if (err.status === 404) {
+      <ev-empty-state icon="link" [heading]="'join.notFoundTitle' | translate" [body]="'join.notFoundBody' | translate">
+        <a routerLink="/" class="btn btn-secondary btn-sm">
+          <svg lucideIcon="house" [size]="16"></svg>
+          {{ 'notFound.home' | translate }}
+        </a>
+      </ev-empty-state>
+    } @else if (err.code === 'TOO_MANY_REQUESTS') {
+      <ev-form-alert tone="info">{{ 'errors.TOO_MANY_REQUESTS' | translate }}</ev-form-alert>
+      <button type="button" class="btn btn-secondary btn-sm mt-4" (click)="preview.reload()">
+        <svg lucideIcon="refresh-cw" [size]="16"></svg>
+        {{ 'common.retry' | translate }}
+      </button>
+    } @else {
+      <ev-error-state [error]="err" (retry)="preview.reload()" />
+    }
+  } @else if (data(); as d) {
+    <article class="card overflow-hidden">
+      <div class="bg-lavender/70 px-6 py-8 sm:px-8">
+        <p class="eyebrow flex flex-wrap items-center gap-2">
+          <svg lucideIcon="handshake" [size]="16"></svg>
+          {{ 'join.eyebrow' | translate }}
+          @if (d.event.demo) {
+            <ev-demo-badge />
+          }
+        </p>
+        <h1 class="mt-2 font-display text-3xl leading-tight font-semibold tracking-tight text-ink sm:text-4xl">{{ d.event.title }}</h1>
+        <ul class="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-soft">
+          <li class="inline-flex items-center gap-1.5">
+            <svg [lucideIcon]="d.event.eventType.icon" [size]="16"></svg>
+            {{ d.event.customCategoryName || ('cat.event.' + d.event.eventType.code | translate: { fallback: d.event.eventType.name }) }}
+          </li>
+          <li class="inline-flex items-center gap-1.5">
+            <svg lucideIcon="calendar" [size]="16"></svg>
+            {{ d.event.eventDate | evDate: 'long' }}
+          </li>
+          <li class="inline-flex items-center gap-1.5">
+            <svg lucideIcon="map-pin" [size]="16"></svg>
+            {{ d.event.city }}
+          </li>
+        </ul>
+      </div>
+
+      <div class="flex flex-col gap-5 px-6 py-6 sm:px-8">
+        <div>
+          <p class="text-lg text-ink">
+            {{ 'join.invitedBy' | translate: { name: d.invitedBy, role: ('events.role.' + d.role | translate) } }}
+          </p>
+          <p class="mt-1 text-sm text-ink-soft">{{ 'team.roleHelp.' + d.role | translate }}</p>
+        </div>
+
+        <div class="flex flex-col gap-3" aria-live="polite">
+          @if (declinedNow()) {
+            <ev-form-alert tone="success">{{ 'join.declinedNow' | translate }}</ev-form-alert>
+          } @else if (!d.open) {
+            <ev-form-alert tone="info">{{ 'join.closed.' + (d.closedReason ?? 'EXPIRED') | translate }}</ev-form-alert>
+          }
+          @if (actionError(); as err) {
+            <ev-form-alert tone="danger">
+              @if (err.code === 'INVITE_EMAIL_MISMATCH') {
+                {{ 'join.wrongAccount' | translate: { email: d.inviteEmail } }}
+              } @else {
+                {{ err.i18nKey | translate: { fallback: err.message } }}
+              }
+            </ev-form-alert>
+            @if (err.code === 'INVITE_EMAIL_MISMATCH') {
+              <div>
+                <button type="button" class="btn btn-secondary btn-sm" (click)="switchAccount()">
+                  <svg lucideIcon="log-out" [size]="16"></svg>
+                  {{ 'join.switchAccount' | translate }}
+                </button>
+              </div>
+            }
+          }
+        </div>
+
+        @if (d.open) {
+          @switch (viewer()) {
+            @case ('GUEST') {
+              <div class="rounded-3xl border border-line bg-cream/60 p-5">
+                <p class="font-semibold text-ink">{{ 'join.signInFirst' | translate }}</p>
+                <p class="mt-1 text-sm text-ink-soft">{{ 'join.useEmail' | translate: { email: d.inviteEmail } }}</p>
+                <div class="mt-4 flex flex-wrap gap-2">
+                  <a class="btn btn-primary" routerLink="/login" [queryParams]="{ returnUrl: here() }">
+                    <svg lucideIcon="log-in" [size]="18"></svg>
+                    {{ 'join.login' | translate }}
+                  </a>
+                  <a class="btn btn-secondary" routerLink="/register" [queryParams]="{ returnUrl: here() }">
+                    <svg lucideIcon="user-plus" [size]="18"></svg>
+                    {{ 'join.register' | translate }}
+                  </a>
+                </div>
+              </div>
+            }
+            @case ('CUSTOMER') {
+              <div class="rounded-3xl border border-line bg-cream/60 p-5">
+                <p class="text-sm text-ink-soft">
+                  {{ 'join.signedInAs' | translate: { name: user()?.fullName ?? '', email: user()?.email ?? '' } }}
+                </p>
+                <p class="mt-1 text-xs text-ink-mute">{{ 'join.useEmail' | translate: { email: d.inviteEmail } }}</p>
+                <div class="mt-4 flex flex-wrap gap-2">
+                  <button type="button" class="btn btn-primary" [disabled]="accepting() || declining()" (click)="accept()">
+                    @if (accepting()) {
+                      <svg lucideIcon="loader-circle" [size]="18" class="animate-spin"></svg>
+                    } @else {
+                      <svg lucideIcon="check" [size]="18"></svg>
+                    }
+                    {{ 'join.accept' | translate }}
+                  </button>
+                </div>
+              </div>
+            }
+            @default {
+              <div class="rounded-3xl border border-line bg-cream/60 p-5">
+                <p class="font-semibold text-ink">{{ 'join.customersOnly' | translate }}</p>
+                <p class="mt-1 text-sm text-ink-soft">{{ 'join.useEmail' | translate: { email: d.inviteEmail } }}</p>
+                <button type="button" class="btn btn-secondary btn-sm mt-4" (click)="switchAccount()">
+                  <svg lucideIcon="log-out" [size]="16"></svg>
+                  {{ 'join.switchAccount' | translate }}
+                </button>
+              </div>
+            }
+          }
+
+          @if (confirmDecline()) {
+            <div class="rounded-2xl border border-danger/30 bg-danger-soft p-4" role="alertdialog" aria-labelledby="ev-join-decline">
+              <p id="ev-join-decline" class="font-semibold text-ink">{{ 'join.declineConfirm' | translate }}</p>
+              <div class="mt-3 flex flex-wrap gap-2">
+                <button type="button" class="btn btn-sm btn-primary" [disabled]="declining()" (click)="decline()">
+                  @if (declining()) {
+                    <svg lucideIcon="loader-circle" [size]="16" class="animate-spin"></svg>
+                  }
+                  {{ 'join.declineYes' | translate }}
+                </button>
+                <button type="button" class="btn btn-sm btn-ghost" (click)="confirmDecline.set(false)">{{ 'common.cancel' | translate }}</button>
+              </div>
+            </div>
+          } @else {
+            <p class="text-sm text-ink-soft">
+              {{ 'join.notJoining' | translate }}
+              <button type="button" class="font-bold text-brand-700 hover:underline" [disabled]="accepting()" (click)="confirmDecline.set(true)">
+                {{ 'join.decline' | translate }}
+              </button>
+            </p>
+          }
+        } @else if (d.closedReason === 'ACCEPTED' && viewer() === 'CUSTOMER') {
+          <div>
+            <a class="btn btn-secondary btn-sm" routerLink="/app/events">
+              <svg lucideIcon="calendar-heart" [size]="16"></svg>
+              {{ 'join.toEvents' | translate }}
+            </a>
+          </div>
+        }
+      </div>
+    </article>
+    <p class="mt-4 flex items-start gap-2 text-xs text-ink-mute">
+      <svg lucideIcon="shield-check" [size]="14" class="mt-0.5 shrink-0"></svg>
+      {{ 'join.privacy' | translate }}
+    </p>
+  } @else {
+    <div class="flex flex-col gap-4" aria-busy="true">
+      <div class="skeleton h-48 rounded-4xl"></div>
+      <div class="skeleton h-32 rounded-4xl"></div>
+    </div>
+  }
+</section>

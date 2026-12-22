@@ -55,6 +55,13 @@ export const routes: Routes = [
         loadComponent: () => import('./features/rsvp/rsvp.page').then((m) => m.RsvpPage),
       },
       {
+        // An invitation to plan an event together: anyone with the link can see it or say no;
+        // joining asks for sign-in on the page itself, so it works before having an account.
+        path: 'join/:token',
+        title: 'titles.join',
+        loadComponent: () => import('./features/join/join.page').then((m) => m.JoinPage),
+      },
+      {
         path: 'login',
         title: 'titles.login',
         canActivate: [guestGuard],
@@ -144,6 +151,13 @@ export const routes: Routes = [
         canActivate: [roleGuard('CUSTOMER')],
         data: protectedArea,
         loadComponent: () => import('./features/planning/invitation.page').then((m) => m.InvitationPage),
+      },
+      {
+        path: 'app/events/:id/team',
+        title: 'titles.team',
+        canActivate: [roleGuard('CUSTOMER')],
+        data: protectedArea,
+        loadComponent: () => import('./features/team/team.page').then((m) => m.TeamPage),
       },
       {
         path: 'app/bookings',

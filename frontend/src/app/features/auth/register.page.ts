@@ -26,7 +26,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { notBlank, PASSWORD_PATTERN, PHONE_PATTERN } from '../../shared/forms/validators';
 import { FormAlert } from '../../shared/ui/status-blocks';
-import { AuthShell } from './auth-shell';
+import { AuthShell, safeReturnUrl } from './auth-shell';
 
 type FieldName =
   | 'fullName'
@@ -59,6 +59,13 @@ export class RegisterPage {
 
   /** `?as=vendor` (from "List your business" links) preselects the vendor form. */
   readonly as = input<string>();
+  /** `?returnUrl=/join/…`: where to go after creating the account (same rules as on the login page). */
+  readonly returnUrl = input<string>();
+  /** Keeps the return address on the link to the login page. */
+  protected readonly returnQuery = computed(() => {
+    const url = safeReturnUrl(this.returnUrl());
+    return url ? { returnUrl: url } : {};
+  });
 
   protected readonly cities = CITY_SUGGESTIONS;
   protected readonly vendorCategories = rxResource({ stream: () => this.catalog.vendorCategories() });
@@ -173,7 +180,7 @@ export class RegisterPage {
       .subscribe({
         next: (user) => {
           this.language.use(user.preferredLanguage).subscribe();
-          void this.router.navigateByUrl(this.auth.homeRoute());
+          void this.router.navigateByUrl(safeReturnUrl(this.returnUrl()) ?? this.auth.homeRoute());
         },
         error: (err: unknown) => this.handleError(toApiError(err)),
       });

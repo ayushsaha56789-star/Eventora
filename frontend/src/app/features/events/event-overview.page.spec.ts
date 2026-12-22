@@ -257,6 +257,7 @@ describe('EventOverviewPage', () => {
       ['/app/events/1/checklist', 'Checklist', 'Tasks to tick off'],
       ['/app/events/1/guests', 'Guests', 'Guest list and RSVPs'],
       ['/app/events/1/invitation', 'Invitation', 'Share an RSVP link'],
+      ['/app/events/1/team', 'Team', 'Invite, vote and split costs'],
     ]);
 
     // Only this event's bookings, each linking to its page.

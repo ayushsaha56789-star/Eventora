@@ -78,6 +78,7 @@ import {
   Hand,
   HandCoins,
   HandHeart,
+  Handshake,
   Heart,
   HeartHandshake,
   History,
@@ -151,6 +152,7 @@ import {
   Target,
   Tent,
   ThumbsUp,
+  ThumbsDown,
   Ticket,
   Trash2,
   TrendingUp,
@@ -365,4 +367,6 @@ export const APP_ICONS: LucideIconData[] = [
   icon('thumbs-up', ThumbsUp),
   icon('trending-up', TrendingUp),
   icon('upload', Upload),
+  icon('thumbs-down', ThumbsDown),
+  icon('handshake', Handshake),
 ];

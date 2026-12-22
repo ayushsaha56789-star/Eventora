@@ -371,7 +371,16 @@ The admin sidebar now links every admin tool, and the overview has a shortcut to
   - the booking history notes "Quotation v1 sent", "… accepted" and "… declined", which the server writes in English. The page translates only those exact notes, and only on the status change they belong to; anything typed is shown as written;
   - the review card's event type, once the reviews endpoint sends the new optional `eventType` code (added to `PHASE5_API.md`);
   - a unit test now checks both translation files: the same keys and placeholders, no empty text, and a Hindi description for every listed category.
-- [ ] Collaboration and voting, maps (Leaflet and OpenStreetMap), a performance pass
+- [x] **Planning together** (collaboration and voting). The frontend is built and unit-tested; it waits for its backend. The contract is in `docs/API.md` under "Planning together". Until the endpoints exist, the pages say the feature goes live with the next server update and send nothing.
+  - A **Team** tab on every event (`/app/events/:id/team`), also listed on the event overview.
+  - **People.** The organiser invites someone by email as "Can edit" or "View only". The page warns before sending if the address is already on the team, and shows how many places are used. Each invitation gets a private link to copy or share through a free `wa.me` link or by email. The organiser can change a role, make a new link, invite again after a decline, cancel an invitation or remove someone. Other members see their own role and can leave.
+  - **Invitation page** (`/join/:token`). It shows the event, who invited them, the role and which account to use (the address is masked). Signed out, it offers sign-in or registration and comes back to the link afterwards. Customers join or decline; declining needs no account. A different account or a vendor account is told why and can switch. Expired, used or cancelled links say so. The page is kept out of search engines and sends no referrer.
+  - **Shared shortlist.** Editors add a vendor, or one of its packages, from saved vendors or by search, with a short note. Everyone likes or dislikes each option. Options are ranked, the best are marked "Top pick", "Compare top picks" opens the comparison page, and "Request booking" opens the booking form with the package and event chosen. Options no longer offered are marked and can't be voted on.
+  - **Who paid.** Each paid expense from the budget can record which member paid it. The page splits the total evenly between the members ticked (in paise, so shares add up exactly) and says who pays whom. Payments without a payer are left out and the amount is shown. Eventora doesn't move money.
+  - The sign-in and registration pages keep a safe return address on the links between them.
+  - Tests: 990 frontend unit tests pass in total, of which 60 are new for planning together. The production build is clean, the first load is 535 kB (budget 600 kB), and English and Hindi have the same keys (183 new each, added only).
+- [ ] **Backend for planning together not built yet.** The `/api/events/{id}/members`, `/api/events/invites/*`, `/api/events/{id}/shortlist*` and `paid-by` endpoints don't exist. They will be built when the user moves on to the backend.
+- [ ] Maps (Leaflet and OpenStreetMap), a performance pass
 
 ## Phase 9: Testing and deployment preparation
 

@@ -113,7 +113,7 @@ const DEMO_PASSWORD = 'Demo@12345';
 
       <p class="mt-6 text-center text-ink-soft">
         {{ 'auth.login.noAccount' | translate }}
-        <a routerLink="/register" class="font-bold text-brand-700 underline-offset-4 hover:underline">{{
+        <a routerLink="/register" [queryParams]="returnQuery()" class="font-bold text-brand-700 underline-offset-4 hover:underline">{{
           'auth.login.createOne' | translate
         }}</a>
       </p>
@@ -148,6 +148,11 @@ export class LoginPage {
 
   /** Bound from the query string (`?returnUrl=/app&expired=1`). */
   readonly returnUrl = input<string>();
+  /** Keeps the return address on the link to the register page. */
+  protected readonly returnQuery = computed(() => {
+    const url = safeReturnUrl(this.returnUrl());
+    return url ? { returnUrl: url } : {};
+  });
   readonly expiredParam = input<string>(undefined, { alias: 'expired' });
   protected readonly expired = computed(() => this.expiredParam() === '1');
 

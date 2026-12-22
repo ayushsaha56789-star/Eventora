@@ -22,11 +22,12 @@ import { EventStatusBadge } from './event-status-badge';
 const EVENT_BOOKINGS_PAGE = 50;
 
 /** The event's planning pages (Phase 4), shown as a strip of links under the heading. */
-export const PLAN_TOOLS: readonly { path: 'budget' | 'checklist' | 'guests' | 'invitation'; icon: string }[] = [
+export const PLAN_TOOLS: readonly { path: 'budget' | 'checklist' | 'guests' | 'invitation' | 'team'; icon: string }[] = [
   { path: 'budget', icon: 'wallet' },
   { path: 'checklist', icon: 'list-checks' },
   { path: 'guests', icon: 'users-round' },
   { path: 'invitation', icon: 'mail' },
+  { path: 'team', icon: 'handshake' },
 ];
 
 /** One event: its details, money so far, its planning pages and the vendors asked for it. */

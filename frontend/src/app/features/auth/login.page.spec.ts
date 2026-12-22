@@ -121,6 +121,17 @@ describe('LoginPage', () => {
     expect(TestBed.inject(Router).url).toBe('/app');
   });
 
+  it('keeps a safe returnUrl on the link to the register page', async () => {
+    const root = await open('/login?returnUrl=%2Fjoin%2Fabc');
+    const register = root.querySelector<HTMLAnchorElement>('a[href^="/register"]')!;
+    expect(new URL(register.href).searchParams.get('returnUrl')).toBe('/join/abc');
+  });
+
+  it('drops an unsafe returnUrl from the link to the register page', async () => {
+    const root = await open('/login?returnUrl=%2F%2Fevil.example');
+    expect(root.querySelector('a[href^="/register"]')?.getAttribute('href')).toBe('/register');
+  });
+
   it('explains why the user was sent here when the session expired', async () => {
     const root = await open('/login?expired=1');
     expect(root.textContent).toContain('Your session has ended. Please sign in again.');

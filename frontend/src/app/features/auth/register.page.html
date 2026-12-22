@@ -129,7 +129,7 @@
         <p id="reg-email-error" class="field-error">
           {{ msg.key | translate: msg.params }}
           @if (form.controls.email.hasError('taken')) {
-            <a routerLink="/login" class="font-bold underline">{{ 'auth.register.signInInstead' | translate }}</a>
+            <a routerLink="/login" [queryParams]="returnQuery()" class="font-bold underline">{{ 'auth.register.signInInstead' | translate }}</a>
           }
         </p>
       }
@@ -250,7 +250,7 @@
 
   <p class="mt-6 text-center text-ink-soft">
     {{ 'auth.register.haveAccount' | translate }}
-    <a routerLink="/login" class="font-bold text-brand-700 underline-offset-4 hover:underline">{{
+    <a routerLink="/login" [queryParams]="returnQuery()" class="font-bold text-brand-700 underline-offset-4 hover:underline">{{
       'auth.register.signIn' | translate
     }}</a>
   </p>
