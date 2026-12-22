@@ -509,7 +509,26 @@
       "title": "Why plan with Eventora?",
       "one": "Every vendor is reviewed by our team before they appear",
       "two": "35 event types, from mehendi to office parties",
-      "three": "Use it in English or Hindi"
+      "three": "Use it in English or Hindi",
+      "kicker": "One app for every plan",
+      "sorted": "sorted.",
+      "summary": "Birthdays, shaadis, college fests, festivals and office parties: plan them all in one place.",
+      "pause": "Pause animations",
+      "play": "Play animations",
+      "words": {
+        "birthday": "Birthday bash",
+        "shaadi": "Shaadi",
+        "fest": "College fest",
+        "diwali": "Diwali night",
+        "garba": "Garba night",
+        "office": "Office party",
+        "freshers": "Freshers' party",
+        "houseParty": "House party",
+        "haldi": "Haldi",
+        "concert": "Concert",
+        "graduation": "Graduation",
+        "sangeet": "Sangeet"
+      }
     },
     "fields": {
       "email": "Email",

@@ -357,6 +357,12 @@ The admin sidebar now links every admin tool, and the overview has a shortcut to
   - after a new deploy, the app offers "A new version of Eventora is ready" with Reload and Later. It checks again when the tab comes back, at most every 15 minutes. If the copy on the device is broken, it asks for a reload;
   - development (`ng serve`) and tests run without a service worker;
   - tests: 17 unit tests, plus a live check against a production build and the local backend. That check covers installability, the stored files, signing in, offline pages, Hindi offline, 375 px width, coming back online, and both update choices, and confirms that no API answer was stored.
+- [x] New sign-in and registration visual (it was a single wedding photo):
+  - a tilted, slowly moving wall of twelve kinds of celebration (birthday, college fest, haldi, office party, concert, Diwali, graduation, sangeet, freshers, a wedding mandap, garba, house party), two floating muted reels, and a headline whose event word changes ("Garba night sorted.");
+  - small screens get a slim moving photo strip above the form instead;
+  - the photos are 480×360 copies (about 277 kB for all twelve, against about 700 kB for the originals). The wall is only rendered on large screens and the strip only on small ones, so each loads only its own images;
+  - a pause button stops all of it (WCAG 2.2.2), and nothing moves with reduced motion or data saver;
+  - English and Hindi; unit tests in `auth-shell.spec.ts`.
 - [ ] Full Hindi coverage, collaboration and voting, maps (Leaflet and OpenStreetMap), a performance pass
 
 ## Phase 9: Testing and deployment preparation

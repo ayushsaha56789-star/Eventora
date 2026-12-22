@@ -54,9 +54,10 @@ Photos are free-licence images used for development and demo purposes. All of th
 | services/sound-lighting.webp | https://www.pexels.com/photo/vibrant-concert-lighting-and-sound-setup-29261518/ | Damir K | Pexels License |
 | services/furniture.webp | https://www.pexels.com/photo/elegant-outdoor-wedding-reception-setup-29093819/ | Ken Mwaura | Pexels License |
 | services/other.webp | https://www.pexels.com/photo/elegant-outdoor-wedding-reception-setup-30897179/ | Leonardo Aquino | Pexels License |
-| misc/auth-side.webp | https://www.pexels.com/photo/joyful-indian-wedding-couple-embrace-38922738/ | STAR FILM PRODUCTION | Pexels License |
 | misc/ai-planning.webp | https://www.pexels.com/photo/shallow-focus-of-a-person-taking-down-notes-on-the-table-8367849/ | Vlada Karpovich | Pexels License |
 | misc/cta-celebration.webp | https://www.pexels.com/photo/smiling-women-with-bride-in-traditional-clothing-19998663/ | Fliqa India | Pexels License |
+
+`events/thumbs/*.webp` are 480×360 copies of the event photos above (`concert.webp` is a centre crop of `hero/hero-concert.webp`), used by the moving photo wall on the sign-in and registration pages.
 
 ## Videos
 
