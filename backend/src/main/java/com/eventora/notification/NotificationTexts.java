@@ -91,6 +91,14 @@ public final class NotificationTexts {
     }
 
     /**
+     * Another text from the same files, such as a line of a notification email, in this language and
+     * with its placeholders filled. Empty when the code is unknown or a value it needs is missing.
+     */
+    public static Optional<String> phrase(String code, Locale locale, Map<String, String> values) {
+        return Optional.ofNullable(fill(text(code, localeOf(locale)), values));
+    }
+
+    /**
      * "₹12,500", "₹12,50,000" or "₹12,500.50": Indian digit grouping (as on the app's pages), paise
      * only when there are some. Java's own number formats can't group in lakhs, so it is done here.
      */

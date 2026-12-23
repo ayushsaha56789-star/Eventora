@@ -50,6 +50,26 @@ eventora:
     allowed-origins: ${EVENTORA_CORS_ORIGINS:http://localhost:4200}
   demo-data:
     enabled: ${EVENTORA_DEMO_DATA:false}
+  # Notification emails, optional (docs/EMAIL.md). off: none are sent; log: written to the server
+  # log instead (local runs); smtp: sent through the mail server below. The app works the same
+  # without them: notifications always appear in the app.
+  mail:
+    mode: ${EVENTORA_MAIL:off}
+    # The sender, such as "Eventora <you@example.com>". Blank: the SMTP user name.
+    from: ${MAIL_FROM:}
+    # Where the app is, for the links in the emails.
+    app-url: ${EVENTORA_APP_URL:http://localhost:4200}
+    smtp:
+      host: ${MAIL_HOST:}
+      port: ${MAIL_PORT:587}
+      username: ${MAIL_USERNAME:}
+      password: ${MAIL_PASSWORD:}
+      # starttls (port 587), ssl (port 465) or none (a local test server only).
+      security: ${MAIL_SECURITY:starttls}
+    # A notification still waiting this long after it was written is not emailed any more.
+    max-age: 2d
+    # How often waiting emails are sent (ISO-8601).
+    poll: PT30S
   security:
     login:
       max-failures: 5

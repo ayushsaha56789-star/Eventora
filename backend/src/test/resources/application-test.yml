@@ -5,6 +5,10 @@ eventora:
     allow-generated-secret: false
   demo-data:
     enabled: true
+  mail:
+    # Notifications are queued for email; tests run the job themselves (EmailNotificationIntegrationTest).
+    mode: log
+    poll: PT24H
   security:
     login:
       max-failures: 5

@@ -32,8 +32,8 @@ The response envelope and error format are described in [ARCHITECTURE.md](ARCHIT
 ## /api/users
 | Method | Path | Access | Purpose | Status |
 |---|---|---|---|---|
-| GET | `/api/users/me` | auth | Full profile (customer or vendor details included) | ✅ |
-| PATCH | `/api/users/me` | auth | Update name, phone, city, preferred language | ✅ |
+| GET | `/api/users/me` | auth | Full profile (customer or vendor details included), with `emailNotifications` (the person's choice, on for new accounts) and `emailAvailable` (whether this server sends emails: `smtp` mode, see [EMAIL.md](EMAIL.md)) | ✅ |
+| PATCH | `/api/users/me` | auth | Update name, phone, city, preferred language, `emailNotifications` (each field optional; one left out keeps its value) | ✅ |
 | PUT | `/api/users/me/password` | auth | Change password | P9 |
 
 ## /api/categories

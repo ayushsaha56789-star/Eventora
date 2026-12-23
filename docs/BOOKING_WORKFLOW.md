@@ -101,7 +101,7 @@ Several layers protect against double-booking:
 
 ## Notifications raised by the workflow
 
-In-app only (`/api/notifications`); no email, SMS or WhatsApp messages are sent.
+In the app (`/api/notifications`), and by email too when the server sends emails and the person hasn't turned them off ([EMAIL.md](EMAIL.md)). No SMS or WhatsApp messages are sent.
 
 | Event | Recipient |
 |---|---|

@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
 import java.util.TreeSet;
@@ -143,6 +144,16 @@ class NotificationTextsTest {
         assertThat(NotificationMessage.of("x").text("ref", null).args()).isEmpty();
         assertThatThrownBy(() -> NotificationMessage.of("x").text("re=f", "1"))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void writesTheLinesOfAnEmail() {
+        assertThat(NotificationTexts.phrase("email.open", Locale.ROOT, Map.of("url", "https://example.com/app/bookings/1")))
+                .hasValue("Open it in Eventora: https://example.com/app/bookings/1");
+        assertThat(NotificationTexts.phrase("email.open", HINDI, Map.of("url", "https://example.com/a")))
+                .hasValue("Eventora में खोलें: https://example.com/a");
+        assertThat(NotificationTexts.phrase("email.open", Locale.ROOT, Map.of())).isEmpty();
+        assertThat(NotificationTexts.phrase("email.nonsense", Locale.ROOT, Map.of("url", "u"))).isEmpty();
     }
 
     private static Properties load(String path) throws Exception {

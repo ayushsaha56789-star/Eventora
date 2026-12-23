@@ -147,6 +147,7 @@ All settings live in `.env` (see [.env.example](.env.example)) or in environment
 | `EVENTORA_CORS_ORIGINS` | `http://localhost:4200` | Allowed frontend origins (comma-separated) |
 | `EVENTORA_DEMO_DATA` | `true` in `dev` | Load the demo accounts and fictional vendors |
 | `GEMINI_API_KEY` | empty | Optional, Phase 6. The AI assistant is disabled without it |
+| `EVENTORA_MAIL` | `off` (`log` in `dev`) | Optional notification emails: `off`, `log` or `smtp`. With `smtp`, also `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` and `EVENTORA_APP_URL`. See [docs/EMAIL.md](docs/EMAIL.md) |
 
 ## Security notes
 

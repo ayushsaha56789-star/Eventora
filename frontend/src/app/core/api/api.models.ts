@@ -99,6 +99,10 @@ export interface UserProfile {
     verificationStatus: VerificationStatus;
     primaryCategoryCode?: string;
   };
+  /** Whether this person wants their notifications by email too (on unless they turned it off). */
+  emailNotifications: boolean;
+  /** Whether this server sends emails at all; when it doesn't, notifications appear only in the app. */
+  emailAvailable: boolean;
 }
 
 export interface UpdateProfileRequest {
@@ -108,6 +112,7 @@ export interface UpdateProfileRequest {
   /** Customers only. */
   city?: string;
   preferredLanguage?: Language;
+  emailNotifications?: boolean;
 }
 
 // ---- Catalogue ----

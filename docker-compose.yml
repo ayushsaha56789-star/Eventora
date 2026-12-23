@@ -23,5 +23,18 @@ services:
       timeout: 5s
       retries: 10
 
+  # Optional: a local mail catcher for trying the notification emails (docs/EMAIL.md).
+  # Nothing leaves this machine: it keeps every email and shows them at http://localhost:8025.
+  # Start it:   docker compose --profile mail up -d mail
+  mail:
+    image: axllent/mailpit:v1.34
+    container_name: eventora-mail
+    profiles: ["mail"]
+    restart: unless-stopped
+    ports:
+      # SMTP for the backend, and the web page with the emails; this machine only.
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+
 volumes:
   eventora-db-data:

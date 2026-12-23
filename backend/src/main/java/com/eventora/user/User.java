@@ -51,6 +51,10 @@ public class User extends BaseEntity {
     @Column(name = "is_demo", nullable = false)
     private boolean demo;
 
+    /** "Email me my notifications", on the account page. Only matters when the server sends emails. */
+    @Column(name = "email_notifications", nullable = false)
+    private boolean emailNotifications = true;
+
     public User(String email, String passwordHash, String fullName, Role role) {
         this.email = email;
         this.passwordHash = passwordHash;

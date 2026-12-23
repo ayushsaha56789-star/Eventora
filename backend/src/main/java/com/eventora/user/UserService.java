@@ -1,6 +1,7 @@
 package com.eventora.user;
 
 import com.eventora.common.exception.ApiException;
+import com.eventora.config.EmailProperties;
 import com.eventora.user.UserDtos.CustomerPart;
 import com.eventora.user.UserDtos.UpdateProfileRequest;
 import com.eventora.user.UserDtos.UserProfileDto;
@@ -20,6 +21,7 @@ public class UserService {
     private final UserRepository users;
     private final CustomerProfileRepository customerProfiles;
     private final VendorProfileRepository vendorProfiles;
+    private final EmailProperties email;
 
     /**
      * Loads the account behind a token. Rejects deleted and suspended accounts, so a token issued
@@ -57,6 +59,9 @@ public class UserService {
         if (request.preferredLanguage() != null) {
             user.setPreferredLanguage(request.preferredLanguage());
         }
+        if (request.emailNotifications() != null) {
+            user.setEmailNotifications(request.emailNotifications());
+        }
         if (request.city() != null) {
             String city = request.city().isBlank() ? null : request.city().trim();
             customerProfiles.findByUserId(user.getId())
@@ -77,6 +82,7 @@ public class UserService {
                     .orElse(null);
         }
         return new UserProfileDto(u.getId(), u.getEmail(), u.getFullName(), u.getPhone(), u.getRole(),
-                u.getPreferredLanguage(), u.isDemo(), customer, vendor);
+                u.getPreferredLanguage(), u.isDemo(), customer, vendor, u.isEmailNotifications(),
+                email.mode() == EmailProperties.Mode.SMTP);
     }
 }

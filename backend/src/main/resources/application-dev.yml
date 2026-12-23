@@ -4,6 +4,9 @@ eventora:
     allow-generated-secret: true
   demo-data:
     enabled: ${EVENTORA_DEMO_DATA:true}
+  mail:
+    # Locally, emails are written to the log (look for "Email not sent"). Demo accounts get none.
+    mode: ${EVENTORA_MAIL:log}
   security:
     refresh:
       # Local runs use plain http, where a Secure cookie would not be sent.

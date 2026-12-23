@@ -108,6 +108,27 @@
           </div>
         </fieldset>
 
+        <fieldset>
+          <legend class="field-label">{{ 'account.emailTitle' | translate }}</legend>
+          <label
+            class="flex items-start gap-3 rounded-2xl border border-line bg-cream p-4"
+            [class.cursor-pointer]="!p.demo"
+            [class.opacity-70]="p.demo"
+          >
+            <input
+              id="acc-email-notify"
+              type="checkbox"
+              class="mt-1 size-4 accent-brand-600"
+              formControlName="emailNotifications"
+              aria-describedby="acc-email-notify-hint"
+            />
+            <span>
+              <span class="block font-semibold text-ink">{{ 'account.emailToggle' | translate }}</span>
+              <span id="acc-email-notify-hint" class="block text-sm text-ink-soft">{{ emailHintKey() | translate }}</span>
+            </span>
+          </label>
+        </fieldset>
+
         <div class="flex flex-wrap gap-3 pt-2">
           <button type="submit" class="btn btn-primary" [disabled]="saving() || form.pristine">
             @if (saving()) {

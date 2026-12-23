@@ -464,7 +464,12 @@ Five optional follow-ups, done one at a time. Only these touch the backend; the 
   - The guest's RSVP page names a listed event type in the guest's language when the RSVP answer carries its code (`eventTypeCode`). That answer comes from the parked Phase 4 backend, which has the code locally.
   - On a Hindi page, the server's English field messages become "यह वैल्यू जाँचें।", and the English explanation under some booking errors is left out. The forms check the same rules before sending and show their limits in Hindi.
   - Tests: 129 backend tests (12 new), 1,093 frontend unit tests (8 new), and the 52 browser tests pass.
-- [ ] Emails (optional, off by default).
+- [x] **Notification emails** (optional, off by default). See [EMAIL.md](EMAIL.md).
+  - What appears in someone's notifications can also be emailed to them, in the language chosen on their account page, with a link back to the app and a line saying how to stop the emails. The account page has an **Email me my notifications** switch (on for new accounts). It says when the server sends no emails yet, and demo accounts get none.
+  - `EVENTORA_MAIL`: `off` (the default), `log` (written to the backend log; the default in `dev`) or `smtp` (any SMTP server, such as a Gmail account with an app password). `docker compose --profile mail up -d mail` starts Mailpit, a free local mail catcher, to see the emails in a browser.
+  - An outbox in the database: a notification is marked to be emailed in the same transaction that writes it, and a background job sends what is waiting every 30 seconds (20 a run). A mail server that is down never affects a booking. Emails are tried 3 times (5 and then 10 minutes apart), sent at most once, and not sent to demo or suspended accounts, to people who turned them off, once the notification has been read in the app, or after 2 days. Migration `V10__email_notifications.sql`.
+  - Wrong settings stop the backend at startup with the variable's name. The SMTP password is never logged.
+  - Tests: 142 backend tests (13 new, including sending through a stand-in SMTP server), 1,097 frontend unit tests (4 new).
 - [ ] UPI pay links.
 - [ ] Deployment settings for free hosting.
 
@@ -477,10 +482,9 @@ Five optional follow-ups, done one at a time. Only these touch the backend; the 
 - **The login rate limiter is in memory.** It resets when the backend restarts and is per instance, which is fine for a single local server.
 - **Temporary signing key in `dev`.** In the `dev` profile without `EVENTORA_JWT_SECRET`, a temporary key is generated, so logins end when the backend restarts.
 - **Demo vendor images.** Demo vendor cover images are category photos, not photos of real businesses.
-- **No email sending yet.** Email is optional, and later phases will log emails in development.
+- **Emails are off unless set up.** Without `EVENTORA_MAIL=smtp` and a mail server, notifications appear only in the app (`dev` writes the emails to the log). Email addresses aren't confirmed when an account is registered, so an account made with someone else's address would email that person until they turn it off. See [EMAIL.md](EMAIL.md#limits).
 - **Payments are simulated.** Payments are records that the customer and vendor keep; no money moves and no gateway is connected.
 - **Completing a booking.** A vendor can mark a booking complete only once it has started. There is no automatic completion yet.
-- **Notifications are in-app only.** No email, SMS or WhatsApp messages are sent.
 - **The rating filter finds no vendors yet.** No vendor has verified reviews until the Phase 5 review endpoints are built, and the page says so instead of showing invented ratings.
 - **Most Phase 5 vendor tools wait for their backend.** The messages inbox works today, and the calendar and services pages show real read-only data. Editing the profile, photos, services, blocked days, earnings and reviews goes live when the Phase 5 endpoints are built.
 - **The Phase 4 backend is not on GitHub yet.** It is built and working locally, but parked until the user moves on to the backend. Against the committed backend, the planning pages and the guest's RSVP page say "Next server update" and save nothing.

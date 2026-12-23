@@ -55,6 +55,19 @@ export class AccountPage {
     phone: ['', [Validators.pattern(PHONE_OR_EMPTY_PATTERN)]],
     city: ['', [Validators.maxLength(80)]],
     preferredLanguage: this.fb.control<Language>('en'),
+    emailNotifications: this.fb.control(true),
+  });
+
+  /** What the email switch does here: demo accounts get no emails, and a server may send none yet. */
+  protected readonly emailHintKey = computed(() => {
+    if (!this.profile.hasValue()) {
+      return 'account.emailOnHint';
+    }
+    const p = this.profile.value();
+    if (p.demo) {
+      return 'account.emailDemo';
+    }
+    return p.emailAvailable ? 'account.emailOnHint' : 'account.emailNotSetUp';
   });
 
   protected readonly saving = signal(false);
@@ -124,6 +137,9 @@ export class AccountPage {
     if (this.isCustomer()) {
       changes.city = v.city.trim();
     }
+    if (this.form.controls.emailNotifications.enabled) {
+      changes.emailNotifications = v.emailNotifications;
+    }
 
     this.saving.set(true);
     this.saveError.set(null);
@@ -163,9 +179,17 @@ export class AccountPage {
         phone: p.phone ?? '',
         city: p.customer?.city ?? '',
         preferredLanguage: p.preferredLanguage,
+        emailNotifications: p.emailNotifications,
       },
       { emitEvent: false },
     );
+    // Demo addresses aren't real, so there is nothing to choose.
+    const email = this.form.controls.emailNotifications;
+    if (p.demo) {
+      email.disable({ emitEvent: false });
+    } else {
+      email.enable({ emitEvent: false });
+    }
   }
 
   private focusAlert(): void {

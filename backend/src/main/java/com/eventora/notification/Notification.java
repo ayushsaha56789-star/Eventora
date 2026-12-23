@@ -20,7 +20,8 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 /**
- * An in-app notification. Free: nothing is sent by email, SMS or WhatsApp.
+ * An in-app notification, also emailed when the server sends emails (see {@link EmailState}). Never
+ * sent by SMS or WhatsApp.
  *
  * <p>{@code messageKey} and {@code messageArgs} say what it means (see {@link NotificationMessage}), so
  * it can be shown in the reader's language. {@code title} and {@code body} hold the English text,
@@ -72,6 +73,20 @@ public class Notification {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    /** Null when it is not to be emailed. Changed only by notification/email/EmailOutbox. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "email_state", length = 10)
+    private EmailState emailState;
+
+    @Column(name = "email_attempts", nullable = false)
+    private int emailAttempts;
+
+    @Column(name = "email_next_at")
+    private Instant emailNextAt;
+
+    @Column(name = "emailed_at")
+    private Instant emailedAt;
+
     public Notification(Long userId, NotificationType type, String title, String body, String link, Long bookingId) {
         this.userId = userId;
         this.type = type;
@@ -79,6 +94,12 @@ public class Notification {
         this.body = body;
         this.link = link;
         this.bookingId = bookingId;
+    }
+
+    /** To be emailed from {@code now} on. */
+    public void queueEmail(Instant now) {
+        emailState = EmailState.PENDING;
+        emailNextAt = now;
     }
 
     @PrePersist

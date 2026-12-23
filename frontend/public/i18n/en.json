@@ -1041,7 +1041,12 @@
     "verification": "Verification",
     "vendorProfileSoon": "Editing your business profile is coming soon.",
     "securityTitle": "Password",
-    "securitySoon": "Changing your password is coming soon."
+    "securitySoon": "Changing your password is coming soon.",
+    "emailTitle": "Notifications by email",
+    "emailToggle": "Email me my notifications",
+    "emailOnHint": "We'll email you what appears in your notifications, such as booking replies and payments, in the language chosen above. Each email has a link back here.",
+    "emailNotSetUp": "This server isn't set up to send emails yet, so notifications appear only in the app for now. Your choice is kept for when it is.",
+    "emailDemo": "Demo accounts never get emails: their addresses aren't real."
   },
   "notFound": {
     "title": "This page took the day off",

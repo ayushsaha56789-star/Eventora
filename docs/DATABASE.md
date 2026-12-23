@@ -20,7 +20,7 @@
 
 | # | Table | Key columns | Constraints / indexes | Phase |
 |---|---|---|---|---|
-| 1 | `users` (User) | email, password_hash, full_name, phone, role (CUSTOMER/VENDOR/ADMIN), status (ACTIVE/SUSPENDED), preferred_language (en/hi), last_login_at, is_demo | `UNIQUE(lower(email))`, `CHECK role`, `CHECK status` | ✅ |
+| 1 | `users` (User) | email, password_hash, full_name, phone, role (CUSTOMER/VENDOR/ADMIN), status (ACTIVE/SUSPENDED), preferred_language (en/hi), last_login_at, is_demo, email_notifications (V10) | `UNIQUE(lower(email))`, `CHECK role`, `CHECK status` | ✅ |
 | 2 | `customer_profiles` (CustomerProfile) | user_id → users, city, avatar_url | `UNIQUE(user_id)` (1:1) | ✅ |
 | 3 | `vendor_profiles` (VendorProfile) | user_id → users, business_name, slug, tagline, description, city, address, latitude, longitude, phone, email, website, instagram, years_in_business, starting_price, verification_status (PENDING/APPROVED/REJECTED/SUSPENDED), verified_at, featured, rating_avg, review_count, cover_image_url, logo_url, cancellation_policy, is_demo, version | `UNIQUE(user_id)`, `UNIQUE(slug)`, index on (verification_status, city) | ✅ |
 
@@ -87,7 +87,7 @@
 | # | Table | Key columns | Constraints / indexes | Phase |
 |---|---|---|---|---|
 | 22 | `reviews` (Review) | booking_id (nullable only for demo rows), vendor_profile_id, customer_id, rating, title, body, verified, vendor_reply, vendor_replied_at, status (PUBLISHED/HIDDEN/FLAGGED), is_demo | `UNIQUE(booking_id)`, `CHECK rating BETWEEN 1 AND 5`. `verified` is set only by the service when the booking is COMPLETED | P5 |
-| 23 | `notifications` (Notification, V6) | user_id, type, title, body, link, booking_id, read_at | index(user_id, created_at DESC, id DESC), partial index on unread rows | ✅ |
+| 23 | `notifications` (Notification, V6) | user_id, type, title, body, link, booking_id, read_at; email_state (PENDING/SENT/SKIPPED/FAILED), email_attempts, email_next_at, emailed_at (V10, the email outbox: [EMAIL.md](EMAIL.md)) | index(user_id, created_at DESC, id DESC), partial index on unread rows, partial index on emails waiting (`email_state = 'PENDING'`); `CHECK` that a waiting email has a time and only a sent one has `emailed_at` | ✅ |
 | 24 | `ai_conversations` (AIConversation) | user_id, event_id, title | index(user_id) | P6 |
 | — | `ai_messages` | conversation_id, role (USER/ASSISTANT), content, structured_json JSONB, action, model, tokens_in, tokens_out, cached, created_at | index(conversation_id, created_at) | P6 |
 | 25 | `admin_activity_logs` (AdminActivityLog) | admin_id, action, target_type, target_id, details JSONB, ip_address, created_at | index(admin_id, created_at), index(target_type, target_id) | P7 |

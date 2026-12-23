@@ -37,7 +37,7 @@ Routes are Angular routes, and each feature area is lazy-loaded.
 | `/app/assistant` | AI Event Assistant with quick actions (shows "not available on this server yet" until `/api/ai` exists) | 🚧 P6 |
 | `/app/complaints` | Help & complaints: report a problem, optionally about one booking, and read the admin's reply | 🚧 P7 |
 | (header) | Notifications: a bell with the unread count and the latest notifications, in the dashboard header | ✅ P3 |
-| `/account` | Profile and language settings (all roles) | ✅ P1 |
+| `/account` | Profile and language settings, and the notification emails switch (all roles) | ✅ P1 |
 
 ## Vendor (`/vendor`, role VENDOR)
 
