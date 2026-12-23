@@ -7,7 +7,7 @@ import { LucideDynamicIcon } from '@lucide/angular';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { finalize, throwError } from 'rxjs';
 import { PlannedEvent } from '../../core/api/api.models';
-import { ApiError, toApiError } from '../../core/api/api-error';
+import { ApiError, isEndpointPending, toApiError } from '../../core/api/api-error';
 import { GuestApi } from '../../core/api/planning-api';
 import { DIETARY_CHOICES, Dietary, Guest, GuestList } from '../../core/api/planning.models';
 import { formatDate } from '../../core/format/dates';
@@ -15,6 +15,7 @@ import { CountKeyPipe, countKey } from '../../core/i18n/count-key';
 import { LanguageService } from '../../core/i18n/language.service';
 import { NoticeService } from '../../core/notice/notice.service';
 import { EvDateTimePipe } from '../../shared/pipes/date-time.pipes';
+import { PendingFeature } from '../../shared/ui/pending-feature';
 import { EmptyState, ErrorState, FormAlert } from '../../shared/ui/status-blocks';
 import { GuestBulkForm } from './guest-bulk-form';
 import { GuestForm } from './guest-form';
@@ -67,6 +68,7 @@ export function filterGuests(guests: readonly Guest[], filter: GuestFilter, quer
     EmptyState,
     ErrorState,
     FormAlert,
+    PendingFeature,
     PlanningHeader,
     GuestForm,
     GuestBulkForm,
@@ -105,7 +107,11 @@ export class GuestsPage {
   });
 
   protected readonly event = signal<PlannedEvent | null>(null);
-  protected readonly loadError = computed(() => (this.list.error() ? toApiError(this.list.error()) : null));
+  /** The server has no guests endpoint yet (a backend without Phase 4): say so, not "event not found". */
+  protected readonly pending = computed(() => isEndpointPending(this.list.error() ? toApiError(this.list.error()) : null));
+  protected readonly loadError = computed(() =>
+    this.list.error() && !this.pending() ? toApiError(this.list.error()) : null,
+  );
   protected readonly data = computed<GuestList | null>(() => (this.list.hasValue() ? this.list.value() : null));
   protected readonly canEdit = computed(() => this.data()?.canEdit ?? false);
 

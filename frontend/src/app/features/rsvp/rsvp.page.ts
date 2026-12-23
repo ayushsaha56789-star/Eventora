@@ -6,12 +6,13 @@ import { RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import { finalize, throwError } from 'rxjs';
-import { ApiError, toApiError } from '../../core/api/api-error';
+import { ApiError, isEndpointPending, toApiError } from '../../core/api/api-error';
 import { RsvpApi } from '../../core/api/planning-api';
 import { DIETARY_CHOICES, Dietary, RsvpPage as RsvpPageData, RsvpReplyRequest } from '../../core/api/planning.models';
 import { LanguageService } from '../../core/i18n/language.service';
 import { wholeNumber } from '../../shared/forms/validators';
 import { EvDateTimePipe } from '../../shared/pipes/date-time.pipes';
+import { PendingFeature } from '../../shared/ui/pending-feature';
 import { EmptyState, ErrorState, FormAlert } from '../../shared/ui/status-blocks';
 import { InvitationCard, InvitationView } from '../planning/invitation-card';
 
@@ -51,6 +52,7 @@ export function invitationViewOf(page: RsvpPageData): InvitationView {
     EmptyState,
     ErrorState,
     FormAlert,
+    PendingFeature,
     InvitationCard,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -79,7 +81,11 @@ export class RsvpPage implements OnDestroy {
         : this.rsvpApi.view(token),
   });
 
-  protected readonly loadError = computed(() => (this.page.error() ? toApiError(this.page.error()) : null));
+  /** The server has no RSVP endpoint yet (a backend without Phase 4): say so, not "invitation not found". */
+  protected readonly pending = computed(() => isEndpointPending(this.page.error() ? toApiError(this.page.error()) : null));
+  protected readonly loadError = computed(() =>
+    this.page.error() && !this.pending() ? toApiError(this.page.error()) : null,
+  );
   protected readonly data = computed(() => (this.page.hasValue() ? this.page.value() : null));
   protected readonly view = computed(() => {
     const d = this.data();

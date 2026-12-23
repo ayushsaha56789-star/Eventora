@@ -1,0 +1,130 @@
+# Testing Eventora
+
+Eventora has three kinds of automated tests, and all of them run for free on your own machine and in GitHub Actions:
+
+| Kind | Tool | Where | What it checks |
+|---|---|---|---|
+| Backend tests | JUnit 5, MockMvc, embedded PostgreSQL 17 | `backend/src/test` | The API, its rules and its database queries |
+| Frontend unit tests | Vitest (Angular's unit-test builder) | `frontend/src/**/*.spec.ts` | Components, pages, helpers and both translation files |
+| Browser tests | Playwright | `e2e/` | Whole workflows in a real browser, on desktop and phone sizes |
+
+None of them needs Docker, a paid service or an API key.
+
+## Backend tests
+
+```bash
+cd backend
+./mvnw verify          # Windows PowerShell: .\mvnw verify
+```
+
+The tests start a temporary PostgreSQL 17 inside the JVM (zonky embedded PostgreSQL), run the Flyway migrations and throw the database away afterwards. A local database is never touched.
+
+## Frontend unit tests and build
+
+```bash
+cd frontend
+npm ci
+npm test -- --watch=false     # all unit tests, once
+npm run build                 # production build; fails if a bundle goes over its budget
+```
+
+To run one file while working on it:
+
+```bash
+npx ng test --watch=false --include=src/app/features/planning/planning-pending.spec.ts
+```
+
+The unit tests answer the page's HTTP calls themselves (`HttpTestingController`), so no backend is needed. Shared test data and helpers are in `src/testing/` and in the `*-testing.ts` files next to the features.
+
+**A note on slow machines.** Vitest starts several worker processes at once. On a machine that is short of memory, a worker can time out before it starts ("Failed to start forks worker"), or the first test in a file can go past the 5-second limit. Neither is a test failure: run the named files again on their own with `--include`.
+
+## Browser tests (Playwright)
+
+The browser tests use the real production build of the frontend against the real backend, the way a user would see it. They live in their own folder, `e2e/`, with their own `package.json`, so the frontend's dependencies stay unchanged.
+
+### What they cover
+
+| File | Workflows |
+|---|---|
+| `home.spec.ts` | The home page and its sections, with demo data marked; searching from the hero; switching to Hindi and to dark mode, both kept after a reload; the 404 page |
+| `auth.spec.ts` | Registering, signing out and in; a wrong password; form errors before anything is sent; an email already registered; being sent to sign in and back; a `returnUrl` to another site being ignored; each role landing on its own dashboard and being kept out of the others; the API refusing a forged token |
+| `marketplace.spec.ts` | Filtering vendors by service and city, with the filters in the address; a search with no results; a vendor profile with packages and busy days, marked as demo data; signing in to book; favourites saved in the account; comparing packages, kept after a reload |
+| `booking-flow.spec.ts` | A customer plans an event and asks for a quotation, the vendor sends one, the customer accepts, the vendor confirms, the customer records the advance (simulated, no money moves), the vendor confirms it arrived, and they message each other. Two requests for the same evening: the server confirms only one, and a third customer sees the slot as taken. A customer can't open another customer's booking |
+| `pending-features.spec.ts` | Every page whose server part isn't merged yet (Phases 4 to 8) says so plainly and sends nothing that would change data. The planning pages don't claim the event is missing |
+| `accessibility.spec.ts` | axe checks against WCAG 2.1 A and AA on the home, vendor list, vendor profile, sign-in, register, compare, 404 and customer dashboard pages, in light and dark mode. A serious or critical finding fails the test |
+
+Every test also fails if the page logs a JavaScript error or the server answers with a 5xx error (`tests/support/fixtures.ts`). Tests find buttons and headings by the words a user reads, taken from the app's own translation files (`tests/support/i18n.ts`), so a wording change doesn't break them.
+
+Each test creates its own customer account with a unique email, so tests don't depend on each other or on the order they run in. The demo vendor and admin accounts are used as they are. Dates are picked far ahead and at random, so a backend that is kept running between runs doesn't run into old bookings.
+
+### Desktop and phone
+
+There are two Playwright projects:
+
+- **desktop**: Chromium at 1280×800. It runs every test except the ones tagged `@mobile-only`.
+- **mobile**: Chromium as a Pixel 7 (412 px wide, touch). It runs the tests tagged `@mobile` or `@mobile-only`, and those also check that nothing overflows the screen sideways.
+
+### Running them
+
+You need Java 21 and Node.js 24, as for the rest of the project.
+
+```bash
+cd frontend && npm ci && cd ..      # once: the build needs the frontend's packages
+cd e2e
+npm ci                              # once
+npx playwright install chromium     # once; or use an installed browser, see below
+npm test                            # both projects
+npm run test:desktop                # desktop only
+npm run test:mobile                 # phone only
+npm run report                      # open the last HTML report
+```
+
+`npm test` starts what it needs and stops it again afterwards:
+
+1. **The backend**, with `./mvnw spring-boot:test-run` on port 8091. This is the same zero-setup mode as in the README: a temporary embedded PostgreSQL with the demo data, thrown away at the end. Your development database and a backend you already run on port 8080 are not touched.
+2. **The frontend**: `e2e/serve.mjs` builds the frontend (`npm run build`) and serves the build on port 4300, passing `/api` to the backend, as a deployment would. It has no dependencies and listens on `127.0.0.1` only.
+
+When either is already running on its port, it is reused, which makes repeated local runs much faster.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `E2E_CHANNEL` | not set (Playwright's Chromium) | `msedge` or `chrome` to use a browser that is already installed, with no download |
+| `E2E_SKIP_BUILD` | not set | `1` to serve the existing build in `frontend/dist` instead of building again |
+| `E2E_WEB_PORT` | `4300` | Port for the served frontend |
+| `E2E_API_PORT` | `8091` | Port for the test backend |
+| `E2E_WORKERS` | `1` | Tests run one at a time by default, which is gentle on small machines |
+| `MAVEN_OPTS` | `-Xmx384m` | Memory for Maven while it starts the backend |
+
+For example, on Windows with Edge and an existing build:
+
+```powershell
+cd e2e
+$env:E2E_CHANNEL = 'msedge'; $env:E2E_SKIP_BUILD = '1'; npm test
+```
+
+When a test fails, Playwright keeps a trace, a screenshot and the HTML report in `e2e/test-results/` and `e2e/playwright-report/` (both git-ignored). `npx playwright show-trace <trace.zip>` replays the failure step by step.
+
+**On a machine short of memory**, the browser can refuse to load a page with `net::ERR_INSUFFICIENT_RESOURCES`. That isn't an app error: close other programs and run the test again.
+
+### What they don't cover
+
+- They run against the **committed backend**. Pages whose backend isn't merged yet (Phases 4 to 8) are only checked for saying so honestly. Their full workflows are covered by the frontend unit tests, and will get browser tests when their backend lands.
+- Only Chromium is tested automatically. Firefox and Safari were not checked by these tests.
+- The AI assistant (optional, needs a Gemini key) and maps (optional, loaded only on request) are not part of the browser tests.
+- axe finds only some accessibility problems, such as contrast, missing names and labels, and page structure. Using the pages with a keyboard or a screen reader still needs a person.
+
+## Continuous integration
+
+[.github/workflows/ci.yml](../.github/workflows/ci.yml) runs on every push to `main` and on every pull request, on free GitHub-hosted runners, with no secrets:
+
+1. **Backend**: `./mvnw verify`.
+2. **Frontend**: `npm ci`, the production build and the unit tests.
+3. **Browser tests**, once both pass: it builds the frontend, compiles the backend, installs Chromium and runs both Playwright projects. On a failure, the report and traces are uploaded as the `playwright-report` artifact for 7 days.
+
+   For now this job doesn't fail the run (`continue-on-error`). The pending-pages and accessibility tests, and the phone project, haven't had their first full run yet. Once the job has passed on `main`, the line comes out and the job becomes required.
+
+In CI, a failed browser test is retried once and `test.only` is not allowed.
+
+## Manual checks
+
+Each phase also ends with a check by hand in a real browser against the running app, recorded in [PROGRESS.md](PROGRESS.md). Those checks covered what automated tests judge less well. Examples are widths from 360 to 1440 px with and without reduced motion, every page in Hindi (52 pages, as a visitor, customer, vendor and admin), section links at four widths, and the installable app offline and after an update.

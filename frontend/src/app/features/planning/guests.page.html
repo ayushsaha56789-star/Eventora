@@ -21,7 +21,11 @@
   }
 </ev-planning-header>
 
-@if (loadError(); as err) {
+@if (pending()) {
+  <div class="mt-8">
+    <ev-pending-feature icon="users" />
+  </div>
+} @else if (loadError(); as err) {
   <div class="mt-8">
     @if (err.status === 404) {
       <ev-empty-state

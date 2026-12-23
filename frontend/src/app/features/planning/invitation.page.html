@@ -9,7 +9,9 @@
   </ev-planning-header>
 
   <div class="mt-8">
-    @if (loadError(); as err) {
+    @if (pending()) {
+      <ev-pending-feature icon="mail" />
+    } @else if (loadError(); as err) {
       @if (err.status === 404) {
         <ev-empty-state
           icon="calendar-x"

@@ -5,7 +5,7 @@ import { LucideDynamicIcon } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import { catchError, finalize, of, throwError } from 'rxjs';
 import { BookingStatus } from '../../core/api/api.models';
-import { ApiError, toApiError } from '../../core/api/api-error';
+import { ApiError, isEndpointPending, toApiError } from '../../core/api/api-error';
 import { CatalogApi } from '../../core/api/eventora-api';
 import { BudgetApi } from '../../core/api/planning-api';
 import { Budget, BudgetCategory, Expense } from '../../core/api/planning.models';
@@ -14,6 +14,7 @@ import { EvDatePipe } from '../../shared/pipes/date-time.pipes';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { BookingStatusBadge } from '../../shared/ui/booking-badges';
 import { DemoBadge } from '../../shared/ui/demo-badge';
+import { PendingFeature } from '../../shared/ui/pending-feature';
 import { EmptyState, ErrorState, FormAlert } from '../../shared/ui/status-blocks';
 import { BudgetPlanForm } from './budget-plan-form';
 import { alertMessage, alertTone, barWidth, budgetNameKey } from './budget-helpers';
@@ -54,6 +55,7 @@ type RowMode = 'edit' | 'delete';
     EmptyState,
     ErrorState,
     FormAlert,
+    PendingFeature,
     PlanningHeader,
     BudgetPlanForm,
     ExpenseForm,
@@ -80,7 +82,11 @@ export class BudgetPage {
     initialValue: [],
   });
 
-  protected readonly loadError = computed(() => (this.budget.error() ? toApiError(this.budget.error()) : null));
+  /** The server has no budget endpoint yet (a backend without Phase 4): say so, not "event not found". */
+  protected readonly pending = computed(() => isEndpointPending(this.budget.error() ? toApiError(this.budget.error()) : null));
+  protected readonly loadError = computed(() =>
+    this.budget.error() && !this.pending() ? toApiError(this.budget.error()) : null,
+  );
   protected readonly data = computed<Budget | null>(() => (this.budget.hasValue() ? this.budget.value() : null));
   protected readonly canEdit = computed(() => this.data()?.canEdit ?? false);
 

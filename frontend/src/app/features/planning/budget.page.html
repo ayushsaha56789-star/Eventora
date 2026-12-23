@@ -19,7 +19,9 @@
   </ev-planning-header>
 
   <div class="mt-8 flex flex-col gap-6">
-    @if (loadError(); as err) {
+    @if (pending()) {
+      <ev-pending-feature icon="wallet" />
+    } @else if (loadError(); as err) {
       @if (err.status === 404) {
         <ev-empty-state
           icon="calendar-x"

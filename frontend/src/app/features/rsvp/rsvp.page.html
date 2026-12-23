@@ -1,5 +1,7 @@
 <section class="container-page max-w-3xl py-10 sm:py-14">
-  @if (loadError(); as err) {
+  @if (pending()) {
+    <ev-pending-feature icon="mail" />
+  } @else if (loadError(); as err) {
     @if (err.status === 404) {
       <ev-empty-state icon="mail" [heading]="'rsvp.notFoundTitle' | translate" [body]="'rsvp.notFoundBody' | translate">
         <a routerLink="/" class="btn btn-secondary btn-sm">

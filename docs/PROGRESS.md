@@ -9,7 +9,7 @@ The phase plan is in [PROJECT_PLAN.md](PROJECT_PLAN.md#8-phased-implementation-c
 
 A feature is ticked only when it is connected to real application logic and covered by a test or a recorded manual check.
 
-_Last updated: 2026-12-21_
+_Last updated: 2026-12-23_
 
 ---
 
@@ -234,7 +234,7 @@ _Last updated: 2026-12-21_
 
 ### Backend (built locally, not committed yet)
 
-- [~] The Phase 4 API (budget, expenses, checklist, calendar export, guests, invitations and RSVP, V7 migration) is written but parked. On the user's instruction, the frontend is built first and the backend is reviewed and pushed afterwards. Until then, the pages below show their error state against the committed backend.
+- [~] The Phase 4 API (budget, expenses, checklist, calendar export, guests, invitations and RSVP, V7 migration) is written but parked. On the user's instruction, the frontend is built first and the backend is reviewed and pushed afterwards. Until then, against the committed backend, the pages below say "Next server update" and save nothing (since Phase 9; before, they showed an error).
 
 ### Frontend (built, unit-tested and checked live against the local backend)
 
@@ -410,7 +410,32 @@ The admin sidebar now links every admin tool, and the overview has a shortcut to
 
 ## Phase 9: Testing and deployment preparation
 
-- [ ] Browser tests, security review, final documentation and a list of known limitations
+The frontend side of Phase 9 was done on 2026-12-23, while the backend is paused on the user's instruction. The rest of Phase 9 (every workflow checked on the full backend) follows once the server parts of Phases 4 to 8 are on GitHub.
+
+- [~] **Browser tests (Playwright)** in `e2e/`, against the production build and the committed backend, at desktop (1280 px) and phone (Pixel 7) sizes. See [TESTING.md](TESTING.md).
+  - [x] These pass on desktop in Edge:
+    - the home page;
+    - signing in, and each role kept to its own area;
+    - the marketplace;
+    - the whole booking workflow between a customer and a vendor, including one booking per slot and another customer's booking being refused.
+  - [ ] Not run yet: the pending-pages tests (`pending-features.spec.ts`), the accessibility tests (`accessibility.spec.ts`) and the phone project. They are written and checked against the code, but they need the test backend, which stays stopped until the user moves on to the backend. CI runs them on every push.
+- [x] **CI** runs the browser tests after the backend and frontend jobs, and uploads the report and traces when a test fails. The job doesn't block a push until it has passed once (see [TESTING.md](TESTING.md#continuous-integration)).
+- [x] **Planning pages on a server without Phase 4.** Budget, checklist, guests, invitation and the guest's RSVP page show the "Next server update" panel instead of "Event not found" or "Invitation not found". They still say "not found" when the server says the event or invitation doesn't exist. 10 new unit tests.
+- [x] **Security review**, recorded in [SECURITY.md](SECURITY.md):
+  - covered: the frontend code, the server's security settings, the npm packages and the git history;
+  - results: `npm audit` finds no vulnerabilities, there are no secrets in the history and no unsafe HTML;
+  - open items are listed there and below.
+- [x] **Accessibility check with axe** (WCAG 2.1 A and AA) on the production build: 6 pages, in light and dark mode.
+  - It found one serious problem, now fixed: in the default theme in dark mode, the dark text on the orange stickers on the home page had a contrast of 4.49:1, just under the 4.5:1 that small text needs. That orange is now slightly lighter (4.6:1), and the theme generator (`frontend/scripts/gen-themes.mjs`) checks this pair in every theme, so it can't come back unnoticed.
+  - After the fix, axe finds no serious or critical problems on any of the 6 pages.
+  - `accessibility.spec.ts` runs the same check in the browser tests, on 8 pages with real data, including a vendor profile and the customer dashboard.
+- [x] **A Content Security Policy for deployments.** It was checked in Edge against the production build, with no violations on 7 pages in light and dark mode, in English and Hindi. `frontend/scripts/csp-hashes.mjs` prints the inline-script hashes for each build.
+- [x] **Documentation:**
+  - the README (status, what works today, tests, layout);
+  - [TESTING.md](TESTING.md), [SECURITY.md](SECURITY.md) and [DEPLOYMENT.md](DEPLOYMENT.md). Free hosting is documented as optional, and nothing is deployed;
+  - the known limitations below.
+- [x] Tests: 1,052 frontend unit tests pass in total, of which 10 are new. The production build is clean, with a first load of 552 kB (budget 600 kB).
+- [ ] Every workflow checked on the full backend, and browser tests for Phases 4 to 8, once their server parts land.
 
 ---
 
@@ -427,10 +452,16 @@ The admin sidebar now links every admin tool, and the overview has a shortcut to
 - **Notifications are in-app only.** No email, SMS or WhatsApp messages are sent.
 - **The rating filter finds no vendors yet.** No vendor has verified reviews until the Phase 5 review endpoints are built, and the page says so instead of showing invented ratings.
 - **Most Phase 5 vendor tools wait for their backend.** The messages inbox works today, and the calendar and services pages show real read-only data. Editing the profile, photos, services, blocked days, earnings and reviews goes live when the Phase 5 endpoints are built.
-- **The Phase 4 backend is not on GitHub yet.** It is built and working locally, but parked until the user moves on to the backend. Against the committed backend, the planning pages show their error state.
+- **The Phase 4 backend is not on GitHub yet.** It is built and working locally, but parked until the user moves on to the backend. Against the committed backend, the planning pages and the guest's RSVP page say "Next server update" and save nothing.
+- **The server parts of Phases 6 to 8 aren't built yet.** The AI assistant, the admin tools (apart from the overview's counts), complaints and planning together say they aren't available on this server, and change nothing.
+- **Maps place vendors by city.** Until the backend sends vendor coordinates, maps use public city centres, drawn as approximate areas.
 - **The bookings filter by event is in the parked backend.** The event overview asks for `GET /api/bookings?eventId=…`, which only the parked backend supports. The committed backend ignores the filter, so the page keeps that event's bookings from the newest 50. For a customer with more than 50 bookings, some could be missing from the overview until the backend is pushed.
 - **Compare picks stay on one device.** They are kept in the browser (`localStorage`), not in the account. Favourites are saved in the database.
 - **Offline means the app itself, not your data.** Without a connection the app opens and pages load, but nothing can be viewed or saved until the connection is back. This is on purpose, so old bookings or payments are never shown as current. The background videos aren't stored for offline use.
 - **Installing on iPhone and iPad** is done from Safari's Share menu with "Add to Home Screen". iOS shows no install prompt of its own.
 - **Some text written by the server is in English.** Notification titles and texts, and the event type on a guest's RSVP page, arrive from the server in English, so they stay English on a Hindi page. Backend follow-ups: send notifications as a message code with values (or write them in the reader's chosen language), send the event type code in the public RSVP answer, and keep a code with booking history notes instead of English sentences.
 - **The service worker needs HTTPS** (or `localhost`) once deployed. Free hosts such as GitHub Pages, Netlify or Render provide it.
+- **Browser tests run in Chromium only**, and cover only what the committed backend supports. Firefox and Safari aren't tested automatically. The pending-pages and accessibility tests, and the phone-size runs, haven't had their first full run yet.
+- **The sign-in limit behind a proxy.** The backend counts failed sign-ins per email and connection address. Behind a reverse proxy every request has the proxy's address, so someone who knows an account's email can keep it from signing in for up to 15 minutes. The fix (trusting `X-Forwarded-For` only from a known proxy) is a backend follow-up. See [SECURITY.md](SECURITY.md#open-items).
+- **Security headers for the frontend come from the web server.** The app doesn't send a Content Security Policy or HSTS itself. [DEPLOYMENT.md](DEPLOYMENT.md#4-security-headers) has a policy that fits, and its script hashes have to be updated with each build.
+- **The sign-in token is kept in `localStorage`.** A script running on the site could read it. The app gives scripts no way in, and the Content Security Policy is a second line of defence. An `HttpOnly` cookie, with CSRF protection, is a possible later change.

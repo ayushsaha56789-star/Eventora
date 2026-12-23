@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Observable, catchError, finalize, of, throwError } from 'rxjs';
-import { ApiError, toApiError } from '../../core/api/api-error';
+import { ApiError, isEndpointPending, toApiError } from '../../core/api/api-error';
 import { CatalogApi } from '../../core/api/eventora-api';
 import { ChecklistApi } from '../../core/api/planning-api';
 import { Checklist, ChecklistTask } from '../../core/api/planning.models';
@@ -12,6 +12,7 @@ import { daysBetween, indiaToday } from '../../core/format/dates';
 import { CountKeyPipe } from '../../core/i18n/count-key';
 import { NoticeService } from '../../core/notice/notice.service';
 import { EvDatePipe, EvDateTimePipe } from '../../shared/pipes/date-time.pipes';
+import { PendingFeature } from '../../shared/ui/pending-feature';
 import { EmptyState, ErrorState, FormAlert } from '../../shared/ui/status-blocks';
 import { PlanningHeader, parseEventId } from './planning-header';
 import { TaskForm } from './task-form';
@@ -52,7 +53,7 @@ type RowMode = 'edit' | 'delete';
  */
 @Component({
   selector: 'ev-checklist-page',
-  imports: [RouterLink, LucideDynamicIcon, TranslatePipe, CountKeyPipe, EvDatePipe, EvDateTimePipe, EmptyState, ErrorState, FormAlert, PlanningHeader, TaskForm],
+  imports: [RouterLink, LucideDynamicIcon, TranslatePipe, CountKeyPipe, EvDatePipe, EvDateTimePipe, EmptyState, ErrorState, FormAlert, PendingFeature, PlanningHeader, TaskForm],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './checklist.page.html',
 })
@@ -77,7 +78,11 @@ export class ChecklistPage {
     initialValue: [],
   });
 
-  protected readonly loadError = computed(() => (this.list.error() ? toApiError(this.list.error()) : null));
+  /** The server has no checklist endpoint yet (a backend without Phase 4): say so, not "event not found". */
+  protected readonly pending = computed(() => isEndpointPending(this.list.error() ? toApiError(this.list.error()) : null));
+  protected readonly loadError = computed(() =>
+    this.list.error() && !this.pending() ? toApiError(this.list.error()) : null,
+  );
   protected readonly data = computed<Checklist | null>(() => (this.list.hasValue() ? this.list.value() : null));
   protected readonly canEdit = computed(() => this.data()?.canEdit ?? false);
 

@@ -16,13 +16,14 @@ import { LucideDynamicIcon } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import { finalize, throwError } from 'rxjs';
 import { PlannedEvent } from '../../core/api/api.models';
-import { ApiError, toApiError } from '../../core/api/api-error';
+import { ApiError, isEndpointPending, toApiError } from '../../core/api/api-error';
 import { GuestApi } from '../../core/api/planning-api';
 import { INVITATION_TEMPLATES, Invitation, InvitationRequest, InvitationTemplate } from '../../core/api/planning.models';
 import { indiaToday, isIsoDate } from '../../core/format/dates';
 import { NoticeService } from '../../core/notice/notice.service';
 import { FieldMessage, applyServerErrors, describeErrors, notBlank } from '../../shared/forms/validators';
 import { EvDatePipe, EvDateTimePipe } from '../../shared/pipes/date-time.pipes';
+import { PendingFeature } from '../../shared/ui/pending-feature';
 import { EmptyState, ErrorState, FormAlert } from '../../shared/ui/status-blocks';
 import { INVITATION_STYLES, InvitationCard, InvitationView } from './invitation-card';
 import { PlanningHeader, parseEventId } from './planning-header';
@@ -56,6 +57,7 @@ export function canEditPlans(e: PlannedEvent | null): boolean {
     EmptyState,
     ErrorState,
     FormAlert,
+    PendingFeature,
     PlanningHeader,
     InvitationCard,
   ],
@@ -82,7 +84,11 @@ export class InvitationPage {
     stream: ({ params: id }) =>
       id === null ? throwError(() => new ApiError(404, 'NOT_FOUND', 'Event not found.')) : this.guestsApi.invitation(id),
   });
-  protected readonly loadError = computed(() => (this.invitation.error() ? toApiError(this.invitation.error()) : null));
+  /** The server has no invitation endpoint yet (a backend without Phase 4): say so, not "event not found". */
+  protected readonly pending = computed(() => isEndpointPending(this.invitation.error() ? toApiError(this.invitation.error()) : null));
+  protected readonly loadError = computed(() =>
+    this.invitation.error() && !this.pending() ? toApiError(this.invitation.error()) : null,
+  );
   protected readonly data = computed<Invitation | null>(() =>
     this.invitation.hasValue() ? this.invitation.value() : null,
   );

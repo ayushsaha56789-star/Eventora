@@ -2,7 +2,25 @@
 
 Eventora is an all-in-one event planning and booking platform. Customers plan events (birthdays, weddings, college fests, pujas, office parties and more), find vendors, compare them and book them. Vendors manage their services, packages, availability and bookings. Admins verify vendors and moderate the platform.
 
-> **Status:** under active development, phase by phase. See [docs/PROGRESS.md](docs/PROGRESS.md) for what works today and what is still to come. Features from later phases are shown as "coming soon" in the UI rather than faked.
+> **Status:** the frontend is complete for every phase. The backend on GitHub covers Phases 0 to 3; the server parts of Phases 4 to 8 are still to come. A page whose server part isn't merged yet says so ("Next server update") and saves nothing, rather than pretending to work. Details are in [docs/PROGRESS.md](docs/PROGRESS.md) and its [known limitations](docs/PROGRESS.md#known-limitations-current).
+
+**Works today, end to end:**
+- signing up and in as a customer, vendor or admin;
+- the home page;
+- the vendor marketplace with search and filters, vendor profiles with packages and busy days, and maps of the cities a vendor works in;
+- favourites and package comparison;
+- planning events;
+- the booking workflow: a quotation request, the vendor's quote, acceptance, confirmation, and a recorded advance (simulated, no money moves);
+- messages between customer and vendor, and in-app notifications;
+- the vendor's bookings inbox and the admin overview;
+- English and Hindi, light and dark themes, and an installable app.
+
+**Built in the frontend, waiting for the server part:**
+- the planning tools: budget, checklist, guests, invitations, RSVP and calendar export (Phase 4);
+- the vendor's profile, photo, service, calendar, earnings and review tools (Phase 5);
+- the AI assistant (Phase 6);
+- the admin tools and complaints (Phase 7);
+- planning an event together (Phase 8).
 
 Everything runs locally for free. No paid service, subscription or API key is needed. External services (Gemini AI, email) are optional, and the app keeps working without them.
 
@@ -13,7 +31,7 @@ Everything runs locally for free. No paid service, subscription or API key is ne
 | Frontend | Angular 22, TypeScript, Tailwind CSS v4, SCSS, Lucide icons, ngx-translate (English + Hindi) |
 | Backend | Java 21, Spring Boot 4.2, Spring Security 7 with JWT, Spring Data JPA (Hibernate 7), Flyway |
 | Database | PostgreSQL 17 |
-| Tests | JUnit 5 + MockMvc with embedded PostgreSQL (no Docker needed); Vitest for the frontend |
+| Tests | JUnit 5 + MockMvc with embedded PostgreSQL (no Docker needed); Vitest for the frontend; Playwright for browser tests |
 | CI | GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) |
 
 ## Run it locally
@@ -83,14 +101,21 @@ Demo data is never loaded in the `prod` profile.
 cd backend && ./mvnw verify                      # unit + integration tests on embedded PostgreSQL 17
 cd frontend && npm test -- --watch=false         # Vitest unit tests
 cd frontend && npm run build                     # production build
+cd e2e && npm ci && npm test                     # browser tests (Playwright), desktop and phone sizes
 ```
+
+The browser tests start their own backend (embedded database, demo data) and serve the production build, so nothing else needs to be running. [docs/TESTING.md](docs/TESTING.md) explains what each kind of test covers, how to use an installed Edge or Chrome instead of downloading a browser, and how CI runs them.
 
 ## Project layout
 
 ```
-backend/     Spring Boot API: auth, users, catalogue, vendors, home feed, admin; Flyway migrations
-frontend/    Angular app: homepage, auth pages, role dashboards
-docs/        Architecture, database, API, booking workflow, UI pages, project plan, progress
+backend/     Spring Boot API: auth, users, catalogue, vendors, home feed, events, bookings,
+             quotations, payments (records only), messages, notifications; Flyway migrations
+frontend/    Angular app: the public site, the customer's planning space, the vendor studio and
+             the admin area, in English and Hindi
+e2e/         Playwright browser tests, with their own package.json
+docs/        Architecture, database, API, booking workflow, UI pages, project plan, progress,
+             testing, security and deployment
 docker-compose.yml   optional PostgreSQL container
 .env.example         every setting, with safe defaults; copy it to .env
 ```
@@ -104,6 +129,9 @@ Key documents:
 - [docs/API.md](docs/API.md): REST endpoints
 - [docs/BOOKING_WORKFLOW.md](docs/BOOKING_WORKFLOW.md): booking and payment statuses and their allowed transitions
 - [docs/UI_PAGES.md](docs/UI_PAGES.md): page list
+- [docs/TESTING.md](docs/TESTING.md): the backend, unit and browser tests, and CI
+- [docs/SECURITY.md](docs/SECURITY.md): how accounts and data are protected, the security review, and how to report a problem
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): running it on a server: settings, web server rules, security headers, optional free hosting
 
 ## Configuration
 
@@ -125,3 +153,9 @@ All settings live in `.env` (see [.env.example](.env.example)) or in environment
 - Secrets and API keys stay on the server, in `.env` or environment variables. The Gemini key is never sent to the browser.
 - Logins are rate-limited: 5 failures per email and IP address in 15 minutes.
 - A role change or suspension takes full effect when the user's token expires (8 hours by default). The account endpoints re-check suspension on every call.
+
+More in [docs/SECURITY.md](docs/SECURITY.md). Please report security problems privately, as described there, not in a public issue.
+
+## Deploying
+
+Nothing has to be deployed to use Eventora. To run it on a server, follow [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): the `prod` profile with a real signing key, one site serving the frontend with `/api` passed to the backend, HTTPS, and the security headers. Free hosting is possible, but optional, and this project isn't deployed anywhere.

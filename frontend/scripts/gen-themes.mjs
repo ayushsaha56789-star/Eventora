@@ -107,6 +107,9 @@ function build(mode, t) {
     }
   }
   for (const [name, [L, C, h]] of Object.entries(neutrals(mode, t))) out[name] = hex(fit(L, C, h));
+  // Stickers put night text on pop-400: keep 4.5:1 by lightening pop-400 until they do.
+  let [popL, popC, popH] = neutrals(mode, t)['pop-400'];
+  while (contrast(out['pop-400'], out.night) < 4.6) { popL += 0.005; out['pop-400'] = hex(fit(popL, popC, popH)); }
   return out;
 }
 
@@ -126,6 +129,7 @@ function check(theme, mode, c) {
   }
   for (const f of ['brand-600', 'accent-600', 'night']) need('#ffffff', f, 4.5, 'fill');
   need('pop-600', 'cream', 3, 'large');
+  need('night', 'pop-400', 4.5, 'text');
   need('accent-700', 'surface', 4.5, 'text');
 }
 
