@@ -15,7 +15,6 @@ import {
   withViewTransitions,
 } from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
-import { provideLucideIcons } from '@lucide/angular';
 import { provideMissingTranslationHandler, provideTranslateService } from '@ngx-translate/core';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 import { firstValueFrom } from 'rxjs';
@@ -24,7 +23,7 @@ import { authInterceptor } from './core/auth/auth.interceptor';
 import { LanguageService } from './core/i18n/language.service';
 import { FallbackMissingTranslationHandler } from './core/i18n/missing-translation';
 import { TranslatedTitleStrategy } from './core/i18n/translated-title.strategy';
-import { APP_ICONS } from './core/icons';
+import { provideAppIcons } from './core/icons';
 import { setUpSectionLinks } from './core/scroll/section-links';
 import { ThemeService } from './core/theme/theme.service';
 
@@ -47,7 +46,8 @@ export const appConfig: ApplicationConfig = {
       loader: provideTranslateHttpLoader({ prefix: '/i18n/', suffix: '.json', useHttpBackend: true }),
       missingTranslationHandler: provideMissingTranslationHandler(FallbackMissingTranslationHandler),
     }),
-    provideLucideIcons(...APP_ICONS),
+    // App icons; a name the app doesn't know draws a fallback instead of breaking the page.
+    provideAppIcons(),
     // Installable app (PWA): production builds only. It keeps the app's own files for offline use,
     // never API data (see ngsw-config.json). Registered once the app settles, or after 30 s.
     provideServiceWorker('ngsw-worker.js', {

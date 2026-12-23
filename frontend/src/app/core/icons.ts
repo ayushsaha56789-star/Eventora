@@ -1,4 +1,5 @@
-import type { LucideIconData } from '@lucide/angular';
+import { isDevMode, type ValueProvider } from '@angular/core';
+import { LUCIDE_ICONS, type LucideIconData, type LucideIcons } from '@lucide/angular';
 import {
   Armchair,
   ArrowDown,
@@ -190,8 +191,8 @@ function icon(name: string, node: IconNode, aliases: string[] = []): LucideIconD
 /**
  * Every icon the app renders by name. Category icons come from the backend, so all names used in
  * the seed data must be listed here. Aliases are registered too, which is how the backend's
- * `music` and `building-2` resolve. Unknown names render nothing; templates fall back to
- * "sparkles" where it matters.
+ * `music` and `building-2` resolve. In the app, a name not listed here draws `FALLBACK_ICON`
+ * instead (see `provideAppIcons`).
  *
  * To add an icon: import it from 'lucide' (PascalCase) and add `icon('kebab-name', Pascal)`.
  * The kebab name is the one shown on lucide.dev.
@@ -374,3 +375,47 @@ export const APP_ICONS: LucideIconData[] = [
   icon('thumbs-down', ThumbsDown),
   icon('handshake', Handshake),
 ];
+
+/** Drawn in place of an icon name the app doesn't know. */
+export const FALLBACK_ICON = 'sparkles';
+
+/** How Lucide names icons: lower-case words joined by hyphens, such as `building-2`. */
+const ICON_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/**
+ * Registers `APP_ICONS` for `<svg lucideIcon="...">`, the way `provideLucideIcons` does, plus a
+ * fallback. Category icon names come from the server unchecked, and Lucide throws on a name it
+ * doesn't know, which stops the whole page rendering. Here an unknown name draws `FALLBACK_ICON`
+ * instead, with a console warning during development.
+ *
+ * Tests use `provideLucideIcons(...APP_ICONS)` without the fallback, so a mistyped name in a
+ * template still fails there.
+ */
+export function provideAppIcons(): ValueProvider {
+  const known: LucideIcons = {};
+  for (const data of APP_ICONS) {
+    known[data.name] = data;
+    for (const alias of data.aliases ?? []) known[alias] = data;
+  }
+  const fallback = known[FALLBACK_ICON];
+  const warned = new Set<string>();
+  // Only names shaped like Lucide's ("party-popper") get the fallback. Angular itself looks up
+  // names such as `ngOnDestroy` and `constructor` on provided values; those must behave as usual.
+  const unknownIcon = (target: LucideIcons, name: string | symbol): name is string =>
+    typeof name === 'string' &&
+    ICON_NAME.test(name) &&
+    !Object.hasOwn(target, name) &&
+    !(name in Object.prototype);
+  const icons = new Proxy(known, {
+    has: (target, name) => unknownIcon(target, name) || Reflect.has(target, name),
+    get: (target, name) => {
+      if (!unknownIcon(target, name)) return Reflect.get(target, name);
+      if (isDevMode() && !warned.has(name)) {
+        warned.add(name);
+        console.warn(`Unknown icon '${name}': drawing '${FALLBACK_ICON}'. Add it to APP_ICONS.`);
+      }
+      return fallback;
+    },
+  });
+  return { provide: LUCIDE_ICONS, useValue: icons };
+}

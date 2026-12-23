@@ -435,6 +435,7 @@ The frontend side of Phase 9 was done on 2026-12-23, while the backend is paused
   - [TESTING.md](TESTING.md), [SECURITY.md](SECURITY.md) and [DEPLOYMENT.md](DEPLOYMENT.md). Free hosting is documented as optional, and nothing is deployed;
   - the known limitations below.
 - [x] Tests: 1,052 frontend unit tests pass in total, of which 10 are new. The production build is clean, with a first load of 552 kB (budget 600 kB).
+- [x] **An icon name the app doesn't know no longer breaks a page.** Category icons come from the server unchecked, and Lucide stops drawing the page on a name it doesn't know: with a category icon of `utensils`, the vendors page showed blank cards. The app now draws a sparkles icon in its place, with a console warning during development (`provideAppIcons` in `frontend/src/app/core/icons.ts`). Unit tests still fail on a mistyped icon name in a template. 5 new unit tests, 1,057 in total.
 - [ ] Every workflow checked on the full backend, and browser tests for Phases 4 to 8, once their server parts land.
 
 ---
