@@ -42,12 +42,23 @@ The response envelope and error format are described in [ARCHITECTURE.md](ARCHIT
 | GET | `/api/vendors/{slug}` | public | Vendor detail: profile, categories, service areas, active services with packages (cheapest first), cancellation policy and rating summary. The slug ignores case. Phone, email and address are **not** returned; customers reach vendors through a booking request (P3). Gallery media arrive in P5 | ✅ |
 | GET | `/api/vendors/{slug}/reviews` | public | Paged reviews, with verified first | P5 |
 | GET | `/api/vendors/{slug}/availability?from&to` | public | Busy days for the date picker: blocked days and confirmed booking times only, nothing about customers. Defaults to the next 60 days; at most 92 days at a time | ✅ |
-| GET | `/api/vendors/map?bbox=` | public | Vendor pins inside a map area | P8 |
+| GET | `/api/vendors/map?bbox=` | public | Vendor pins inside a map area. `bbox` is `west,south,east,north` in degrees. Takes the same filters as `/api/vendors`. Each pin: `slug`, `businessName`, `primaryCategory`, `city`, `location` (see below). Vendors without a shown location are left out. The frontend doesn't call this yet: its results map groups the current page by city | P8 |
 | GET | `/api/vendors/me` | V | Own business profile and verification status | ✅ |
 | PUT | `/api/vendors/me` | V | Update the business profile | P5 |
 | PUT | `/api/vendors/me/categories` · `/service-areas` | V | Set categories and areas | P5 |
 | POST/DELETE | `/api/vendors/me/media` | V | Upload or remove photos (validated) | P5 |
 | GET | `/api/vendors/me/stats` | V | Bookings, earnings, rating trend | P5 |
+
+**Vendor location (P8, frontend ready, not on the server yet).** `GET /api/vendors/{slug}` will gain an optional `location`:
+
+```json
+"location": { "latitude": 18.5204, "longitude": 73.8567, "precision": "AREA" }
+```
+
+- `precision` is `EXACT` or `AREA`. The frontend draws `EXACT` as a pin and `AREA` as a circle about 1.5 km across.
+- `location` is `null` (or missing) unless the vendor chooses to show it. `EXACT` only when the vendor picks it; the default is `AREA`, rounded to about 1 km on the server, so a home business never shows its street.
+- The server geocodes the vendor's address itself with OpenStreetMap Nominatim: once per address change, cached in the database, at most 1 request per second, with an identifying User-Agent, as Nominatim's usage policy asks. The browser never calls Nominatim.
+- Until then, maps show approximate city areas from a built-in list of public city centres, and say so.
 
 ## /api/services and /api/packages
 | Method | Path | Access | Purpose | Status |

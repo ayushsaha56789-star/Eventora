@@ -154,6 +154,10 @@
               </li>
             }
           </ul>
+          <a href="#where" evSkipLink="where" class="btn btn-ghost btn-sm mt-2 -ml-3">
+            <svg lucideIcon="map" [size]="16"></svg>
+            {{ 'map.where.seeMap' | translate }}
+          </a>
         </div>
       </div>
 
@@ -223,7 +227,7 @@
   </section>
 
   <!-- Services and packages -->
-  <section id="packages" class="container-page scroll-mt-24 py-12" aria-labelledby="packages-title">
+  <section id="packages" class="container-page py-12" aria-labelledby="packages-title">
     <h2 id="packages-title" class="section-title">{{ 'vendor.detail.packagesTitle' | translate }}</h2>
     <p class="section-lead">{{ 'vendor.detail.packagesLead' | translate }}</p>
 
@@ -351,6 +355,9 @@
   @if (v.reviewCount > 0) {
     <ev-vendor-reviews [slug]="v.slug" [average]="v.ratingAvg" [count]="v.reviewCount" [vendorName]="v.businessName" />
   }
+
+  <!-- Where they work: the cities as a list and on a map -->
+  <ev-vendor-where [vendor]="v" />
 
   <!-- Busy days -->
   <section id="availability" class="border-t-2 border-edge bg-surface" aria-labelledby="availability-title">

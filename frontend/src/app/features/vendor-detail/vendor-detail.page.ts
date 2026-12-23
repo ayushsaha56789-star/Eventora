@@ -20,6 +20,7 @@ import { FavouriteButton } from '../../shared/ui/favourite-button';
 import { EmptyState, ErrorState, FormAlert } from '../../shared/ui/status-blocks';
 import { VendorReviews } from '../reviews/vendor-reviews';
 import { displayHost, instagramLink, websiteUrl } from './vendor-links';
+import { VendorWhere } from './vendor-where';
 
 /**
  * Public vendor profile: who they are, where they work, their services and packages, their
@@ -43,6 +44,7 @@ import { displayHost, instagramLink, websiteUrl } from './vendor-links';
     ErrorState,
     FormAlert,
     VendorReviews,
+    VendorWhere,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './vendor-detail.page.html',

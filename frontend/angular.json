@@ -33,8 +33,14 @@
               "node_modules/@fontsource-variable/plus-jakarta-sans/index.css",
               "node_modules/@fontsource-variable/bricolage-grotesque/index.css",
               "node_modules/@fontsource-variable/noto-sans-devanagari/index.css",
-              "src/styles.css"
-            ]
+              "src/styles.css",
+              {
+                "input": "node_modules/leaflet/dist/leaflet.css",
+                "bundleName": "leaflet",
+                "inject": false
+              }
+            ],
+            "allowedCommonJsDependencies": ["leaflet"]
           },
           "configurations": {
             "production": {

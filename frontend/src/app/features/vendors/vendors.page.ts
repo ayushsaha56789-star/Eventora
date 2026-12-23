@@ -20,6 +20,7 @@ import { CITY_SUGGESTIONS } from '../../core/cities';
 import { formatInr } from '../../core/format/price';
 import { EmptyState, ErrorState } from '../../shared/ui/status-blocks';
 import { VendorCard } from '../../shared/ui/vendor-card';
+import { ResultsMap } from './results-map';
 import {
   GUESTS_MAX,
   PRICE_MAX,
@@ -70,7 +71,7 @@ export function pageWindow(current: number, total: number): (number | null)[] {
 
 @Component({
   selector: 'ev-vendors-page',
-  imports: [FormsModule, RouterLink, TranslatePipe, LucideDynamicIcon, VendorCard, ErrorState, EmptyState],
+  imports: [FormsModule, RouterLink, TranslatePipe, LucideDynamicIcon, VendorCard, ErrorState, EmptyState, ResultsMap],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './vendors.page.html',
 })
@@ -90,6 +91,8 @@ export class VendorsPage {
   readonly rating = input<string>();
   readonly sort = input<string>();
   readonly page = input<string>();
+  /** `map` shows the results on a map above the cards. */
+  readonly view = input<string>();
 
   protected readonly cities = CITY_SUGGESTIONS;
   protected readonly sorts = VENDOR_SORTS;
@@ -97,6 +100,7 @@ export class VendorsPage {
   protected readonly priceMax = PRICE_MAX;
   protected readonly guestsMax = GUESTS_MAX;
   protected readonly currentPage = computed(() => parsePageParam(this.page()));
+  protected readonly mapView = computed(() => this.view() === 'map');
 
   protected readonly searchParams = computed<VendorSearchParams>(() => {
     const price = orderedRange(
@@ -263,6 +267,20 @@ export class VendorsPage {
       guests: null,
       rating: null,
     });
+  }
+
+  /** Switches between the card list and the map; keeps the filters and the page. */
+  protected setView(view: 'list' | 'map'): void {
+    void this.router.navigate([], {
+      queryParams: { view: view === 'map' ? 'map' : null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  /** A city chosen on the map becomes the city filter (null clears it). */
+  protected setCity(city: string | null): void {
+    this.navigate({ city });
   }
 
   protected goToPage(page: number): void {

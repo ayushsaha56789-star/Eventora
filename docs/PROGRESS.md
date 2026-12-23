@@ -392,7 +392,20 @@ The admin sidebar now links every admin tool, and the overview has a shortcut to
   - The home page's own code is 48 kB instead of 120 kB. The first load is 551 kB (budget 600 kB): 15 kB more, because Angular's `@defer` code sits in the shared framework code every page loads (about 4 kB more over the network).
 - [x] **Section links land on their section.** "FAQ", "Packages", "How it works" and the other section links now stop just below the sticky header, on a fresh load and on a click, at 1350, 1024, 412 and 360 px wide. Before, they could land hundreds or thousands of pixels off, because the page kept growing after the jump. Now the section is held in place while the page fills in, and let go as soon as the reader scrolls, taps or types (`core/scroll/section-links.ts`). Going back still returns to where the reader was.
 - [x] Tests: 1,005 frontend unit tests pass in total, of which 15 are new for the performance pass and section links. The production build is clean.
-- [ ] Maps (Leaflet and OpenStreetMap)
+- [x] **Maps (Leaflet and OpenStreetMap), frontend** (2026-12-23). Free, no API key:
+  - a vendor's page has a "Where they work" section, reached by a "See on map" link. It lists the base city and service areas, and shows the same cities on a map as approximate 12 km areas, labelled as approximate. Cities the map doesn't know are listed as "Not on the map";
+  - search results have a List and Map switch (`?view=map`). The map groups the vendors on the current page by base city, with a count pin per city. Choosing a pin or a city button applies the city filter, and choosing it again clears it;
+  - privacy: nothing from OpenStreetMap loads until the visitor presses "Show map", which tells them their internet address goes to OpenStreetMap. The choice is remembered on the device and can be undone with "Turn off maps";
+  - Leaflet and its stylesheet load only when a map is shown (about 38 kB compressed). The first load is 552 kB (budget 600 kB);
+  - the OpenStreetMap credit is always shown, scroll-wheel zoom is off, and the tile address is one setting (`MAP_TILES`), so a production install can use its own tile server as the tile usage policy asks;
+  - offline, failed loads and failed map pictures each show a clear message with a way to try again. Pins work with the keyboard. Motion is reduced when the device asks for it, and the map is darkened in dark mode;
+  - when pins crowd together (a map of all India), a city name that would cover another pin or name is hidden. The chosen city keeps its name first, then the bigger groups; a hidden name still shows on hover and in the list of cities. The pins of very close cities (Mumbai and Pune) can still overlap at that zoom; zooming in separates them;
+  - vendor names are written into pins as text, never as markup;
+  - English and Hindi; unit tests with a fake Leaflet (`src/testing/fake-leaflet.ts`), and a browser check on a production build: consent, tiles, choosing a city, the vendor page, blocked tiles, offline, dark mode, Hindi, and no sideways scrolling at 1280 and 412 px;
+  - started in another session, then reviewed, finished and tested here.
+  - **Waiting for the backend:** the server doesn't send vendor coordinates yet, so maps use built-in public city centres. The contract for a vendor's own location (`location` on `GET /api/vendors/{slug}`) and for `GET /api/vendors/map` is in `API.md`.
+- [x] The vendor page's "See packages" and "See on map" links and the event guide's budget link now stop just below the header like the other section links. Before, they stopped 192 px down, because their sections added a second gap on top of the one the page keeps for in-page links.
+- [x] Tests: 1,042 frontend unit tests pass in total, of which 37 are new for maps. The production build is clean.
 
 ## Phase 9: Testing and deployment preparation
 

@@ -3458,5 +3458,63 @@
     "notFoundBody": "Check that you have the whole link, or ask the organiser to send a new one.",
     "pendingTitle": "Invitations go live with the next server update",
     "privacy": "This link is private to you. Don't share it: anyone who has it can see the event's name, date and city."
+  },
+  "map": {
+    "consent": {
+      "title": "See this on a map?",
+      "body": "Map pictures come from OpenStreetMap. Showing the map sends your internet address to their servers.",
+      "show": "Show map",
+      "remember": "We'll remember this on this device. You can turn maps off at any time."
+    },
+    "offline": {
+      "title": "The map needs the internet",
+      "body": "It will load when you're back online. The list still works."
+    },
+    "failed": {
+      "title": "The map didn't load",
+      "body": "Something went wrong while loading it. The list still works.",
+      "retry": "Try again"
+    },
+    "loading": "Loading the map…",
+    "tilesFailed": "Some map pictures didn't load.",
+    "retryTiles": "Reload map pictures",
+    "keyboard": "Click or tab into the map, then use the arrow keys to move it and + or − to zoom.",
+    "turnOff": "Turn off maps",
+    "approxNote": "Circles show roughly where they work. They are not addresses.",
+    "where": {
+      "title": "Where they work",
+      "lead": "{{name}} is based in {{city}}.",
+      "leadAreas": "{{name}} is based in {{city}} and also works in the places below.",
+      "base": "Home base",
+      "serves": "Also serves",
+      "exact": "Exact spot, shared by the vendor",
+      "near": "Rough area, shared by the vendor",
+      "approx": "Shown roughly",
+      "notOnMap": "Not on the map",
+      "privacy": "Eventora never shows a vendor's exact address unless they choose to share it.",
+      "mapLabel": "Map of where {{name}} works",
+      "noMap": "We can't place these cities on the map yet. The list above shows where they work.",
+      "seeMap": "See on map",
+      "placeBase": "{{city}}, home base (rough area)",
+      "placeArea": "{{city}}, also served (rough area)",
+      "placeExact": "{{name}}, exact spot",
+      "placeNear": "{{name}}, rough area"
+    },
+    "results": {
+      "view": "Show results as",
+      "list": "List",
+      "map": "Map",
+      "lead": "The {{count}} vendors on this page, grouped by city.",
+      "leadOne": "The {{count}} vendor on this page, by city.",
+      "mapLabel": "Map of the vendors on this page, by city",
+      "cities": "Cities",
+      "city": "{{city}} · {{count}} vendors",
+      "cityOne": "{{city}} · {{count}} vendor",
+      "hint": "Pick a city on the map or in the list to show only that city. Pick it again to show all cities.",
+      "pin": "{{city}}: {{count}} vendors. Show only this city.",
+      "pinOne": "{{city}}: {{count}} vendor. Show only this city.",
+      "pinActive": "{{city}}: {{count}} vendors, filter on. Show all cities.",
+      "pinActiveOne": "{{city}}: {{count}} vendor, filter on. Show all cities."
+    }
   }
 }

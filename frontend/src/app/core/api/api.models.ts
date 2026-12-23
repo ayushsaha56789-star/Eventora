@@ -243,6 +243,22 @@ export interface VendorDetail {
   cancellationPolicy: string | null;
   services: VendorService[];
   demo: boolean;
+  /**
+   * Where the business is, when the vendor has saved an address (planned for P8, see docs/API.md).
+   * Missing or null on servers that don't send it yet; the page then shows approximate city areas.
+   */
+  location?: VendorLocation | null;
+}
+
+/**
+ * Coordinates worked out by the server from the vendor's saved address (never typed by customers).
+ * `EXACT` only when the vendor chose to show their business location (venues, studios);
+ * `AREA` is a rounded point for the neighbourhood, never a street address.
+ */
+export interface VendorLocation {
+  latitude: number;
+  longitude: number;
+  precision: 'EXACT' | 'AREA';
 }
 
 /** A package returned by GET /packages/compare, with its vendor. */

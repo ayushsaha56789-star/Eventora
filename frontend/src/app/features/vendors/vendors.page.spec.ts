@@ -3,7 +3,9 @@ import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@a
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { testVendorCard } from '../../../testing/fixtures';
 import { ok, provideTestUi } from '../../../testing/test-providers';
+import { MAP_CONSENT_KEY } from '../../core/geo/map-config';
 import { VendorsPage, pageWindow, parsePageParam } from './vendors.page';
 
 describe('parsePageParam', () => {
@@ -130,5 +132,51 @@ describe('VendorsPage', () => {
     expect(req.request.params.get('guests')).toBe('150');
     expect(req.request.params.get('page')).toBe('0');
     req.flush(empty());
+  });
+
+  it('switches to a map of the results by city, filters from it and switches back', async () => {
+    localStorage.removeItem(MAP_CONSENT_KEY);
+    await open('/vendors?page=2');
+    expectSearch().flush(
+      ok({
+        items: [testVendorCard('a', { city: 'Pune' }), testVendorCard('b', { city: 'Delhi' })],
+        page: 1,
+        size: 12,
+        totalItems: 14,
+        totalPages: 2,
+      }),
+    );
+    let root = await render();
+    const router = TestBed.inject(Router);
+    const viewButton = (name: string) =>
+      Array.from(root.querySelectorAll<HTMLButtonElement>('[role="group"] button')).find(
+        (b) => b.textContent?.trim() === name,
+      )!;
+    expect(viewButton('List').getAttribute('aria-pressed')).toBe('true');
+    expect(root.querySelector('[data-testid="results-map"]')).toBeNull();
+
+    root.querySelector<HTMLButtonElement>('[data-testid="view-map"]')!.click();
+    root = await render();
+    // Only the view changed, so the same page of results stays and nothing is fetched again.
+    expect(router.url).toBe('/vendors?page=2&view=map');
+    expect(viewButton('Map').getAttribute('aria-pressed')).toBe('true');
+    const map = root.querySelector('[data-testid="results-map"]')!;
+    expect(map.querySelector('[data-testid="map-consent"]')).not.toBeNull();
+    expect(root.querySelectorAll('ev-vendor-card').length).toBeGreaterThan(0);
+
+    const delhi = Array.from(map.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')).find((b) =>
+      b.textContent?.includes('Delhi'),
+    )!;
+    delhi.click();
+    root = await render();
+    expect(router.url).toBe('/vendors?view=map&city=Delhi');
+    const req = expectSearch();
+    expect(req.request.params.get('city')).toBe('Delhi');
+    req.flush(empty());
+
+    root = await render();
+    viewButton('List').click();
+    await render();
+    expect(router.url).toBe('/vendors?city=Delhi');
   });
 });
