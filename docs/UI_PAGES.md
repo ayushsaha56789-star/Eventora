@@ -26,7 +26,7 @@ Routes are Angular routes, and each feature area is lazy-loaded.
 |---|---|---|
 | `/app` | Dashboard overview: events, bookings, expenses, pending activities | ✅ P1 (shell) |
 | `/app/events`, `/app/events/new`, `/app/events/:id`, `/app/events/:id/edit` | Events list, create and edit, and the event overview (bookings for the event, totals, days to go, planning tabs) | ✅ P3 |
-| `/app/bookings`, `/app/bookings/:id` | Booking history and detail: quotation, messages, payments, timeline; a review form once a booking is completed (🚧 P5); a "Report a problem" link (🚧 P7) | ✅ P3 |
+| `/app/bookings`, `/app/bookings/:id` | Booking history and detail: quotation, messages, payments (with **Pay by UPI**, a link and a QR code, when the vendor has a UPI ID), timeline; a review form once a booking is completed (🚧 P5); a "Report a problem" link (🚧 P7) | ✅ P3 |
 | `/app/favourites` | Favourite vendors, newest first, with remove | ✅ P2 |
 | `/app/events/:id/budget` | Budget plan, spending by category, alerts, expenses, CSV export | 🚧 P4 |
 | `/app/events/:id/checklist` | Tasks, suggested tasks for the event type, progress, and `.ics` calendar export | 🚧 P4 |
@@ -37,7 +37,7 @@ Routes are Angular routes, and each feature area is lazy-loaded.
 | `/app/assistant` | AI Event Assistant with quick actions (shows "not available on this server yet" until `/api/ai` exists) | 🚧 P6 |
 | `/app/complaints` | Help & complaints: report a problem, optionally about one booking, and read the admin's reply | 🚧 P7 |
 | (header) | Notifications: a bell with the unread count and the latest notifications, in the dashboard header | ✅ P3 |
-| `/account` | Profile and language settings, and the notification emails switch (all roles) | ✅ P1 |
+| `/account` | Profile and language settings, the notification emails switch (all roles), and a vendor's UPI ID for payments | ✅ P1 |
 
 ## Vendor (`/vendor`, role VENDOR)
 

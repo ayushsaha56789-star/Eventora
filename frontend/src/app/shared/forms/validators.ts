@@ -6,6 +6,8 @@ export const PASSWORD_PATTERN = /^(?=.*[A-Za-z])(?=.*\d).+$/;
 export const PHONE_PATTERN = /^[+0-9 ()-]{7,20}$/;
 /** Profile updates accept an empty phone number, which clears it. */
 export const PHONE_OR_EMPTY_PATTERN = /^$|^[+0-9 ()-]{7,20}$/;
+/** A UPI ID (name@handle, such as asha.decor@okaxis), or empty to remove it. */
+export const UPI_ID_OR_EMPTY_PATTERN = /^$|^[A-Za-z0-9][A-Za-z0-9._-]{1,63}@[A-Za-z0-9]{2,32}$/;
 
 /** Treats whitespace-only text as missing (Validators.required does not). */
 export function notBlank(control: AbstractControl<string | null>): ValidationErrors | null {

@@ -14,6 +14,7 @@ import com.eventora.quotation.Quotation;
 import com.eventora.quotation.QuotationStatus;
 import com.eventora.vendor.PriceUnit;
 import com.eventora.vendor.VendorProfile;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
@@ -197,8 +198,19 @@ public final class BookingDtos {
         }
     }
 
+    /**
+     * {@code upi} is there only for the booking's customer while a payment is due, when the vendor
+     * takes UPI payments: see {@link UpiPayeeDto}.
+     */
     public record BookingDetailDto(BookingDto booking, List<QuotationDto> quotations, List<HistoryDto> history,
-                                   List<PaymentDto> payments) {
+                                   List<PaymentDto> payments, @JsonInclude(JsonInclude.Include.NON_NULL) UpiPayeeDto upi) {
+    }
+
+    /**
+     * Who to pay by UPI: the vendor's UPI ID and the name their UPI app should show. The customer's
+     * UPI app moves the money; Eventora never sees it, so the customer records the payment after.
+     */
+    public record UpiPayeeDto(String upiId, String payeeName) {
     }
 
     /** {@code senderName} is the customer's name or the vendor's business name. */

@@ -310,7 +310,8 @@
       "validUntilPast": "Choose today or a later date.",
       "validUntilRequired": "Choose the date this quotation is valid until.",
       "validUntilTooFar": "Choose a date within {{days}} days."
-    }
+    },
+    "upiId": "Enter a UPI ID like name@okaxis, or leave it empty."
   },
   "footer": {
     "blurb": "Plan birthdays, weddings, college fests, festivals and office events with the right vendors, all in one place.",
@@ -1046,7 +1047,11 @@
     "emailToggle": "Email me my notifications",
     "emailOnHint": "We'll email you what appears in your notifications, such as booking replies and payments, in the language chosen above. Each email has a link back here.",
     "emailNotSetUp": "This server isn't set up to send emails yet, so notifications appear only in the app for now. Your choice is kept for when it is.",
-    "emailDemo": "Demo accounts never get emails: their addresses aren't real."
+    "emailDemo": "Demo accounts never get emails: their addresses aren't real.",
+    "upiLabel": "UPI ID for payments",
+    "upiPlaceholder": "name@okaxis",
+    "upiHint": "Customers with a payment due on one of your bookings see it, with a button and a QR code that open their UPI app. The money comes straight to your bank account. Leave empty to turn this off.",
+    "upiDemo": "Demo vendors can't take payments: anyone can sign in to a demo account."
   },
   "notFound": {
     "title": "This page took the day off",
@@ -1848,6 +1853,30 @@
       "SENT": "Awaiting reply",
       "SUPERSEDED": "Replaced",
       "WITHDRAWN": "Closed"
+    },
+    "upi": {
+      "title": "Pay by UPI",
+      "lead": "Pay {{name}} straight from your UPI app. The money goes to the vendor's bank account, not through Eventora.",
+      "amountHint": "Up to {{amount}} is due now. Change the amount to pay part of it.",
+      "upiId": "Vendor's UPI ID",
+      "copy": "Copy UPI ID",
+      "copied": "UPI ID copied.",
+      "copyFailed": "Couldn't copy it here. Select the UPI ID and copy it by hand.",
+      "open": "Pay {{amount}} in a UPI app",
+      "openNoAmount": "Enter an amount to pay",
+      "paid": "I've paid, record it",
+      "howTo": "On a phone, the button opens your UPI app with everything filled in. On a computer, scan the QR code with the UPI app on your phone. If your app won't open the link, pay to the UPI ID above.",
+      "scan": "Scan with any UPI app",
+      "qrLabel": "QR code to pay {{name}} {{amount}} by UPI",
+      "qrLoading": "Drawing the QR code…",
+      "qrFailed": "The QR code couldn't load. Use the button or the UPI ID instead.",
+      "qrNeedsAmount": "Enter a valid amount to see the QR code.",
+      "checkName": "Before you pay, check that your UPI app shows {{name}} as the one you're paying. If it shows another name, don't pay, and message the vendor.",
+      "honest": "Eventora can't see UPI payments. After paying, record it here with the transaction ID from your UPI app. It counts once the vendor confirms the money reached them.",
+      "referenceHint": "The UPI transaction ID (UTR): the 12-digit number your UPI app shows after paying.",
+      "demoVendor": "This is a DEMO DATA vendor, so there's nothing real to pay and no UPI ID to pay to. To try recording a payment, choose \"Simulated (demo)\" as the method.",
+      "vendorHint": "Customers with a payment due can pay you by UPI from this page if you've added your UPI ID.",
+      "vendorHintLink": "Add or change it on your account page."
     }
   },
   "assistant": {
@@ -2209,6 +2238,7 @@
   "studioEarnings": {
     "lead": "Booked value, money received and where your requests stand, year by year.",
     "simulated": "Payments on Eventora are simulated: nothing is charged and no real money changes hands. These figures come from the server, based on your bookings and the payment records logged on them.",
+    "recordsNote": "Eventora doesn't take or hold any money: customers pay you directly, for example by UPI, and the payments are recorded here. These figures come from the server, based on your bookings and their confirmed payment records.",
     "pendingTitle": "Your earnings dashboard is almost here",
     "pendingBody": "Until then, each booking's agreed amount and payment records are on its booking page.",
     "pendingLink": "Open your bookings",

@@ -10,7 +10,7 @@ Eventora is an all-in-one event planning and booking platform. Customers plan ev
 - the vendor marketplace with search and filters, vendor profiles with packages and busy days, and maps of the cities a vendor works in;
 - favourites and package comparison;
 - planning events;
-- the booking workflow: a quotation request, the vendor's quote, acceptance, confirmation, and a recorded advance (simulated, no money moves);
+- the booking workflow: a quotation request, the vendor's quote, acceptance, confirmation, and a recorded advance. Payments are records: the customer can pay a vendor by UPI link or QR code, straight to the vendor's bank, and Eventora never handles the money;
 - messages between customer and vendor, and in-app notifications;
 - the vendor's bookings inbox and the admin overview;
 - English and Hindi, light and dark themes, and an installable app.

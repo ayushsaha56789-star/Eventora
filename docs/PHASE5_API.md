@@ -141,7 +141,7 @@ The vendor's `startingPrice` and `startingPriceUnit` are recalculated from the a
 | `rating` | `{ average, count }` from published reviews |
 | `demo` | true when any booking counted is DEMO DATA |
 
-All payments are simulated in this project. The page says so.
+Eventora takes no money: payments are records, and customers pay vendors directly (for example by UPI). The page says so.
 
 ## 6. Verified reviews
 

@@ -49,7 +49,7 @@ type MoneyTileKey = 'received' | 'outstanding' | 'refunded' | 'average';
 
     <p class="mt-5 flex items-start gap-2.5 rounded-2xl border border-line bg-surface/80 px-4 py-3 text-sm text-ink-soft">
       <svg lucideIcon="shield-check" [size]="18" class="mt-0.5 shrink-0 text-success"></svg>
-      <span>{{ 'studioEarnings.simulated' | translate }}</span>
+      <span>{{ 'studioEarnings.recordsNote' | translate }}</span>
     </p>
 
     @if (pending()) {

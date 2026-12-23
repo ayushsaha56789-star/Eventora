@@ -297,7 +297,7 @@ The vendor sidebar now links every tool, and nothing is "Soon" any more. The con
 - [x] **Services and packages**, `/vendor/services`. Service cards with their packages; add, edit, pause and delete; price unit, guests range, duration, inclusions and extra charges. Deleting something still in use offers "Pause instead". The limits are 20 services and 12 packages each.
   - Works today: the summary, and a read-only copy of what customers see.
   - Waits for the backend: editing.
-- [x] **Earnings**, `/vendor/earnings`. KPI tiles, a 12-month chart of booked value against received (hatched bars, a legend, arrow keys, a table view), the booking pipeline, and a year switcher. A note says payments are simulated. Every figure comes from the server.
+- [x] **Earnings**, `/vendor/earnings`. KPI tiles, a 12-month chart of booked value against received (hatched bars, a legend, arrow keys, a table view), the booking pipeline, and a year switcher. A note says Eventora takes no money and customers pay vendors directly. Every figure comes from the server.
   - Waits for the backend: the stats themselves. Until then the page links to the bookings, where real amounts are visible.
 - [x] **Verified reviews**, built for three places:
   - `/vendor/reviews` shows the summary and 5-to-1 bars, with a reply or edit-reply on each review;
@@ -470,7 +470,12 @@ Five optional follow-ups, done one at a time. Only these touch the backend; the 
   - An outbox in the database: a notification is marked to be emailed in the same transaction that writes it, and a background job sends what is waiting every 30 seconds (20 a run). A mail server that is down never affects a booking. Emails are tried 3 times (5 and then 10 minutes apart), sent at most once, and not sent to demo or suspended accounts, to people who turned them off, once the notification has been read in the app, or after 2 days. Migration `V10__email_notifications.sql`.
   - Wrong settings stop the backend at startup with the variable's name. The SMTP password is never logged.
   - Tests: 142 backend tests (13 new, including sending through a stand-in SMTP server), 1,097 frontend unit tests (4 new).
-- [ ] UPI pay links.
+- [x] **UPI pay links** (free, no payment gateway). See [BOOKING_WORKFLOW.md](BOOKING_WORKFLOW.md#paying-by-upi).
+  - A vendor adds the UPI ID they take payments at on the account page (`name@handle`, saved in lower case; empty turns it off). Demo vendors can't, because anyone can sign in to them. Migration `V11__vendor_upi.sql`, with `CHECK`s for the format and for demo profiles.
+  - While a payment can be recorded, the booking's customer sees **Pay by UPI**: the amount (what is most likely due next, never more than is still open), a button that opens their UPI app (`upi://pay`) and a QR code to scan on a computer, with the vendor's UPI ID, business name, the amount and the booking reference filled in. The QR code is drawn in the browser by `qrcode-generator` (MIT licence, no dependencies, about 21 kB, loaded only for this panel).
+  - **I've paid, record it** opens the record form with the amount and UPI filled in and asks for the UPI transaction ID. The payment then waits for the vendor to confirm it, as before. The panel says Eventora can't see UPI payments, and asks the customer to check that their UPI app shows the vendor's name before paying.
+  - Only the booking's customer gets the UPI ID, only while a payment can be recorded, and only for an approved vendor who isn't suspended or a demo. The public profile never shows it. On a demo vendor's booking the customer sees a DEMO DATA note instead; the vendor sees a link to the account page.
+  - Tests: 145 backend tests (3 new), 1,115 frontend unit tests (18 new), and the 52 browser tests pass.
 - [ ] Deployment settings for free hosting.
 
 ---
@@ -483,7 +488,8 @@ Five optional follow-ups, done one at a time. Only these touch the backend; the 
 - **Temporary signing key in `dev`.** In the `dev` profile without `EVENTORA_JWT_SECRET`, a temporary key is generated, so logins end when the backend restarts.
 - **Demo vendor images.** Demo vendor cover images are category photos, not photos of real businesses.
 - **Emails are off unless set up.** Without `EVENTORA_MAIL=smtp` and a mail server, notifications appear only in the app (`dev` writes the emails to the log). Email addresses aren't confirmed when an account is registered, so an account made with someone else's address would email that person until they turn it off. See [EMAIL.md](EMAIL.md#limits).
-- **Payments are simulated.** Payments are records that the customer and vendor keep; no money moves and no gateway is connected.
+- **Payments are records.** No money moves through Eventora and no gateway is connected. A customer can pay a vendor by UPI from the booking page, but that goes from bank to bank outside the app: Eventora can't check it, so it counts once the vendor confirms it.
+- **The UPI panel needs an approved vendor.** Vendors are approved by an admin, and the admin approval endpoints aren't built yet (Phase 7), so new vendors stay pending. Until then the panel appears only for a vendor approved in the database by hand, and never for the demo vendors.
 - **Completing a booking.** A vendor can mark a booking complete only once it has started. There is no automatic completion yet.
 - **The rating filter finds no vendors yet.** No vendor has verified reviews until the Phase 5 review endpoints are built, and the page says so instead of showing invented ratings.
 - **Most Phase 5 vendor tools wait for their backend.** The messages inbox works today, and the calendar and services pages show real read-only data. Editing the profile, photos, services, blocked days, earnings and reviews goes live when the Phase 5 endpoints are built.

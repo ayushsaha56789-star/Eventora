@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import { BookingDetail, Party, PaymentRecord, PaymentRecordStatus } from '../../core/api/api.models';
@@ -9,7 +10,8 @@ import { EvDateTimePipe } from '../../shared/pipes/date-time.pipes';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { DemoBadge } from '../../shared/ui/demo-badge';
 import { ActionErrorAlert, ActionRunner } from './booking-action';
-import { PaymentForm } from './payment-form';
+import { PaymentForm, PaymentPreset, recordableAmount } from './payment-form';
+import { UpiPay } from './upi-pay';
 
 const RECORD_TONES: Record<PaymentRecordStatus, string> = {
   RECORDED: 'bg-warning-soft text-warning',
@@ -17,8 +19,11 @@ const RECORD_TONES: Record<PaymentRecordStatus, string> = {
   FAILED: 'bg-danger-soft text-danger',
 };
 
-/** Which form is open: recording a payment, refunding one, or rejecting one (by payment id). */
-type OpenForm = { kind: 'record' } | { kind: 'refund'; paymentId: number } | { kind: 'reject'; paymentId: number } | null;
+/**
+ * Which form is open: recording a payment (filled in after paying by UPI here), refunding one, or
+ * rejecting one (by payment id).
+ */
+type OpenForm = { kind: 'record'; preset?: PaymentPreset } | { kind: 'refund'; paymentId: number } | { kind: 'reject'; paymentId: number } | null;
 
 /**
  * Payment records for a booking. Eventora never takes or sends money: either side records a
@@ -27,7 +32,7 @@ type OpenForm = { kind: 'record' } | { kind: 'refund'; paymentId: number } | { k
  */
 @Component({
   selector: 'ev-booking-payments',
-  imports: [LucideDynamicIcon, TranslatePipe, MoneyPipe, EvDateTimePipe, DemoBadge, ActionErrorAlert, PaymentForm],
+  imports: [RouterLink, LucideDynamicIcon, TranslatePipe, MoneyPipe, EvDateTimePipe, DemoBadge, ActionErrorAlert, PaymentForm, UpiPay],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let d = detail();
@@ -50,6 +55,26 @@ type OpenForm = { kind: 'record' } | { kind: 'refund'; paymentId: number } | { k
         <svg lucideIcon="shield-check" [size]="16" class="mt-0.5 shrink-0 text-brand-700"></svg>
         {{ (vendor ? 'bookings.payments.introVendor' : 'bookings.payments.introCustomer') | translate }}
       </p>
+      @if (vendor && canRecord() && !d.booking.vendor.demo) {
+        <p class="mt-2 flex items-start gap-2 text-sm text-ink-soft">
+          <svg lucideIcon="badge-indian-rupee" [size]="16" class="mt-0.5 shrink-0 text-brand-700"></svg>
+          <span>
+            {{ 'bookings.upi.vendorHint' | translate }}
+            <a routerLink="/account" class="font-semibold text-brand-700 underline">{{ 'bookings.upi.vendorHintLink' | translate }}</a>
+          </span>
+        </p>
+      }
+
+      @if (payee(); as upi) {
+        @if (open?.kind !== 'record') {
+          <ev-upi-pay [detail]="d" [payee]="upi" (paid)="openForm.set({ kind: 'record', preset: { amount: $event, method: 'UPI' } })" />
+        }
+      } @else if (!vendor && canRecord() && d.booking.vendor.demo && room() > 0) {
+        <p class="mt-3 flex items-start gap-2 rounded-2xl bg-cream px-3 py-2 text-sm text-ink-soft">
+          <svg lucideIcon="info" [size]="16" class="mt-0.5 shrink-0"></svg>
+          {{ 'bookings.upi.demoVendor' | translate }}
+        </p>
+      }
 
       @if (open?.kind === 'record') {
         <div class="mt-5 rounded-2xl border border-brand-200 bg-brand-50/40 p-4 sm:p-5">
@@ -59,6 +84,7 @@ type OpenForm = { kind: 'record' } | { kind: 'refund'; paymentId: number } | { k
             idPrefix="ev-record"
             [viewer]="viewer()"
             [detail]="d"
+            [preset]="open.preset ?? null"
             (saved)="openForm.set(null); updated.emit($event)"
             (cancelled)="openForm.set(null)"
             (refresh)="refresh.emit()"
@@ -202,6 +228,15 @@ export class BookingPayments {
   protected readonly runner = new ActionRunner();
   protected readonly canRecord = computed(() => this.detail().booking.actions.includes('RECORD_PAYMENT'));
   protected readonly canRefund = computed(() => this.detail().booking.actions.includes('REFUND'));
+  protected readonly room = computed(() => recordableAmount(this.detail().booking, this.detail().payments));
+  /**
+   * Where the customer can pay by UPI from here. The server sends it only to the booking's
+   * customer while a payment is due; nothing is offered when nothing can be recorded.
+   */
+  protected readonly payee = computed(() => {
+    const d = this.detail();
+    return this.viewer() === 'CUSTOMER' && d.upi && this.canRecord() && this.room() > 0 ? d.upi : null;
+  });
   /** Closes whatever form was open when the booking changes. */
   protected readonly openForm = linkedSignal<BookingDetail, OpenForm>({ source: this.detail, computation: () => null });
 

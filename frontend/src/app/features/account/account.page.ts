@@ -12,7 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import { finalize } from 'rxjs';
@@ -22,11 +22,16 @@ import { UserApi } from '../../core/api/eventora-api';
 import { AuthService } from '../../core/auth/auth.service';
 import { CITY_SUGGESTIONS } from '../../core/cities';
 import { LanguageService } from '../../core/i18n/language.service';
-import { notBlank, PHONE_OR_EMPTY_PATTERN } from '../../shared/forms/validators';
+import { notBlank, PHONE_OR_EMPTY_PATTERN, UPI_ID_OR_EMPTY_PATTERN } from '../../shared/forms/validators';
 import { ErrorState, FormAlert } from '../../shared/ui/status-blocks';
 import { DashboardHeading } from '../dashboard/dashboard-heading';
 
-type Field = 'fullName' | 'phone' | 'city';
+type Field = 'fullName' | 'phone' | 'city' | 'upiId';
+
+/** Spaces around a pasted UPI ID don't count; they're trimmed before saving. */
+function upiId(control: AbstractControl<string>): ValidationErrors | null {
+  return UPI_ID_OR_EMPTY_PATTERN.test(control.value.trim()) ? null : { upiId: true };
+}
 
 @Component({
   selector: 'ev-account-page',
@@ -56,6 +61,8 @@ export class AccountPage {
     city: ['', [Validators.maxLength(80)]],
     preferredLanguage: this.fb.control<Language>('en'),
     emailNotifications: this.fb.control(true),
+    /** Vendors only; locked for demo vendors, where anyone can sign in. */
+    upiId: ['', [upiId, Validators.maxLength(100)]],
   });
 
   /** What the email switch does here: demo accounts get no emails, and a server may send none yet. */
@@ -106,6 +113,9 @@ export class AccountPage {
     if (errors['maxlength']) {
       return { key: 'validation.maxLength', params: { max: errors['maxlength'].requiredLength } };
     }
+    if (errors['upiId']) {
+      return { key: 'validation.upiId' };
+    }
     return { key: name === 'phone' ? 'validation.phone' : 'validation.invalid' };
   }
 
@@ -139,6 +149,9 @@ export class AccountPage {
     }
     if (this.form.controls.emailNotifications.enabled) {
       changes.emailNotifications = v.emailNotifications;
+    }
+    if (this.profile.hasValue() && this.profile.value().vendor && this.form.controls.upiId.enabled) {
+      changes.upiId = v.upiId.trim();
     }
 
     this.saving.set(true);
@@ -180,9 +193,17 @@ export class AccountPage {
         city: p.customer?.city ?? '',
         preferredLanguage: p.preferredLanguage,
         emailNotifications: p.emailNotifications,
+        upiId: p.vendor?.upiId ?? '',
       },
       { emitEvent: false },
     );
+    // A UPI ID on a demo vendor could send someone's real money to whoever signed in last.
+    const upi = this.form.controls.upiId;
+    if (p.demo || !p.vendor) {
+      upi.disable({ emitEvent: false });
+    } else {
+      upi.enable({ emitEvent: false });
+    }
     // Demo addresses aren't real, so there is nothing to choose.
     const email = this.form.controls.emailNotifications;
     if (p.demo) {

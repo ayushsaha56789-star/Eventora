@@ -132,6 +132,13 @@ public class VendorProfile extends BaseEntity {
     @Column(name = "cancellation_policy", columnDefinition = "text")
     private String cancellationPolicy;
 
+    /**
+     * Where the vendor takes UPI payments (name@handle, lower case), or null. Shown only to a
+     * customer who has a payment due on one of the vendor's bookings. Never set on demo profiles.
+     */
+    @Column(name = "upi_id", length = 100)
+    private String upiId;
+
     @Column(name = "is_demo", nullable = false)
     private boolean demo;
 

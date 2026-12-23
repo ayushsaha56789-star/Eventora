@@ -22,7 +22,7 @@
 |---|---|---|---|---|
 | 1 | `users` (User) | email, password_hash, full_name, phone, role (CUSTOMER/VENDOR/ADMIN), status (ACTIVE/SUSPENDED), preferred_language (en/hi), last_login_at, is_demo, email_notifications (V10) | `UNIQUE(lower(email))`, `CHECK role`, `CHECK status` | ✅ |
 | 2 | `customer_profiles` (CustomerProfile) | user_id → users, city, avatar_url | `UNIQUE(user_id)` (1:1) | ✅ |
-| 3 | `vendor_profiles` (VendorProfile) | user_id → users, business_name, slug, tagline, description, city, address, latitude, longitude, phone, email, website, instagram, years_in_business, starting_price, verification_status (PENDING/APPROVED/REJECTED/SUSPENDED), verified_at, featured, rating_avg, review_count, cover_image_url, logo_url, cancellation_policy, is_demo, version | `UNIQUE(user_id)`, `UNIQUE(slug)`, index on (verification_status, city) | ✅ |
+| 3 | `vendor_profiles` (VendorProfile) | user_id → users, business_name, slug, tagline, description, city, address, latitude, longitude, phone, email, website, instagram, years_in_business, starting_price, verification_status (PENDING/APPROVED/REJECTED/SUSPENDED), verified_at, featured, rating_avg, review_count, cover_image_url, logo_url, cancellation_policy, upi_id (V11), is_demo, version | `UNIQUE(user_id)`, `UNIQUE(slug)`, index on (verification_status, city).<br>`ck_vendor_profiles_upi_id`: a UPI ID is `name@handle` in lower case. `ck_vendor_profiles_upi_not_demo`: demo profiles have none | ✅ |
 
 ### Catalogue
 
@@ -62,7 +62,7 @@
 | — | `booking_status_history` (V6) | booking_id, from_status, to_status, changed_by, note, created_at | index(booking_id, id) | ✅ |
 | 12 | `quotations` (Quotation, V6) and `quotation_line_items` | booking_id, version_no, amount, advance_amount, terms, valid_until, status (SENT/ACCEPTED/DECLINED/SUPERSEDED/EXPIRED/WITHDRAWN); line items: quotation_id, position, label, amount | `UNIQUE(booking_id, version_no)`, `CHECK amount >= 0`, `CHECK 0 <= advance_amount <= amount`.<br>**`ux_quotations_one_sent`**: one SENT version per booking | ✅ |
 | 13 | `messages` (Message, V6) | booking_id, sender_id, body, read_at | `CHECK` non-blank body, index(booking_id, created_at, id) | ✅ |
-| 14 | `payments` (Payment, V6) | booking_id, amount, kind (ADVANCE/INSTALMENT/FINAL/REFUND), method (CASH/UPI/BANK_TRANSFER/CARD/SIMULATED), status (RECORDED/CONFIRMED/FAILED), refund_of_id → payments, reference, note, paid_at, recorded_by, is_demo | `CHECK amount > 0`, `CHECK (kind = 'REFUND') = (refund_of_id IS NOT NULL)`, index(booking_id, id). Simulated: no money moves | ✅ |
+| 14 | `payments` (Payment, V6) | booking_id, amount, kind (ADVANCE/INSTALMENT/FINAL/REFUND), method (CASH/UPI/BANK_TRANSFER/CARD/SIMULATED), status (RECORDED/CONFIRMED/FAILED), refund_of_id → payments, reference, note, paid_at, recorded_by, is_demo | `CHECK amount > 0`, `CHECK (kind = 'REFUND') = (refund_of_id IS NOT NULL)`, index(booking_id, id). Records only: no money moves through Eventora | ✅ |
 
 ### Planning
 

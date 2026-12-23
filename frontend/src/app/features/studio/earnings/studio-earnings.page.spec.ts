@@ -118,7 +118,7 @@ describe('StudioEarningsPage', () => {
     const root = await render();
 
     expect(text(root.querySelector('h1'))).toBe(t('titles.studioEarnings'));
-    expect(root.textContent).toContain(t('studioEarnings.simulated'));
+    expect(root.textContent).toContain(t('studioEarnings.recordsNote'));
     expect(root.querySelector(`[aria-label="${t('studioEarnings.loading')}"]`)).toBeNull();
     expect(root.querySelector('ev-demo-badge')).toBeNull();
 
@@ -295,7 +295,7 @@ describe('StudioEarningsPage', () => {
     expect(pending!.textContent).toContain(t('studioEarnings.pendingTitle'));
     expect(pending!.textContent).toContain(t('pending.body'));
     expect(pending!.querySelector('a')?.getAttribute('href')).toBe('/vendor/bookings');
-    expect(root.textContent).toContain(t('studioEarnings.simulated'));
+    expect(root.textContent).toContain(t('studioEarnings.recordsNote'));
     expect(yearLinks(root)).toHaveLength(0);
     expect(root.querySelector('ev-error-state')).toBeNull();
   });

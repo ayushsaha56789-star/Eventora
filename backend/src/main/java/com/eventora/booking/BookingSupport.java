@@ -6,6 +6,7 @@ import com.eventora.booking.BookingDtos.BookingDto;
 import com.eventora.booking.BookingDtos.HistoryDto;
 import com.eventora.booking.BookingDtos.PaymentDto;
 import com.eventora.booking.BookingDtos.QuotationDto;
+import com.eventora.booking.BookingDtos.UpiPayeeDto;
 import com.eventora.common.exception.ApiException;
 import com.eventora.common.time.IndiaTime;
 import com.eventora.message.MessageRepository;
@@ -254,7 +255,23 @@ class BookingSupport {
         long unread = messages.countUnread(List.of(b.getId()), actor.user().getId()).stream()
                 .mapToLong(MessageRepository.UnreadCount::getUnread).sum();
         List<QuotationDto> quotationDtos = all.stream().map(q -> QuotationDto.from(q, today)).toList();
-        return new BookingDetailDto(summary(b, actor, waiting, unread), quotationDtos, historyDtos(b), paymentDtos(b));
+        BookingDto booking = summary(b, actor, waiting, unread);
+        return new BookingDetailDto(booking, quotationDtos, historyDtos(b), paymentDtos(b), upiPayee(b, actor, booking));
+    }
+
+    /**
+     * The vendor's UPI ID, for the booking's customer while they can record a payment. Not for a
+     * vendor who is no longer approved or whose account is suspended, and never for demo vendors
+     * (anyone can sign in to those, so the database doesn't let them have one).
+     */
+    static UpiPayeeDto upiPayee(Booking b, Actor actor, BookingDto booking) {
+        VendorProfile vendor = b.getVendorProfile();
+        boolean due = actor.party() == Party.CUSTOMER && booking.actions().contains(BookingAction.RECORD_PAYMENT);
+        if (!due || vendor.getUpiId() == null || !vendor.isApproved() || vendor.isDemo()
+                || vendor.getUser().isDemo() || vendor.getUser().isSuspended()) {
+            return null;
+        }
+        return new UpiPayeeDto(vendor.getUpiId(), vendor.getBusinessName());
     }
 
     List<HistoryDto> historyDtos(Booking b) {

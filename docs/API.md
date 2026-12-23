@@ -32,8 +32,8 @@ The response envelope and error format are described in [ARCHITECTURE.md](ARCHIT
 ## /api/users
 | Method | Path | Access | Purpose | Status |
 |---|---|---|---|---|
-| GET | `/api/users/me` | auth | Full profile (customer or vendor details included), with `emailNotifications` (the person's choice, on for new accounts) and `emailAvailable` (whether this server sends emails: `smtp` mode, see [EMAIL.md](EMAIL.md)) | ✅ |
-| PATCH | `/api/users/me` | auth | Update name, phone, city, preferred language, `emailNotifications` (each field optional; one left out keeps its value) | ✅ |
+| GET | `/api/users/me` | auth | Full profile (customer or vendor details included), with `emailNotifications` (the person's choice, on for new accounts) and `emailAvailable` (whether this server sends emails: `smtp` mode, see [EMAIL.md](EMAIL.md)). A vendor's details include `upiId` once they have added one | ✅ |
+| PATCH | `/api/users/me` | auth | Update name, phone, city, preferred language, `emailNotifications` and, for a vendor, `upiId` (each field optional; one left out keeps its value). `upiId` is `name@handle`, such as `asha.decor@okhdfcbank`, saved in lower case; `""` removes it. Customers, admins and demo vendors can't set one (400 `fields.upiId`) | ✅ |
 | PUT | `/api/users/me/password` | auth | Change password | P9 |
 
 ## /api/categories
@@ -151,7 +151,7 @@ The frontend for these is built: the **Team** tab of each event (`/app/events/:i
 |---|---|---|---|---|
 | POST | `/api/bookings` | C (event owner) | `{eventId, vendorSlug, packageId?, startTime?, endTime?, guestCount?, note?}` → REQUESTED (201). Without times, the event's times are used, and with none at all the whole day. Refused for unapproved vendors (404), a blocked day (409 `VENDOR_UNAVAILABLE`), a slot that overlaps a confirmed booking (409 `BOOKING_CONFLICT`), a second open request to the same vendor and package for the event (409 `DUPLICATE_REQUEST`), or package guest limits (400 `fields.guestCount`). At most 30 open requests per event | ✅ |
 | GET | `/api/bookings` | C / V | My bookings: the customer sees their own, the vendor sees requests sent to them. `?status=`, `page`, `size` | ✅ |
-| GET | `/api/bookings/{id}` | party | `{booking, quotations, payments}` | ✅ |
+| GET | `/api/bookings/{id}` | party | `{booking, quotations, payments, upi?}`. `upi` is `{upiId, payeeName}`: only for the booking's customer while they can record a payment, and only when the vendor is approved, not a demo, and has a UPI ID ([Paying by UPI](BOOKING_WORKFLOW.md#paying-by-upi)). Every answer that returns the booking detail, such as accepting a quotation, carries it the same way | ✅ |
 | POST | `/api/bookings/{id}/accept` | V | REQUESTED → ACCEPTED at the package estimate. Without a package or price, a quotation is needed first (409 `QUOTATION_REQUIRED`) | ✅ |
 | POST | `/api/bookings/{id}/reject` | V | REQUESTED or QUOTATION_SENT → REJECTED, with a reason | ✅ |
 | POST | `/api/bookings/{id}/confirm` | V | ACCEPTED → CONFIRMED. Locks the vendor, then checks for overlaps (409 `BOOKING_CONFLICT`); the database's exclusion constraint backs this up | ✅ |
@@ -168,7 +168,7 @@ The frontend for these is built: the **Team** tab of each event (`/app/events/:i
 | POST | `/api/quotations/{id}/decline` | C | Decline, with a reason → booking REJECTED. The customer can send a new request | ✅ |
 
 ## /api/payments
-Payments are **simulated**: they record what the two parties say happened, and no money moves. The payment status is worked out in Java from the confirmed records (`PaymentStatusCalculator`). Payments open once the booking is ACCEPTED.
+Payments are **records**: they record what the two parties say happened, and no money moves through Eventora. The payment status is worked out in Java from the confirmed records (`PaymentStatusCalculator`). Payments open once the booking is ACCEPTED. A customer can pay the vendor by UPI from the booking page: the app builds a `upi://pay` link and a QR code from the detail's `upi`. That money goes from bank to bank outside Eventora, so it is recorded here like any other payment and counts once the vendor confirms it.
 
 | Method | Path | Access | Purpose | Status |
 |---|---|---|---|---|

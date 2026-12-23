@@ -93,6 +93,32 @@
           }
         </div>
 
+        @if (p.vendor) {
+          <div>
+            <label for="acc-upiId" class="field-label">
+              {{ 'account.upiLabel' | translate }}
+              <span class="font-medium text-ink-mute">({{ 'common.optional' | translate }})</span>
+            </label>
+            <input
+              id="acc-upiId"
+              class="input font-mono"
+              formControlName="upiId"
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
+              maxlength="100"
+              [placeholder]="'account.upiPlaceholder' | translate"
+              [attr.aria-invalid]="showError('upiId')"
+              [attr.aria-describedby]="showError('upiId') ? 'acc-upiId-error' : 'acc-upiId-hint'"
+            />
+            @if (showError('upiId') && errorKey('upiId'); as msg) {
+              <p id="acc-upiId-error" class="field-error">{{ msg.key | translate: msg.params }}</p>
+            } @else {
+              <p id="acc-upiId-hint" class="field-hint">{{ (p.demo ? 'account.upiDemo' : 'account.upiHint') | translate }}</p>
+            }
+          </div>
+        }
+
         <fieldset>
           <legend class="field-label">{{ 'auth.fields.language' | translate }}</legend>
           <div class="flex gap-3">

@@ -31,13 +31,15 @@ public final class UserDtos {
 
     public record CustomerPart(String city) {}
 
+    /** {@code upiId}: where the vendor takes UPI payments, or null (never set on demo accounts). */
     public record VendorPart(String businessName, String slug, String city, VerificationStatus verificationStatus,
-                             String primaryCategoryCode) {}
+                             String primaryCategoryCode, String upiId) {}
 
     /**
      * Partial update: only non-null fields change. An empty {@code phone} clears it.
      * {@code emailNotifications} turns the notification emails on or off.
      * {@code city} applies to customers only (a vendor's city is part of the vendor profile).
+     * {@code upiId} applies to vendors only, not demo ones: name@handle; an empty one removes it.
      */
     public record UpdateProfileRequest(
             @Size(min = 1, max = 120, message = "Use 1 to 120 characters.")
@@ -45,5 +47,9 @@ public final class UserDtos {
             @Pattern(regexp = "^$|^[+0-9 ()-]{7,20}$", message = "Enter a valid phone number.") String phone,
             @Size(max = 80, message = "Use at most 80 characters.") String city,
             @Pattern(regexp = "^(en|hi)$", message = "Language must be en or hi.") String preferredLanguage,
-            Boolean emailNotifications) {}
+            Boolean emailNotifications,
+            @Pattern(regexp = UPI_ID_OR_EMPTY, message = "Enter a UPI ID such as name@okaxis.") String upiId) {}
+
+    /** A UPI ID (name@handle), or empty. The database keeps the same rule, in lower case. */
+    public static final String UPI_ID_OR_EMPTY = "^$|^[A-Za-z0-9][A-Za-z0-9._-]{1,63}@[A-Za-z0-9]{2,32}$";
 }

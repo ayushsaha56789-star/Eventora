@@ -34,6 +34,12 @@ import { ActionErrorAlert, ActionRunner } from './booking-action';
 export const PAYMENT_REFERENCE_MAX = 100;
 export const PAYMENT_NOTE_MAX = 300;
 
+/** What the record form starts from after paying by UPI on the booking page. */
+export interface PaymentPreset {
+  amount: number;
+  method: PaymentMethod;
+}
+
 /**
  * The most that can be recorded now, as the API works it out: the agreed amount less confirmed and
  * waiting payments, plus confirmed refunds. Never below zero.
@@ -63,6 +69,15 @@ export function suggestedPayment(booking: Booking, room: number): { amount: numb
     return { amount: advance, kind: 'ADVANCE' };
   }
   return { amount: room, kind: room > 0 && room === (booking.balanceDue ?? room) ? 'FINAL' : 'INSTALMENT' };
+}
+
+/** The likely kind for an amount the customer chose: the suggestion's, the final one when it settles up. */
+export function kindForAmount(booking: Booking, room: number, amount: number): PaymentKind {
+  const suggestion = suggestedPayment(booking, room);
+  if (toPaise(amount) === toPaise(suggestion.amount)) {
+    return suggestion.kind;
+  }
+  return toPaise(amount) === toPaise(room) && room === (booking.balanceDue ?? room) ? 'FINAL' : 'INSTALMENT';
 }
 
 /**
@@ -153,7 +168,9 @@ export function suggestedPayment(booking: Booking, room: number): { amount: numb
           @if (referenceMsg) {
             <p [id]="idPrefix() + '-reference-error'" class="field-error">{{ referenceMsg.key | translate: referenceMsg.params }}</p>
           } @else {
-            <p [id]="idPrefix() + '-reference-hint'" class="field-hint">{{ 'bookings.payments.referenceHint' | translate }}</p>
+            <p [id]="idPrefix() + '-reference-hint'" class="field-hint">
+              {{ (preset()?.method === 'UPI' && form.controls.method.value === 'UPI' ? 'bookings.upi.referenceHint' : 'bookings.payments.referenceHint') | translate }}
+            </p>
           }
         </div>
       </div>
@@ -212,6 +229,8 @@ export class PaymentForm implements OnInit {
   readonly detail = input.required<BookingDetail>();
   /** The payment to refund (refund mode only). */
   readonly payment = input<PaymentRecord | null>(null);
+  /** Record mode: the amount and method just paid (by UPI on the booking page), instead of the suggestion. */
+  readonly preset = input<PaymentPreset | null>(null);
   readonly idPrefix = input('ev-pay');
   readonly saved = output<BookingDetail>();
   readonly cancelled = output<void>();
@@ -250,6 +269,13 @@ export class PaymentForm implements OnInit {
     if (this.mode() === 'refund') {
       const p = this.payment();
       this.form.patchValue({ amount: p?.refundable ?? null, method: p?.method ?? 'UPI' });
+    } else if (this.preset()) {
+      const { amount, method } = this.preset()!;
+      this.form.patchValue({ amount, method, kind: kindForAmount(this.detail().booking, this.limit(), amount) });
+      // The amount is filled in already; the transaction ID from the UPI app is what's left to type.
+      afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(`#${this.idPrefix()}-reference`)?.focus(), {
+        injector: this.injector,
+      });
     } else {
       const suggestion = suggestedPayment(this.detail().booking, this.limit());
       this.form.patchValue({ amount: suggestion.amount > 0 ? suggestion.amount : null, kind: suggestion.kind });

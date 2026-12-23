@@ -47,7 +47,9 @@ Beyond the role, the server checks that each record belongs to the person asking
 ### Bookings
 
 - Two customers can't both book the same vendor for the same slot. The server confirms one and refuses the other, and the browser tests check this.
-- Payments are simulated. No card details are asked for, stored or sent anywhere, and the app says so wherever a payment step appears.
+- No money moves through Eventora. No card or bank details are asked for, stored or sent anywhere, and the app says so wherever a payment step appears.
+- Paying by UPI ([BOOKING_WORKFLOW.md](BOOKING_WORKFLOW.md#paying-by-upi)) only hands the customer's own UPI app the vendor's UPI ID, the amount and the booking reference; the customer approves the payment there with their own PIN. A vendor's UPI ID goes only to the customers of their bookings while a payment can be recorded, never to the public profile. Demo vendors can't have one, because anyone can sign in to them: the API refuses it and a database `CHECK` backs that up. The pay link is built from the server's values with the name and note URL-encoded, so a business name can't add or change fields in the link (a unit test checks). The panel asks the customer to check that the name their UPI app shows is the vendor's.
+- Eventora can't check that a UPI payment happened. A payment the customer records counts only once the vendor confirms it.
 
 ### In the browser
 
@@ -84,6 +86,7 @@ The review did not cover:
 - **The access token is kept in `localStorage`.** That keeps every API call free of CSRF problems. The cost is that a script running on the site could read the access token and use it until it expires (15 minutes). The refresh token is in an `HttpOnly` cookie that scripts can't read. The app gives scripts no way in (no unsafe HTML, no third-party scripts), and a Content Security Policy is the second line of defence.
 - **The sign-in limit behind a reverse proxy.** The server sees every request as coming from the proxy, so failed attempts by different people count together. Someone who knows an account's email can then keep that account from signing in for up to 15 minutes. The backend follow-up is to trust `X-Forwarded-For` only from a known proxy address. Until then, see [DEPLOYMENT.md](DEPLOYMENT.md#the-sign-in-limit-behind-a-proxy).
 - **Email addresses aren't confirmed.** Registering doesn't check that the address belongs to the person. With notification emails on (`EVENTORA_MAIL=smtp`), an account registered with someone else's address would email them that account's notifications until they turn the emails off with the link in each email. Address confirmation is a possible follow-up; [EMAIL.md](EMAIL.md#limits) has the details. Emails are plain text, their subject is kept to one line so user text can't add headers, and links in them point only to the app.
+- **A vendor's UPI ID is as safe as the vendor's password.** Someone who signs in as the vendor could change it, and customers would then pay them. Changing it doesn't ask for the password again or tell the vendor; both are possible follow-ups.
 - **HTTPS and HSTS** are the job of the web server or host in front of the app. The app itself serves plain HTTP.
 - **The default database password** (`eventora`) is only for a local database. Use a long random password anywhere else.
 - **Map tiles.** OpenStreetMap's own tile servers are meant for light use, with the credit shown. A busy production site should use its own tile server or a tile provider.

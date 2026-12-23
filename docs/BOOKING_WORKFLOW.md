@@ -80,7 +80,20 @@ Checked in this order:
 | advance > 0 and net ≥ advance | ADVANCE_PAID |
 | otherwise | PARTIALLY_PAID |
 
-Payments are **simulated records**, for example "UPI, recorded by the vendor". No money moves. Razorpay test mode can be added later as one more payment method.
+Payments are **records**: no money moves through Eventora, and no payment gateway is connected.
+
+### Paying by UPI
+
+A vendor can add the UPI ID they take payments at on their account page. While a customer can record a payment on one of that vendor's bookings, the booking page shows a **Pay by UPI** panel:
+- the amount, starting at what is most likely due next (the advance, then the balance) and never more than is still open;
+- a button that opens the customer's UPI app (`upi://pay`, on a phone) and a QR code to scan with one (on a computer), with the vendor's UPI ID, business name, the amount and `Eventora <booking ref>` filled in. The QR code is drawn in the browser, and nothing is sent anywhere to make it;
+- after paying, **I've paid** opens the record form with the amount and UPI filled in, and the customer adds the UPI reference from their app. The payment is RECORDED, and the vendor confirms it once the money has reached them, as with any other payment.
+
+Eventora never sees the money and can't check that it was paid: the vendor's confirmation is what counts. The panel says so, and asks the customer to check that the name their UPI app shows is the vendor's before paying.
+
+Who sees the UPI ID: only the booking's customer, only while a payment can be recorded, and only when the vendor is approved, not suspended and not a demo. The vendor's public profile never shows it. Demo vendors can't have one (the API refuses it and a database `CHECK` backs that up), because anyone can sign in to a demo account and could point the payments at their own bank.
+
+Until the admin approval endpoints are built (Phase 7), new vendors stay PENDING. On this server the panel therefore appears only for a vendor approved in the database by hand.
 
 ## Conflict prevention and concurrency
 

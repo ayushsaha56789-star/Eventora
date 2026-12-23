@@ -98,6 +98,8 @@ export interface UserProfile {
     city?: string;
     verificationStatus: VerificationStatus;
     primaryCategoryCode?: string;
+    /** Where the vendor takes UPI payments; absent until they add one. Never set on demo vendors. */
+    upiId?: string;
   };
   /** Whether this person wants their notifications by email too (on unless they turned it off). */
   emailNotifications: boolean;
@@ -113,6 +115,8 @@ export interface UpdateProfileRequest {
   city?: string;
   preferredLanguage?: Language;
   emailNotifications?: boolean;
+  /** Vendors only (not demo vendors): the UPI ID customers pay at. An empty string removes it. */
+  upiId?: string;
 }
 
 // ---- Catalogue ----
@@ -594,6 +598,17 @@ export interface BookingDetail {
   /** Oldest first. */
   history: BookingHistoryEntry[];
   payments: PaymentRecord[];
+  /**
+   * Where to pay the vendor by UPI. Only the booking's customer gets it, only while a payment is
+   * due, and only when the vendor (approved, not demo) has added a UPI ID.
+   */
+  upi?: UpiPayee;
+}
+
+/** The vendor's UPI ID and the name their UPI app should show. Eventora never sees the payment. */
+export interface UpiPayee {
+  upiId: string;
+  payeeName: string;
 }
 
 export interface BookingMessage {
