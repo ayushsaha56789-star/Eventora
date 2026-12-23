@@ -67,9 +67,6 @@ jobs:
     needs: [backend, frontend]
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # Not blocking yet: the first full run found 4 failures, since fixed, and the job has not passed on main yet.
-    # Remove this line once the job has passed on main.
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4

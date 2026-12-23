@@ -412,7 +412,7 @@ The admin sidebar now links every admin tool, and the overview has a shortcut to
 
 The frontend side of Phase 9 was done on 2026-12-23, while the backend is paused on the user's instruction. The rest of Phase 9 (every workflow checked on the full backend) follows once the server parts of Phases 4 to 8 are on GitHub.
 
-- [~] **Browser tests (Playwright)** in `e2e/`, against the production build and the committed backend, at desktop (1280 px) and phone (Pixel 7) sizes. See [TESTING.md](TESTING.md).
+- [x] **Browser tests (Playwright)** in `e2e/`, against the production build and the committed backend, at desktop (1280 px) and phone (Pixel 7) sizes. See [TESTING.md](TESTING.md).
   - [x] These pass on desktop in Edge:
     - the home page;
     - signing in, and each role kept to its own area;
@@ -423,8 +423,8 @@ The frontend side of Phase 9 was done on 2026-12-23, while the backend is paused
     - the package "Book this" buttons were announced as "Request a booking for …", which doesn't contain the words on the button, so someone using voice control couldn't say what they see (WCAG 2.5.3). They are now announced as "Book this: " and the package name;
     - a pending-pages test looked for the event's title in the page heading. The title is in the header above it;
     - on the home page, axe compared the moving tape of event names with the page instead of the tape, because most of the tape is off-screen. The tape is decorative and hidden from screen readers, so the check leaves it out. Its colours are checked by the theme generator.
-  - [ ] All 50 passing in CI. Then the job becomes required.
-- [x] **CI** runs the browser tests after the backend and frontend jobs, and uploads the report and traces when a test fails. The job doesn't block a push until it has passed once (see [TESTING.md](TESTING.md#continuous-integration)).
+  - [x] All 50 pass in CI after the fixes, at both sizes (run 51290206362).
+- [x] **CI** runs the browser tests after the backend and frontend jobs, and uploads the report and traces when a test fails. A failing browser test fails the run, like the other jobs (see [TESTING.md](TESTING.md#continuous-integration)).
 - [x] **Planning pages on a server without Phase 4.** Budget, checklist, guests, invitation and the guest's RSVP page show the "Next server update" panel instead of "Event not found" or "Invitation not found". They still say "not found" when the server says the event or invitation doesn't exist. 10 new unit tests.
 - [x] **Security review**, recorded in [SECURITY.md](SECURITY.md):
   - covered: the frontend code, the server's security settings, the npm packages and the git history;
@@ -467,7 +467,7 @@ The frontend side of Phase 9 was done on 2026-12-23, while the backend is paused
 - **Installing on iPhone and iPad** is done from Safari's Share menu with "Add to Home Screen". iOS shows no install prompt of its own.
 - **Some text written by the server is in English.** Notification titles and texts, and the event type on a guest's RSVP page, arrive from the server in English, so they stay English on a Hindi page. Backend follow-ups: send notifications as a message code with values (or write them in the reader's chosen language), send the event type code in the public RSVP answer, and keep a code with booking history notes instead of English sentences.
 - **The service worker needs HTTPS** (or `localhost`) once deployed. Free hosts such as GitHub Pages, Netlify or Render provide it.
-- **Browser tests run in Chromium only**, and cover only what the committed backend supports. Firefox and Safari aren't tested automatically. In CI the browser-test job doesn't block a push yet: its first full run found 4 problems, now fixed, and it becomes required once it has passed on `main`.
+- **Browser tests run in Chromium only**, and cover only what the committed backend supports. Firefox and Safari aren't tested automatically.
 - **The sign-in limit behind a proxy.** The backend counts failed sign-ins per email and connection address. Behind a reverse proxy every request has the proxy's address, so someone who knows an account's email can keep it from signing in for up to 15 minutes. The fix (trusting `X-Forwarded-For` only from a known proxy) is a backend follow-up. See [SECURITY.md](SECURITY.md#open-items).
 - **Security headers for the frontend come from the web server.** The app doesn't send a Content Security Policy or HSTS itself. [DEPLOYMENT.md](DEPLOYMENT.md#4-security-headers) has a policy that fits, and its script hashes have to be updated with each build.
 - **The sign-in token is kept in `localStorage`.** A script running on the site could read it. The app gives scripts no way in, and the Content Security Policy is a second line of defence. An `HttpOnly` cookie, with CSRF protection, is a possible later change.

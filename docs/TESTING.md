@@ -121,7 +121,7 @@ When a test fails, Playwright keeps a trace, a screenshot and the HTML report in
 2. **Frontend**: `npm ci`, the production build and the unit tests.
 3. **Browser tests**, once both pass: it builds the frontend, compiles the backend, installs Chromium and runs both Playwright projects. On a failure, the report and traces are uploaded as the `playwright-report` artifact for 7 days.
 
-   For now this job doesn't fail the run (`continue-on-error`). Its first full run, on 2026-12-23, passed 46 of the 50 tests, and the 4 failures are fixed. Once the job has passed on `main`, the line comes out and the job becomes required.
+   A failing browser test fails the run, like the other jobs. The first full run, on 2026-12-23, passed 46 of the 50 tests; after the fixes, all 50 pass.
 
 In CI, a failed browser test is retried once and `test.only` is not allowed.
 
