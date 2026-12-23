@@ -1,7 +1,8 @@
 # Continuous integration: builds and tests the backend and the frontend, then runs the
 # browser tests against both, on every push and pull request. It uses only free
 # GitHub-hosted runners and needs no secrets. Backend tests and the browser tests start an
-# embedded PostgreSQL 17 (zonky), so no database service is needed.
+# embedded PostgreSQL 17 (zonky), so no database service is needed. The Docker job builds
+# the one-container image a host would build (Dockerfile) and checks it from outside.
 name: CI
 
 on:
@@ -112,3 +113,45 @@ jobs:
             e2e/playwright-report/
             e2e/test-results/
           retention-days: 7
+
+  docker:
+    name: Docker image (one container)
+    # The image Render builds from the Dockerfile, run with 512 MB of memory as on Render's
+    # free plan, against a throwaway PostgreSQL, then checked by deploy/smoke-test.sh.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: eventora
+          POSTGRES_USER: eventora
+          # A throwaway database on the runner, so it needs no password.
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U eventora"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image
+        run: docker build -t eventora:ci .
+      - name: Start it
+        # The JWT secret is made here and thrown away with the runner.
+        run: |
+          docker run -d --name eventora --network host --memory 512m \
+            -e DB_URL=jdbc:postgresql://localhost:5432/eventora \
+            -e DB_USERNAME=eventora \
+            -e EVENTORA_JWT_SECRET="$(openssl rand -base64 48)" \
+            -e EVENTORA_COOKIE_SECURE=false \
+            eventora:ci
+      - name: Check it from outside
+        run: sh deploy/smoke-test.sh http://localhost:8080
+      - name: Memory use and logs
+        if: always()
+        run: |
+          docker stats --no-stream eventora || true
+          docker logs eventora

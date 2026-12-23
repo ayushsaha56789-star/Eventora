@@ -1,0 +1,17 @@
+# What `docker build` leaves out: secrets, build output, installed packages and anything the
+# image doesn't need. The Dockerfile installs and builds everything itself.
+.env
+.env.*
+**/.env
+**/.env.*
+.git
+.github
+**/node_modules
+**/target
+**/dist
+**/.angular
+**/*.log
+e2e
+docs
+logs
+backend/uploads

@@ -116,7 +116,10 @@ frontend/    Angular app: the public site, the customer's planning space, the ve
 e2e/         Playwright browser tests, with their own package.json
 docs/        Architecture, database, API, booking workflow, UI pages, project plan, progress,
              testing, security and deployment
+deploy/      a smoke test for a running site
 docker-compose.yml   optional PostgreSQL container
+Dockerfile           optional: the whole app in one container (the backend also serves the frontend)
+render.yaml          optional: free hosting on Render, with the database on Neon
 .env.example         every setting, with safe defaults; copy it to .env
 ```
 
@@ -131,7 +134,7 @@ Key documents:
 - [docs/UI_PAGES.md](docs/UI_PAGES.md): page list
 - [docs/TESTING.md](docs/TESTING.md): the backend, unit and browser tests, and CI
 - [docs/SECURITY.md](docs/SECURITY.md): how accounts and data are protected, the security review, and how to report a problem
-- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): running it on a server: settings, web server rules, security headers, optional free hosting
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): putting it online: the one-container image, optional free hosting on Render and Neon, or your own server with its settings, web server rules and security headers
 
 ## Configuration
 
@@ -148,6 +151,8 @@ All settings live in `.env` (see [.env.example](.env.example)) or in environment
 | `EVENTORA_DEMO_DATA` | `true` in `dev` | Load the demo accounts and fictional vendors |
 | `GEMINI_API_KEY` | empty | Optional, Phase 6. The AI assistant is disabled without it |
 | `EVENTORA_MAIL` | `off` (`log` in `dev`) | Optional notification emails: `off`, `log` or `smtp`. With `smtp`, also `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` and `EVENTORA_APP_URL`. See [docs/EMAIL.md](docs/EMAIL.md) |
+| `EVENTORA_WEB_DIR` | empty | A folder with the built frontend, for the backend to serve it too. The Docker image sets it. Environment variable only, not read from `.env`. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#the-one-container-image) |
+| `SERVER_FORWARDHEADERSSTRATEGY` | empty | `native` behind a proxy on a private network (Render, nginx), so the sign-in limit and HSTS see the visitor's address and HTTPS. Environment variable only, not read from `.env`. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#behind-a-proxy-the-visitors-address-and-https) |
 
 ## Security notes
 
@@ -161,4 +166,8 @@ More in [docs/SECURITY.md](docs/SECURITY.md). Please report security problems pr
 
 ## Deploying
 
-Nothing has to be deployed to use Eventora. To run it on a server, follow [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): the `prod` profile with a real signing key, one site serving the frontend with `/api` passed to the backend, HTTPS, and the security headers. Free hosting is possible, but optional, and this project isn't deployed anywhere.
+Nothing has to be deployed to use Eventora, and this project isn't deployed anywhere yet. To put it online, follow [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md):
+
+- **One container**: `docker build -t eventora .` makes an image in which the backend serves the frontend too, with the security headers. CI builds it and checks it with [deploy/smoke-test.sh](deploy/smoke-test.sh) on every push.
+- **Free hosting, optional**: [render.yaml](render.yaml) runs that container on Render's free plan, with the database on Neon's free plan. This hasn't been tried yet. It needs your own accounts, and the free plans sleep when nobody visits, so the first visit after a while takes a few minutes.
+- **Your own server**: the `prod` profile with a real signing key, one site serving the frontend with `/api` passed to the backend, HTTPS, and the security headers.

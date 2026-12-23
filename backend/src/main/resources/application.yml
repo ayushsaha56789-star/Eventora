@@ -99,6 +99,10 @@ management:
   endpoint:
     health:
       show-details: never
+      # /actuator/health/liveness says the app is running, without checking the database:
+      # hosts use it as their health check (render.yaml). /actuator/health checks the database too.
+      probes:
+        enabled: true
 
 logging:
   pattern:

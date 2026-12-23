@@ -122,6 +122,7 @@ When a test fails, Playwright keeps a trace, a screenshot and the HTML report in
 3. **Browser tests**, once both pass: it builds the frontend, compiles the backend, installs Chromium and runs both Playwright projects. On a failure, the report and traces are uploaded as the `playwright-report` artifact for 7 days.
 
    A failing browser test fails the run, like the other jobs. The first full run, on 2026-12-23, passed 46 of the 50 tests; after the fixes, all 50 pass.
+4. **Docker image**: it builds the one-container image from the `Dockerfile`, runs it with 512 MB of memory next to a throwaway PostgreSQL, and checks it from outside with [deploy/smoke-test.sh](../deploy/smoke-test.sh) (headers, caching, the API's rules). See [DEPLOYMENT.md](DEPLOYMENT.md#the-smoke-test).
 
 In CI, a failed browser test is retried once and `test.only` is not allowed.
 

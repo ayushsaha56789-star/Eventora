@@ -49,6 +49,7 @@ flowchart LR
 ```
 
 - **Frontend and backend are fully separate.** Angular talks to the backend only through `/api/*`. In development, the Angular dev server proxies `/api` to `localhost:8080`.
+- **One site in production.** The optional `Dockerfile` puts both in one container: with `EVENTORA_WEB_DIR` set, the backend also serves the built app, with its security headers, on every path outside `/api` and the other server paths (`FrontendConfig`). Without it, a web server serves the app and passes `/api` on. Either way the browser calls `/api` on its own site, which the `SameSite=Strict` refresh cookie needs ([DEPLOYMENT.md](DEPLOYMENT.md)).
 - **The backend is a modular monolith.** It has one deployable JAR, but its packages are split by business feature. Each feature has its own controller, service, repository, entities and DTOs, so modules can be pulled apart later if needed.
 - **All business rules live in Java services.** This covers booking transitions, conflict checks, budget maths and permission checks. Controllers stay thin, and the frontend never decides business outcomes.
 - **Database schema is versioned with Flyway** (`backend/src/main/resources/db/migration`). Hibernate only validates the schema (`ddl-auto=validate`) and never changes it.
@@ -66,7 +67,8 @@ Eventora/
 │   │   │   ├── exception/         domain exceptions + GlobalExceptionHandler
 │   │   │   ├── persistence/       AuditableEntity (createdAt/updatedAt)
 │   │   │   └── web/               request-id logging filter
-│   │   ├── config/                security, JWT, CORS, OpenAPI, app properties
+│   │   ├── config/                security, JWT, CORS, OpenAPI, app properties,
+│   │   │                          serving the built app (FrontendConfig, EVENTORA_WEB_DIR)
 │   │   ├── auth/                  register, login, JWT issuing, current user
 │   │   ├── user/                  User, CustomerProfile, profile endpoints
 │   │   ├── catalog/               EventCategory, VendorCategory, suggestions
@@ -103,8 +105,12 @@ Eventora/
 │           └── account/           profile settings (all roles)
 ├── docs/                          plan, architecture, database, API, workflow, pages, progress
 ├── docker-compose.yml             OPTIONAL PostgreSQL container (host port 5433)
+├── Dockerfile                     OPTIONAL one-container image: the backend also serves the built app
+├── render.yaml                    OPTIONAL Render Blueprint (free plan), with the database on Neon
+├── deploy/smoke-test.sh           read-only checks of a running site (headers, caching, API)
 ├── .env.example                   every configurable value, no real secrets
 ├── .github/workflows/ci.yml       backend tests (embedded PostgreSQL) + frontend tests/build
+│                                  + browser tests + the image built and smoke-tested
 └── README.md
 ```
 
@@ -170,7 +176,7 @@ Nothing below is required to run Eventora locally. The app checks each optional 
 | Service | Used for | Cost / free tier | Limitations & how Eventora handles them |
 |---|---|---|---|
 | **PostgreSQL 17** (native install, or the optional Docker image) | Main database | Free, open source | None. Native install on port 5432, or `docker compose up -d db` on port 5433. Tests use an embedded PostgreSQL. |
-| **Docker Desktop** | OPTIONAL: runs PostgreSQL in a container | Free for personal use, education and small businesses | Larger companies (over 250 staff or over $10M revenue) need a paid Docker licence. Alternative: install PostgreSQL natively |
+| **Docker Desktop** | OPTIONAL: runs PostgreSQL in a container, or tries the one-container image | Free for personal use, education and small businesses | Larger companies (over 250 staff or over $10M revenue) need a paid Docker licence. Alternative: install PostgreSQL natively |
 | **Gemini API** (Phase 6) | AI assistant | Free tier with a quota (requests per minute and per day, which Google changes over time) | Quota runs out → the backend returns a fallback message and the rest of the app keeps working.<br>Free-tier prompts may be used by Google to improve its products, so only event details are sent, never personal data.<br>Backend rate limiter, cache and usage log.<br>The key stays on the backend only. |
 | **OpenStreetMap tiles** (Phase 8) | Map background via Leaflet | Free | The tile usage policy forbids heavy use and bulk downloads, and attribution is required. Fine for development and small demos. Production should use a tile provider's free plan or self-hosted tiles, which is a config change only |
 | **Nominatim geocoding** (Phase 5/8) | Address → latitude/longitude when a vendor saves an address | Free | At most 1 request per second, a valid User-Agent is required, and autocomplete-style use is not allowed. Eventora geocodes only on save, caches the result, and lets vendors set the pin manually |
@@ -180,4 +186,5 @@ Nothing below is required to run Eventora locally. The app checks each optional 
 | **UPI pay links** (follow-up 4) | Paying a vendor | Free: a `upi://pay` link, and a QR code drawn in the browser (`qrcode-generator`, MIT licence) | The money goes straight from the customer's bank to the vendor's. Eventora can't check it, so the vendor confirms each payment ([BOOKING_WORKFLOW.md](BOOKING_WORKFLOW.md#paying-by-upi)) |
 | **Razorpay test mode** (optional, not built) | Demo online payment | Free test keys; no real money moves | Not built. Payments are records, and UPI pay links cover real payments for free |
 | **GitHub + GitHub Actions** | Code hosting and CI | Free: unlimited minutes for public repos, 2,000 minutes a month for private repos | CI caches Maven and npm downloads to stay within the limits |
-| **Free hosting** (Phase 9 docs only) | Optional public demo | Free tiers exist, for example Render or Neon | Free tiers sleep when idle, limit storage and change over time. Documented as optional; local is the main target |
+| **Render** (follow-up 5, not tried yet) | OPTIONAL public site: the one container, from `render.yaml` | Free web service: 512 MB, 0.1 CPU, 750 hours a month, and the workspace's build minutes | Sleeps after 15 minutes without visitors, so the next visit waits for the app to start (about 3 minutes measured at 0.1 CPU). Files on the container are lost on a restart; Eventora keeps everything in the database. Free Render databases expire after 30 days, so the database is on Neon |
+| **Neon** (follow-up 5, not tried yet) | OPTIONAL database for the public site | Free plan, no card: 1 GB, 100 CU-hours a month per project, 5 GB sent out | Sleeps after 5 minutes without queries. At the limit, compute stops until the next month; nothing is deleted. A pinger that keeps the site awake would use up the hours, so the guide says not to use one ([DEPLOYMENT.md](DEPLOYMENT.md#what-the-free-plans-allow)) |

@@ -1,4 +1,11 @@
 # Production profile: no demo data, a real JWT secret is mandatory, API docs are off.
+server:
+  compression:
+    enabled: true
+    # The app's files only. API answers (JSON) stay uncompressed: compressing a secret, such as
+    # a token, next to text someone else chose can leak it through the size (BREACH).
+    mime-types: text/html,text/css,text/javascript,application/javascript,image/svg+xml,application/manifest+json
+
 eventora:
   jwt:
     allow-generated-secret: false

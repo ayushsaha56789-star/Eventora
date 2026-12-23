@@ -1,0 +1,40 @@
+# Render Blueprint: Eventora as one free web service (the API, which also serves the app),
+# built from the Dockerfile. The database is a free PostgreSQL from Neon, set up first.
+# Steps: docs/DEPLOYMENT.md, "Free hosting".
+#
+# No secrets here. Render makes the JWT secret itself, and asks for the database settings
+# (sync: false) when the Blueprint is first created.
+services:
+  - type: web
+    name: eventora
+    runtime: docker
+    plan: free
+    # Closest to India. Create the Neon database in the same region (AWS Singapore).
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    # Answers while the app runs, without touching the database, so a sleeping database
+    # never makes Render restart the app.
+    healthCheckPath: /actuator/health/liveness
+    # Deploy a new commit only after its GitHub checks (CI) pass.
+    autoDeployTrigger: checksPass
+    # Changes that can't change the app don't build it again (builds use the monthly build minutes).
+    buildFilter:
+      ignoredPaths:
+        - docs/**
+        - "**/*.md"
+        - e2e/**
+    envVars:
+      - key: EVENTORA_JWT_SECRET
+        generateValue: true
+      # From Neon: jdbc:postgresql://<host>/<database>?sslmode=require (the direct host, not -pooler).
+      - key: DB_URL
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      # Render's proxy ends HTTPS. This lets the app read the visitor's address and https from
+      # the X-Forwarded-* headers that a proxy on a private network adds.
+      - key: SERVER_FORWARDHEADERSSTRATEGY
+        value: native
