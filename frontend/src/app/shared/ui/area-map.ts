@@ -221,20 +221,21 @@ let nextId = 0;
               </span>
             </div>
           }
-          @if (tilesFailed()) {
-            <div
-              role="status"
-              class="absolute inset-x-3 top-3 z-1000 flex flex-wrap items-center gap-2 rounded-2xl border-2 border-edge bg-surface p-3 text-sm text-ink shadow-pop-sm"
-              data-testid="map-tiles-failed"
-            >
-              <svg lucideIcon="wifi-off" [size]="16" class="shrink-0"></svg>
-              <span class="flex-1">{{ 'map.tilesFailed' | translate }}</span>
-              <button type="button" class="btn btn-secondary btn-sm" (click)="retryTiles()">
-                {{ 'map.retryTiles' | translate }}
-              </button>
-            </div>
-          }
         </div>
+        <!-- Below the map, not over it: over it, it would hide the zoom buttons or pins. -->
+        @if (tilesFailed()) {
+          <div
+            role="status"
+            class="mt-2 flex flex-wrap items-center gap-2 rounded-2xl border-2 border-edge bg-surface p-3 text-sm text-ink"
+            data-testid="map-tiles-failed"
+          >
+            <svg lucideIcon="wifi-off" [size]="16" class="shrink-0"></svg>
+            <span class="flex-1">{{ 'map.tilesFailed' | translate }}</span>
+            <button type="button" class="btn btn-secondary btn-sm" (click)="retryTiles()">
+              {{ 'map.retryTiles' | translate }}
+            </button>
+          </div>
+        }
         <div class="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <p [id]="hintId" class="text-xs text-ink-mute">{{ 'map.keyboard' | translate }}</p>
           <button type="button" class="btn btn-ghost btn-sm" data-testid="map-turn-off" (click)="turnOff()">

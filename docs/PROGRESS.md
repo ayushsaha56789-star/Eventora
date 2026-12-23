@@ -405,6 +405,7 @@ The admin sidebar now links every admin tool, and the overview has a shortcut to
   - started in another session, then reviewed, finished and tested here.
   - **Waiting for the backend:** the server doesn't send vendor coordinates yet, so maps use built-in public city centres. The contract for a vendor's own location (`location` on `GET /api/vendors/{slug}`) and for `GET /api/vendors/map` is in `API.md`.
 - [x] The vendor page's "See packages" and "See on map" links and the event guide's budget link now stop just below the header like the other section links. Before, they stopped 192 px down, because their sections added a second gap on top of the one the page keeps for in-page links.
+- [x] The "Some map pictures didn't load" notice now sits just below the map instead of over it, where it covered the zoom buttons and the top pins.
 - [x] Tests: 1,042 frontend unit tests pass in total, of which 37 are new for maps. The production build is clean.
 
 ## Phase 9: Testing and deployment preparation
