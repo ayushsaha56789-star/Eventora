@@ -7,6 +7,7 @@ import { AdminToolsApi } from '../../core/api/admin-api';
 import { ADMIN_PAGE_SIZE } from '../../core/api/admin.models';
 import { BOOKING_STATUSES } from '../../core/api/api.models';
 import { ApiError, toApiError } from '../../core/api/api-error';
+import { CountKeyPipe } from '../../core/i18n/count-key';
 import { EvDateTimePipe } from '../../shared/pipes/date-time.pipes';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { BookingStatusBadge, PaymentStatusBadge } from '../../shared/ui/booking-badges';
@@ -35,6 +36,7 @@ import {
     RouterLink,
     LucideDynamicIcon,
     TranslatePipe,
+    CountKeyPipe,
     EvDateTimePipe,
     MoneyPipe,
     BookingStatusBadge,
@@ -60,7 +62,12 @@ import {
         keyPrefix="bookings.status."
         labelKey="admin.bookings.filter"
       />
-      <ev-admin-search fieldId="admin-booking-search" labelKey="admin.bookings.search" [value]="query()" />
+      <ev-admin-search
+        fieldId="admin-booking-search"
+        labelKey="admin.bookings.search"
+        hintKey="admin.bookings.searchHint"
+        [value]="query()"
+      />
     </div>
 
     @if (loadError(); as err) {
@@ -77,7 +84,7 @@ import {
         </div>
       } @else {
         <p class="mt-6 text-sm text-ink-soft" aria-live="polite">
-          {{ 'admin.bookings.count' | translate: { count: page.totalItems } }}
+          {{ 'admin.bookings.count' | evCountKey: page.totalItems | translate: { count: page.totalItems } }}
         </p>
         <ul class="mt-3 flex flex-col gap-4">
           @for (b of page.items; track b.id) {

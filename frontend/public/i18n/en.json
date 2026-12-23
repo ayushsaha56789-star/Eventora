@@ -2771,6 +2771,7 @@
       "noMatches": "No vendors match your search",
       "noMatchesBody": "Try a different name, email or city, or clear the search.",
       "count": "{{count}} vendors",
+      "countOne": "{{count}} vendor",
       "accountSuspended": "Account suspended",
       "offer": "{{services}} services · {{packages}} packages",
       "joined": "Joined {{date}}",
@@ -2802,11 +2803,13 @@
       "lead": "Every booking on Eventora, for oversight. Customers and vendors manage their own bookings; admins can't change them here.",
       "filter": "Show bookings by status",
       "search": "Booking reference, customer or vendor",
+      "searchHint": "Reference, customer or vendor",
       "empty": "No bookings yet",
       "emptyStatus": "No bookings with this status",
       "noMatches": "No bookings match your search",
       "noMatchesBody": "Try a booking reference such as EV-2026-00012, or a customer or vendor name.",
       "count": "{{count}} bookings",
+      "countOne": "{{count}} booking",
       "customer": "Customer",
       "vendor": "Vendor",
       "requested": "Requested {{date}}"
@@ -2829,6 +2832,7 @@
         "refunded": "Refunded"
       },
       "count": "{{count}} payment records",
+      "countOne": "{{count}} payment record",
       "parties": "{{customer}} → {{vendor}}",
       "paidAt": "Paid {{when}}",
       "recordedAt": "Recorded {{when}}",
@@ -2856,6 +2860,7 @@
         "ALL": "No reviews yet"
       },
       "count": "{{count}} reviews",
+      "countOne": "{{count}} review",
       "rating": "{{rating}} out of 5",
       "verified": "Verified booking",
       "by": "By {{customer}}",
@@ -2907,6 +2912,7 @@
         "ALL": "No complaints yet"
       },
       "count": "{{count}} complaints",
+      "countOne": "{{count}} complaint",
       "raisedBy": "Raised by {{name}} ({{role}})",
       "assigned": "Handled by {{name}}",
       "unassigned": "Not taken yet",
@@ -2934,6 +2940,7 @@
         "REOPEN": "\"{{subject}}\" is reopened."
       },
       "search": "Subject, booking reference or name",
+      "searchHint": "Subject, reference or name",
       "noMatches": "No complaints match your search",
       "noMatchesBody": "Try a booking reference, the name of whoever raised it, or clear the search."
     },
@@ -2953,11 +2960,14 @@
       "noMatches": "No users match your search",
       "noMatchesBody": "Try a different name, email or phone number, or clear the search.",
       "count": "{{count}} users",
+      "countOne": "{{count}} user",
       "you": "This is you",
       "youNote": "You can't change your own account here.",
       "business": "Business: {{name}}",
       "bookingsMade": "{{count}} bookings made",
+      "bookingsMadeOne": "{{count}} booking made",
       "bookingsReceived": "{{count}} bookings received",
+      "bookingsReceivedOne": "{{count}} booking received",
       "lastLogin": "Last sign-in {{when}}",
       "neverSignedIn": "Never signed in",
       "joined": "Joined {{date}}",
@@ -3007,6 +3017,7 @@
       "instagram": "Instagram",
       "rating": "Rating",
       "ratingValue": "{{rating}} out of 5 from {{count}} reviews",
+      "ratingValueOne": "{{rating}} out of 5 from {{count}} review",
       "joined": "Joined {{date}}",
       "verifiedOn": "Verified {{date}}",
       "bookings": "Bookings by status",
@@ -3048,6 +3059,7 @@
       },
       "emptyBody": "Add the first one with the button above.",
       "count": "{{count}} categories",
+      "countOne": "{{count}} category",
       "code": "Code {{code}}",
       "order": "Order {{order}}",
       "trending": "Trending",
@@ -3055,7 +3067,9 @@
       "off": "Off",
       "usage": {
         "events": "Used by {{count}} events",
-        "vendors": "Offered by {{count}} vendors"
+        "eventsOne": "Used by {{count}} event",
+        "vendors": "Offered by {{count}} vendors",
+        "vendorsOne": "Offered by {{count}} vendor"
       },
       "inUse": "In use, so it can't be deleted. Switch it off instead.",
       "edit": "Edit",

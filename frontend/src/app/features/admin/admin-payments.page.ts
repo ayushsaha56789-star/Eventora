@@ -6,6 +6,7 @@ import { AdminToolsApi } from '../../core/api/admin-api';
 import { ADMIN_PAGE_SIZE } from '../../core/api/admin.models';
 import { PAYMENT_METHODS, PaymentRecordStatus } from '../../core/api/api.models';
 import { ApiError, toApiError } from '../../core/api/api-error';
+import { CountKeyPipe } from '../../core/i18n/count-key';
 import { EvDateTimePipe } from '../../shared/pipes/date-time.pipes';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { DemoBadge } from '../../shared/ui/demo-badge';
@@ -27,6 +28,7 @@ export const ADMIN_PAYMENT_STATUSES: readonly PaymentRecordStatus[] = ['RECORDED
   imports: [
     LucideDynamicIcon,
     TranslatePipe,
+    CountKeyPipe,
     EvDateTimePipe,
     MoneyPipe,
     DemoBadge,
@@ -97,7 +99,7 @@ export const ADMIN_PAYMENT_STATUSES: readonly PaymentRecordStatus[] = ['RECORDED
         </section>
 
         <p class="mt-6 text-sm text-ink-soft" aria-live="polite">
-          {{ 'admin.payments.count' | translate: { count: page.totalItems } }}
+          {{ 'admin.payments.count' | evCountKey: page.totalItems | translate: { count: page.totalItems } }}
         </p>
         <ul class="mt-3 flex flex-col gap-3">
           @for (p of page.items; track p.id) {

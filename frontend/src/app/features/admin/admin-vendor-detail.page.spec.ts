@@ -147,6 +147,13 @@ describe('AdminVendorDetailPage', () => {
     expect(entries[1]).not.toContain('Reason:');
   });
 
+  it('words a rating from one review in the singular', async () => {
+    create('5');
+    const root = await load(vendorDetail(5, { ratingAvg: 4, reviewCount: 1 }));
+    expect(textOf(section(root, 'Rating'))).toContain('4.0 out of 5 from 1 review');
+    expect(textOf(section(root, 'Rating'))).not.toContain('1 reviews');
+  });
+
   it('shows the not-found panel for an address without a usable id, and sends nothing', async () => {
     for (const id of ['abc', '0', '-3', '2.5', undefined]) {
       create(id);

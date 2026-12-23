@@ -7,6 +7,7 @@ import { AdminToolsApi } from '../../core/api/admin-api';
 import { AdminActivity, AdminVendorDetail, VENDOR_ACTIONS_NEEDING_REASON, VendorAction } from '../../core/api/admin.models';
 import { BOOKING_STATUSES, BookingStatus } from '../../core/api/api.models';
 import { ApiError, toApiError } from '../../core/api/api-error';
+import { CountKeyPipe } from '../../core/i18n/count-key';
 import { NoticeService } from '../../core/notice/notice.service';
 import { EvDateTimePipe } from '../../shared/pipes/date-time.pipes';
 import { PricePipe } from '../../shared/pipes/price.pipe';
@@ -36,6 +37,7 @@ interface StatusCount {
     RouterLink,
     LucideDynamicIcon,
     TranslatePipe,
+    CountKeyPipe,
     EvDateTimePipe,
     PricePipe,
     DemoBadge,
@@ -340,7 +342,7 @@ interface StatusCount {
             <p class="mt-2 flex items-center gap-1.5 text-sm text-ink-soft">
               <svg lucideIcon="star" [size]="16"></svg>
               @if (v.ratingAvg !== null && v.reviewCount > 0) {
-                {{ 'admin.vendorDetail.ratingValue' | translate: { rating: rating(v.ratingAvg), count: v.reviewCount } }}
+                {{ 'admin.vendorDetail.ratingValue' | evCountKey: v.reviewCount | translate: { rating: rating(v.ratingAvg), count: v.reviewCount } }}
               } @else {
                 {{ 'vendor.noReviews' | translate }}
               }

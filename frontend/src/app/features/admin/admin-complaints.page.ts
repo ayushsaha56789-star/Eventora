@@ -12,6 +12,7 @@ import {
   ComplaintStatus,
 } from '../../core/api/admin.models';
 import { ApiError, toApiError } from '../../core/api/api-error';
+import { CountKeyPipe } from '../../core/i18n/count-key';
 import { NoticeService } from '../../core/notice/notice.service';
 import { EvDateTimePipe } from '../../shared/pipes/date-time.pipes';
 import { EmptyState } from '../../shared/ui/status-blocks';
@@ -49,6 +50,7 @@ export const COMPLAINT_ACTIONS_NEEDING_NOTE: ReadonlySet<ComplaintAction> = new 
     RouterLink,
     LucideDynamicIcon,
     TranslatePipe,
+    CountKeyPipe,
     EvDateTimePipe,
     EmptyState,
     DashboardHeading,
@@ -73,7 +75,12 @@ export const COMPLAINT_ACTIONS_NEEDING_NOTE: ReadonlySet<ComplaintAction> = new 
         labelKey="admin.complaints.filter"
         [allowAll]="false"
       />
-      <ev-admin-search fieldId="admin-complaint-search" labelKey="admin.complaints.search" [value]="query()" />
+      <ev-admin-search
+        fieldId="admin-complaint-search"
+        labelKey="admin.complaints.search"
+        hintKey="admin.complaints.searchHint"
+        [value]="query()"
+      />
     </div>
 
     @if (loadError(); as err) {
@@ -90,7 +97,7 @@ export const COMPLAINT_ACTIONS_NEEDING_NOTE: ReadonlySet<ComplaintAction> = new 
         </div>
       } @else {
         <p class="mt-6 text-sm text-ink-soft" aria-live="polite">
-          {{ 'admin.complaints.count' | translate: { count: page.totalItems } }}
+          {{ 'admin.complaints.count' | evCountKey: page.totalItems | translate: { count: page.totalItems } }}
         </p>
         <ul class="mt-3 flex flex-col gap-4">
           @for (c of page.items; track c.id) {

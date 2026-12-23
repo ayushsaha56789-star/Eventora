@@ -13,6 +13,7 @@ import {
 } from '../../core/api/admin.models';
 import { VerificationStatus } from '../../core/api/api.models';
 import { ApiError, toApiError } from '../../core/api/api-error';
+import { CountKeyPipe } from '../../core/i18n/count-key';
 import { NoticeService } from '../../core/notice/notice.service';
 import { DemoBadge } from '../../shared/ui/demo-badge';
 import { EmptyState } from '../../shared/ui/status-blocks';
@@ -50,6 +51,7 @@ export const DANGEROUS_VENDOR_ACTIONS: ReadonlySet<VendorAction> = new Set(['REJ
     RouterLink,
     LucideDynamicIcon,
     TranslatePipe,
+    CountKeyPipe,
     AdminDayPipe,
     DemoBadge,
     EmptyState,
@@ -91,7 +93,7 @@ export const DANGEROUS_VENDOR_ACTIONS: ReadonlySet<VendorAction> = new Set(['REJ
         </div>
       } @else {
         <p class="mt-6 text-sm text-ink-soft" aria-live="polite">
-          {{ 'admin.vendors.count' | translate: { count: page.totalItems } }}
+          {{ 'admin.vendors.count' | evCountKey: page.totalItems | translate: { count: page.totalItems } }}
         </p>
         <ul class="mt-3 flex flex-col gap-4">
           @for (v of page.items; track v.id) {

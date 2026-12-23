@@ -2,6 +2,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { TranslateService } from '@ngx-translate/core';
+import { firstValueFrom } from 'rxjs';
 import { fail, ok, provideTestUi } from '../../../testing/test-providers';
 import { AdminEventCategory, AdminVendorCategory } from '../../core/api/admin.models';
 import { NoticeService } from '../../core/notice/notice.service';
@@ -136,6 +138,30 @@ describe('AdminCategoriesPage', () => {
     root = await load([eventCategory(1)]);
     expect(textOf(root.querySelector('[aria-current="page"]'))).toBe('Event types');
     expect(hasButton(root, 'Add event type')).toBe(true);
+  });
+
+  it('words a count of one in the singular and two in the plural', async () => {
+    create();
+    let root = await load([eventCategory(1, { usage: 1 })]);
+    expect(textOf(root.querySelector('p[aria-live]'))).toBe('1 category');
+    expect(textOf(row(root, 'Event type 1'))).toContain('Used by 1 event');
+    expect(textOf(row(root, 'Event type 1'))).not.toContain('1 events');
+
+    fixture.componentRef.setInput('kind', 'vendors');
+    fixture.detectChanges();
+    root = await load([vendorCategory(1, { usage: 1 }), vendorCategory(2, { usage: 2 })], 'vendors');
+    expect(textOf(root.querySelector('p[aria-live]'))).toBe('2 categories');
+    expect(textOf(row(root, 'Service 1'))).toContain('Offered by 1 vendor');
+    expect(textOf(row(root, 'Service 1'))).not.toContain('1 vendors');
+    expect(textOf(row(root, 'Service 2'))).toContain('Offered by 2 vendors');
+  });
+
+  it('uses the Hindi singular for a service one vendor offers', async () => {
+    await firstValueFrom(TestBed.inject(TranslateService).use('hi'));
+    create('vendors');
+    const root = await load([vendorCategory(1, { usage: 1 }), vendorCategory(2, { usage: 2 })], 'vendors');
+    expect(textOf(row(root, 'Service 1'))).toContain('1 वेंडर देता है');
+    expect(textOf(row(root, 'Service 2'))).toContain('2 वेंडर देते हैं');
   });
 
   it('says plainly when this server has no admin category API yet', async () => {

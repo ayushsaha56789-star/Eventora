@@ -2,6 +2,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { TranslateService } from '@ngx-translate/core';
+import { firstValueFrom } from 'rxjs';
 import { fail, ok, provideTestUi } from '../../../testing/test-providers';
 import { AdminBookingRow } from '../../core/api/admin.models';
 import { AdminBookingsPage } from './admin-bookings.page';
@@ -103,6 +105,25 @@ describe('AdminBookingsPage', () => {
     expect(textOf(second)).toContain('Demo data');
 
     expect(textOf(root.querySelector('[aria-current="page"]'))).toBe('All');
+  });
+
+  it('counts one booking in the singular', async () => {
+    create();
+    const root = await load([bookingRow(1)]);
+    expect(textOf(root.querySelector('p[aria-live]'))).toBe('1 booking');
+  });
+
+  it('keeps the hint inside the search box short, and the full text as its label', async () => {
+    create();
+    let root = await load([]);
+    const input = root.querySelector('input[type="search"]') as HTMLInputElement;
+    expect(input.placeholder).toBe('Reference, customer or vendor');
+    expect(textOf(root.querySelector(`label[for="${input.id}"]`))).toBe('Booking reference, customer or vendor');
+
+    await firstValueFrom(TestBed.inject(TranslateService).use('hi'));
+    root = await renderFixture(fixture);
+    expect(input.placeholder).toBe('रेफ़रेंस, ग्राहक या वेंडर');
+    expect(textOf(root.querySelector(`label[for="${input.id}"]`))).toBe('बुकिंग रेफ़रेंस, ग्राहक या वेंडर');
   });
 
   it('is read-only: no actions on any booking', async () => {

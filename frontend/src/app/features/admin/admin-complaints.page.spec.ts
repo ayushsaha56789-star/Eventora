@@ -2,6 +2,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { TranslateService } from '@ngx-translate/core';
+import { firstValueFrom } from 'rxjs';
 import { fail, ok, provideTestUi } from '../../../testing/test-providers';
 import { AdminComplaint } from '../../core/api/admin.models';
 import { NoticeService } from '../../core/notice/notice.service';
@@ -105,6 +107,29 @@ describe('AdminComplaintsPage', () => {
     expect(second.querySelector('a')).toBeNull();
 
     expect(textOf(root.querySelector('[aria-current="page"]'))).toBe('Open');
+  });
+
+  it('counts one complaint in the singular, in English and Hindi', async () => {
+    create();
+    let root = await load([complaint(1)]);
+    expect(textOf(root.querySelector('p[aria-live]'))).toBe('1 complaint');
+
+    await firstValueFrom(TestBed.inject(TranslateService).use('hi'));
+    root = await renderFixture(fixture);
+    expect(textOf(root.querySelector('p[aria-live]'))).toBe('1 शिकायत');
+
+    fixture.componentRef.setInput('q', 'studio');
+    fixture.detectChanges();
+    root = await load([complaint(1), complaint(2)]);
+    expect(textOf(root.querySelector('p[aria-live]'))).toBe('2 शिकायतें');
+  });
+
+  it('keeps the hint inside the search box short, and the full text as its label', async () => {
+    create();
+    const root = await load([]);
+    const input = root.querySelector('input[type="search"]') as HTMLInputElement;
+    expect(input.placeholder).toBe('Subject, reference or name');
+    expect(textOf(root.querySelector(`label[for="${input.id}"]`))).toBe('Subject, booking reference or name');
   });
 
   it('shows who is handling a complaint, its resolution and when it changed', async () => {

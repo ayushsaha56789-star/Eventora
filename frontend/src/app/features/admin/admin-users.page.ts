@@ -8,6 +8,7 @@ import { ADMIN_PAGE_SIZE, AdminUser, ROLES, USER_STATUSES, UserStatus } from '..
 import { Role } from '../../core/api/api.models';
 import { ApiError, toApiError } from '../../core/api/api-error';
 import { AuthService } from '../../core/auth/auth.service';
+import { CountKeyPipe } from '../../core/i18n/count-key';
 import { NoticeService } from '../../core/notice/notice.service';
 import { EvDateTimePipe } from '../../shared/pipes/date-time.pipes';
 import { DemoBadge } from '../../shared/ui/demo-badge';
@@ -45,6 +46,7 @@ const ROLE_TONES: Record<Role, string> = {
     RouterLink,
     LucideDynamicIcon,
     TranslatePipe,
+    CountKeyPipe,
     EvDateTimePipe,
     DemoBadge,
     EmptyState,
@@ -83,7 +85,7 @@ const ROLE_TONES: Record<Role, string> = {
         </div>
       } @else {
         <p class="mt-6 text-sm text-ink-soft" aria-live="polite">
-          {{ 'admin.users.count' | translate: { count: page.totalItems } }}
+          {{ 'admin.users.count' | evCountKey: page.totalItems | translate: { count: page.totalItems } }}
         </p>
         <ul class="mt-3 flex flex-col gap-4">
           @for (u of page.items; track u.id) {
@@ -122,7 +124,7 @@ const ROLE_TONES: Record<Role, string> = {
                     @if (u.role !== 'ADMIN') {
                       <span class="inline-flex items-center gap-1.5">
                         <svg lucideIcon="ticket" [size]="15"></svg>
-                        {{ (u.role === 'VENDOR' ? 'admin.users.bookingsReceived' : 'admin.users.bookingsMade') | translate: { count: u.bookingCount } }}
+                        {{ (u.role === 'VENDOR' ? 'admin.users.bookingsReceived' : 'admin.users.bookingsMade') | evCountKey: u.bookingCount | translate: { count: u.bookingCount } }}
                       </span>
                     }
                     <span class="inline-flex items-center gap-1.5">

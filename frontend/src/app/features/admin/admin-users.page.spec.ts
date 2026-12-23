@@ -2,6 +2,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { TranslateService } from '@ngx-translate/core';
+import { firstValueFrom } from 'rxjs';
 import { fail, ok, provideTestUi } from '../../../testing/test-providers';
 import { AdminUser } from '../../core/api/admin.models';
 import { NoticeService } from '../../core/notice/notice.service';
@@ -103,6 +105,43 @@ describe('AdminUsersPage', () => {
 
     expect(currentChoice(root, 'Show users by role')).toBe('All');
     expect(currentChoice(root, 'Show users by account status')).toBe('All');
+  });
+
+  it('words a count of one in the singular and two in the plural', async () => {
+    create();
+    let root = await load([adminUser(2, { bookingCount: 1 })]);
+    expect(textOf(root.querySelector('p[aria-live]'))).toBe('1 user');
+    expect(textOf(row(root, 'User 2'))).toContain('1 booking made');
+    expect(textOf(row(root, 'User 2'))).not.toContain('1 bookings');
+
+    fixture.componentRef.setInput('role', 'VENDOR');
+    fixture.detectChanges();
+    root = await load([
+      adminUser(3, { role: 'VENDOR', vendorProfileId: 9, bookingCount: 1 }),
+      adminUser(4, { role: 'VENDOR', vendorProfileId: 10, bookingCount: 2 }),
+    ]);
+    expect(textOf(root.querySelector('p[aria-live]'))).toBe('2 users');
+    expect(textOf(row(root, 'User 3'))).toContain('1 booking received');
+    expect(textOf(row(root, 'User 3'))).not.toContain('1 bookings');
+    expect(textOf(row(root, 'User 4'))).toContain('2 bookings received');
+  });
+
+  it('uses the Hindi singular for one booking', async () => {
+    await firstValueFrom(TestBed.inject(TranslateService).use('hi'));
+    create();
+    const root = await load([
+      adminUser(2, { bookingCount: 1 }),
+      adminUser(3, { bookingCount: 2 }),
+      adminUser(4, { role: 'VENDOR', vendorProfileId: 9, bookingCount: 1 }),
+      adminUser(5, { role: 'VENDOR', vendorProfileId: 10, bookingCount: 2 }),
+    ]);
+    expect(textOf(root.querySelector('p[aria-live]'))).toBe('4 यूज़र');
+    expect(textOf(row(root, 'User 2'))).toContain('1 बुकिंग की');
+    expect(textOf(row(root, 'User 2'))).not.toContain('1 बुकिंग कीं');
+    expect(textOf(row(root, 'User 3'))).toContain('2 बुकिंग कीं');
+    expect(textOf(row(root, 'User 4'))).toContain('1 बुकिंग मिली');
+    expect(textOf(row(root, 'User 4'))).not.toContain('1 बुकिंग मिलीं');
+    expect(textOf(row(root, 'User 5'))).toContain('2 बुकिंग मिलीं');
   });
 
   it('sends the role, status, search and page from the address bar', async () => {

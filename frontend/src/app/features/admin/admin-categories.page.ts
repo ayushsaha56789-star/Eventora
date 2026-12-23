@@ -6,6 +6,7 @@ import { Observable, map } from 'rxjs';
 import { AdminToolsApi } from '../../core/api/admin-api';
 import { CategoryKind } from '../../core/api/admin.models';
 import { ApiError, toApiError } from '../../core/api/api-error';
+import { CountKeyPipe } from '../../core/i18n/count-key';
 import { NoticeService } from '../../core/notice/notice.service';
 import { EmptyState } from '../../shared/ui/status-blocks';
 import { ActionRunner } from '../bookings/booking-action';
@@ -36,6 +37,7 @@ export function sortCategories<T extends AdminCategory>(items: readonly T[]): T[
   imports: [
     LucideDynamicIcon,
     TranslatePipe,
+    CountKeyPipe,
     EmptyState,
     DashboardHeading,
     AdminActionError,
@@ -92,7 +94,7 @@ export function sortCategories<T extends AdminCategory>(items: readonly T[]): T[
           </div>
         }
       } @else {
-        <p class="mt-6 text-sm text-ink-soft" aria-live="polite">{{ 'admin.categories.count' | translate: { count: list.items.length } }}</p>
+        <p class="mt-6 text-sm text-ink-soft" aria-live="polite">{{ 'admin.categories.count' | evCountKey: list.items.length | translate: { count: list.items.length } }}</p>
         <ul class="mt-3 flex flex-col gap-4">
           @for (c of list.items; track c.id) {
             <li class="rounded-3xl border border-line bg-surface p-5" [class.opacity-80]="!c.active">
@@ -126,7 +128,7 @@ export function sortCategories<T extends AdminCategory>(items: readonly T[]): T[
                           <span>{{ 'groups.' + g | translate }}</span>
                         }
                         <span>{{ 'admin.categories.order' | translate: { order: c.sortOrder } }}</span>
-                        <span>{{ 'admin.categories.usage.' + list.kind | translate: { count: c.usage } }}</span>
+                        <span>{{ 'admin.categories.usage.' + list.kind | evCountKey: c.usage | translate: { count: c.usage } }}</span>
                       </p>
                       @if (c.description) {
                         <p class="mt-2 text-sm text-ink-soft">{{ c.description }}</p>

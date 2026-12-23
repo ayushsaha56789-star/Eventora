@@ -88,6 +88,12 @@ describe('AdminVendorsPage', () => {
     expect(textOf(current)).toBe('Waiting for review');
   });
 
+  it('counts one vendor in the singular', async () => {
+    create();
+    const root = await load([vendorRow(1)]);
+    expect(textOf(root.querySelector('p[aria-live]'))).toBe('1 vendor');
+  });
+
   it('sends the tab, search and page from the address bar', async () => {
     create({ status: 'ALL', q: '  jaipur ', page: '3' });
     const req = expectList();

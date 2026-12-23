@@ -161,22 +161,25 @@ export class AdminPager {
   readonly totalPages = input.required<number>();
 }
 
-/** A search box that writes `?q=` (and drops `?page=`), so searches can be shared and go back. */
+/**
+ * A search box that writes `?q=` (and drops `?page=`), so searches can be shared and go back. On a phone
+ * the box takes the whole row and the buttons go under it, so the hint inside it isn't cut off.
+ */
 @Component({
   selector: 'ev-admin-search',
   imports: [LucideDynamicIcon, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <form role="search" class="flex w-full max-w-md items-center gap-2" (submit)="submit($event)">
+    <form role="search" class="flex w-full max-w-xl flex-wrap items-center gap-2" (submit)="submit($event)">
       <label [for]="fieldId()" class="sr-only">{{ labelKey() | translate }}</label>
-      <div class="relative min-w-0 flex-1">
+      <div class="relative min-w-0 grow basis-full sm:basis-0">
         <svg lucideIcon="search" [size]="16" class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-mute"></svg>
         <input
           [id]="fieldId()"
           type="search"
           class="input pl-10"
           [attr.maxlength]="max"
-          [placeholder]="labelKey() | translate"
+          [placeholder]="(hintKey() ?? labelKey()) | translate"
           [value]="text()"
           (input)="text.set($any($event.target).value)"
         />
@@ -193,6 +196,8 @@ export class AdminSearch {
 
   readonly fieldId = input.required<string>();
   readonly labelKey = input.required<string>();
+  /** A shorter text for inside the box, when the label is too long to fit there. The label stays the field's name. */
+  readonly hintKey = input<string | undefined>(undefined);
   /** The search currently applied (from the address bar). */
   readonly value = input<string | undefined>(undefined);
 

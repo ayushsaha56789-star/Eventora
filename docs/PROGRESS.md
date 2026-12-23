@@ -340,6 +340,7 @@ The admin sidebar now links every admin tool, and the overview has a shortcut to
 - [x] **Activity log**, `/admin/activity`. Every admin change, newest first, filtered by action and target, with links to vendors.
 - [x] **Help & complaints** for customers and vendors, `/app/complaints` and `/vendor/complaints`, linked from both sidebars. A form, with an optional booking, and the list of the user's complaints with their status and the admin's reply. "Report a problem" on each booking page opens the form with that booking chosen.
 - [x] Tests: 897 frontend unit tests pass in total, of which 141 are new for Phase 7. The production build is clean, the first load is 530 kB (budget 600 kB), and English and Hindi have the same keys.
+- [x] Follow-up (23 Dec): a count of one now reads "1 vendor", "1 booking made", "Offered by 1 vendor" and so on, in English and in Hindi (शिकायत, की, मिली), on the eight admin pages that show counts. On a phone the admin search box takes the whole row, and bookings and complaints show a shorter hint inside it with the full text kept as its label, so no hint is cut off at 412 or 1280 px in either language. 10 new unit tests.
 - [ ] **Backend not built yet.** Apart from `GET /api/admin/stats`, the `/api/admin/*` and `/api/complaints*` endpoints don't exist. They will be built when the user moves on to the backend.
 
 ## Phase 8: Advanced polish
