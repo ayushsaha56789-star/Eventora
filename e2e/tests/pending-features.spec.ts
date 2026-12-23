@@ -56,8 +56,11 @@ test.describe('pages waiting for their server part', () => {
     for (const tab of ['budget', 'checklist', 'guests', 'invitation'] as const) {
       await test.step(tab, async () => {
         await page.goto(`/app/events/${event.id}/${tab}`);
-        // The event itself loads: its title is in the header...
-        await expect(page.getByRole('heading', { level: 1 })).toContainText('E2E pending tools');
+        // The event itself loads: its title is in the header, above the tool's own heading...
+        await expect(page.locator('ev-planning-header')).toContainText('E2E pending tools');
+        await expect(page.getByRole('heading', { level: 1 })).toContainText(
+          t(`planning.${tab}.title`),
+        );
         // ...and the tool says it is waiting, not that the event is missing.
         await expectPendingPanel(page);
         await expect(page.getByText(t('planning.notFoundTitle'))).toHaveCount(0);

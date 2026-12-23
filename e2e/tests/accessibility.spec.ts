@@ -28,7 +28,14 @@ async function expectNoSeriousViolations(page: Page, where: string): Promise<voi
   await page.waitForLoadState('networkidle');
   await expect(page.locator('main, [role="main"]').first()).toBeVisible();
 
-  const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(WCAG)
+    // The moving tape of event names on the home page is decorative and hidden from screen readers.
+    // Most of it is outside the screen at any moment, and axe then compares its white text with
+    // the page instead of the tape. Its real colours (white on brand-600 and accent-600) are
+    // checked for every theme by frontend/scripts/gen-themes.mjs.
+    .exclude('.animate-marquee')
+    .analyze();
   const serious = violations
     .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
     .map((violation) => ({

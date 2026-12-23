@@ -164,6 +164,7 @@
       "bookingCustomersOnly": "Only customer accounts can request bookings.",
       "bookPackage": "Book this",
       "bookPackageLabel": "Request a booking for {{name}}",
+      "bookPackageNamed": "Book this: {{name}}",
       "availabilityTitle": "When they're busy",
       "availabilityLead": "Days this vendor has blocked or already has confirmed bookings. An open day isn't a guarantee: the vendor still has to accept your request."
     }

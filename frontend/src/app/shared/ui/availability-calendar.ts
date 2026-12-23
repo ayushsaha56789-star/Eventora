@@ -226,7 +226,7 @@ export class AvailabilityCalendar {
   protected cellClass(state: DayState, selected: boolean): string {
     const base =
       state === 'past'
-        ? 'text-ink-mute/60'
+        ? 'text-ink-mute'
         : state === 'blocked'
           ? 'bg-danger-soft text-danger ring-1 ring-danger/40'
           : state === 'booked'

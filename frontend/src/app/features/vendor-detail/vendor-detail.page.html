@@ -322,7 +322,7 @@
                             [routerLink]="['/vendors', v.slug, 'book']"
                             [queryParams]="{ package: p.id }"
                             class="btn btn-primary btn-sm"
-                            [attr.aria-label]="'vendor.detail.bookPackageLabel' | translate: { name: p.name }"
+                            [attr.aria-label]="'vendor.detail.bookPackageNamed' | translate: { name: p.name }"
                           >
                             <svg lucideIcon="calendar-check" [size]="16"></svg>
                             {{ 'vendor.detail.bookPackage' | translate }}

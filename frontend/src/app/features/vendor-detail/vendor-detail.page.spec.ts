@@ -155,7 +155,7 @@ describe('VendorDetailPage', () => {
     const links = bookingLinks(root);
     expect(links).toContain('/vendors/beat-bazaar/book');
     expect(links).toContain('/vendors/beat-bazaar/book?package=12');
-    expect(root.querySelector('a[aria-label="Request a booking for Package 12"]')).not.toBeNull();
+    expect(root.querySelector('a[aria-label="Book this: Package 12"]')).not.toBeNull();
     expect(root.textContent).toContain('Sign in or create a free customer account');
   });
 
