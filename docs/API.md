@@ -12,9 +12,21 @@ The response envelope and error format are described in [ARCHITECTURE.md](ARCHIT
 ## /api/auth
 | Method | Path | Access | Purpose | Status |
 |---|---|---|---|---|
-| POST | `/api/auth/register` | public | Register a customer, or a vendor with a business name, city and primary category. Returns a JWT | ✅ |
-| POST | `/api/auth/login` | public | Email + password → JWT and user summary | ✅ |
+| POST | `/api/auth/register` | public | Register a customer, or a vendor with a business name, city and primary category. Signs in like login | ✅ |
+| POST | `/api/auth/login` | public | Email + password (+ optional `rememberMe`) → access token and user summary, plus the refresh cookie | ✅ |
+| POST | `/api/auth/refresh` | refresh cookie | A new access token and a new refresh cookie. Needs the `X-Requested-With` header | ✅ |
+| POST | `/api/auth/logout` | refresh cookie | Ends this sign-in and removes the cookie. Needs the `X-Requested-With` header. Always answers 200 | ✅ |
 | GET | `/api/auth/me` | auth | Current user from the token | ✅ |
+
+**Staying signed in.**
+
+- The access token (a JWT, sent as `Authorization: Bearer …`) lasts 15 minutes (`EVENTORA_JWT_EXPIRY`).
+- Sign-in also sets the refresh cookie `ev_refresh`: `HttpOnly`, `SameSite=Strict`, `Path=/api/auth`, and `Secure` outside the `dev` profile. Its value is never in a response body.
+- With `"rememberMe": true` the cookie is kept for 30 days, and every refresh starts the 30 days again. Without it, the cookie ends when the browser closes, and the server forgets it after 12 hours unused.
+- Each refresh token works once and is replaced. A token used again more than 30 seconds after it was replaced ends that sign-in: someone has a copy. Within the 30 seconds (two tabs refreshing at once), both get a new token.
+- Refresh answers 401 `SESSION_ENDED` when the cookie is missing, unknown, expired or ended, and removes the cookie. A suspended account gets 403 `ACCOUNT_SUSPENDED`, and all of its sign-ins end. Refresh reads the account again, so a new role applies from then on.
+- Refresh and logout answer 403 `FORBIDDEN` without the `X-Requested-With` header. Another site can't add that header, so it can't use the cookie.
+- The cookie works only when the frontend and the API are on the same site (the frontend calls `/api` on its own site).
 
 ## /api/users
 | Method | Path | Access | Purpose | Status |

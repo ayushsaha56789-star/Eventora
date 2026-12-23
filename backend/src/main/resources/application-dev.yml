@@ -4,6 +4,10 @@ eventora:
     allow-generated-secret: true
   demo-data:
     enabled: ${EVENTORA_DEMO_DATA:true}
+  security:
+    refresh:
+      # Local runs use plain http, where a Secure cookie would not be sent.
+      cookie-secure: ${EVENTORA_COOKIE_SECURE:false}
 
 logging:
   level:

@@ -72,11 +72,15 @@ export interface RegisterRequest {
   preferredLanguage?: Language;
   businessName?: string;
   vendorCategory?: string;
+  /** See {@link LoginRequest.rememberMe}. */
+  rememberMe?: boolean;
 }
 
 export interface LoginRequest {
   email: string;
   password: string;
+  /** True: stay signed in for 30 days after last using the app. Otherwise until the browser closes. */
+  rememberMe?: boolean;
 }
 
 export interface UserProfile {

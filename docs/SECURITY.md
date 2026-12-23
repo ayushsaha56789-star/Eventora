@@ -11,7 +11,13 @@ Please don't put exploit details in a public issue. Use GitHub's private vulnera
 ### Accounts and sign-in
 
 - Passwords are stored only as BCrypt hashes. Passwords must be 8 to 72 characters (72 is BCrypt's limit), with at least one letter and one digit.
-- Sign-in returns a signed JWT (HS256) that the browser sends as a bearer token. The server keeps no session, and CSRF protection is off because no cookies are used for sign-in.
+- Sign-in returns a signed JWT (HS256) that the browser sends as a bearer token. It lasts 15 minutes, and a refresh token renews it:
+  - The refresh token is in a cookie that is `HttpOnly` (page scripts can't read it), `SameSite=Strict`, `Secure` outside local development, and sent only to `/api/auth`.
+  - The database stores only a SHA-256 hash of each refresh token.
+  - Each refresh token works once and is replaced by a new one. A replaced token used again later means someone has a copy, and that sign-in ends for everyone holding it.
+  - "Keep me signed in" keeps the cookie for 30 days after the app was last used. Otherwise the cookie ends when the browser closes, and the server forgets it after 12 hours unused.
+  - Renewing reads the account again: a suspended account is signed out everywhere, and a new role applies within 15 minutes.
+  - Spring's CSRF protection is off, because every other endpoint reads only the bearer token. The two endpoints that read the cookie (`/api/auth/refresh` and `/api/auth/logout`) also need an `X-Requested-With` header, which another site can't add without the API's permission.
 - The signing key comes from `EVENTORA_JWT_SECRET`. On a developer machine the server can make up a temporary key. The `prod` profile turns that off, so a production server won't start without a real key.
 - Failed sign-ins are limited: 5 per email and client address in 15 minutes. The server takes the address from the connection itself and ignores `X-Forwarded-For`, so a client can't fake it. Behind a reverse proxy this has a cost, listed under [Open items](#open-items).
 
@@ -75,7 +81,7 @@ The review did not cover:
 ## Open items
 
 - **No Content Security Policy is sent by the app.** Set one on the web server that serves the frontend. [DEPLOYMENT.md](DEPLOYMENT.md) has one that fits this app and was checked in a browser against the production build. The page has three small inline scripts, allowed by their hashes: `node scripts/csp-hashes.mjs` in `frontend/` prints them for the current build.
-- **The sign-in token is kept in `localStorage`.** That keeps the API simple and free of CSRF problems. The cost is that any script running on the site could read the token. The app gives scripts no way in (no unsafe HTML, no third-party scripts), and a Content Security Policy is the second line of defence. Moving the token to an `HttpOnly` cookie would need CSRF protection, and is a possible later change.
+- **The access token is kept in `localStorage`.** That keeps every API call free of CSRF problems. The cost is that a script running on the site could read the access token and use it until it expires (15 minutes). The refresh token is in an `HttpOnly` cookie that scripts can't read. The app gives scripts no way in (no unsafe HTML, no third-party scripts), and a Content Security Policy is the second line of defence.
 - **The sign-in limit behind a reverse proxy.** The server sees every request as coming from the proxy, so failed attempts by different people count together. Someone who knows an account's email can then keep that account from signing in for up to 15 minutes. The backend follow-up is to trust `X-Forwarded-For` only from a known proxy address. Until then, see [DEPLOYMENT.md](DEPLOYMENT.md#the-sign-in-limit-behind-a-proxy).
 - **HTTPS and HSTS** are the job of the web server or host in front of the app. The app itself serves plain HTTP.
 - **The default database password** (`eventora`) is only for a local database. Use a long random password anywhere else.

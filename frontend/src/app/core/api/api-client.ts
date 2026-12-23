@@ -15,6 +15,11 @@ export const API_BASE_URL = new InjectionToken<string>('API_BASE_URL', {
 
 export type QueryParams = Record<string, string | number | boolean | null | undefined>;
 
+/** Extra request headers, for the few calls that need them. */
+export interface RequestOptions {
+  headers?: Record<string, string>;
+}
+
 /** Thin wrapper around HttpClient that unwraps the `{ success, data }` envelope. */
 @Injectable({ providedIn: 'root' })
 export class ApiClient {
@@ -25,8 +30,8 @@ export class ApiClient {
     return this.unwrap(this.http.get<ApiResponse<T>>(this.url(path), { params: toParams(query) }));
   }
 
-  post<T>(path: string, body: unknown): Observable<T> {
-    return this.unwrap(this.http.post<ApiResponse<T>>(this.url(path), body));
+  post<T>(path: string, body: unknown, options: RequestOptions = {}): Observable<T> {
+    return this.unwrap(this.http.post<ApiResponse<T>>(this.url(path), body, { headers: options.headers }));
   }
 
   patch<T>(path: string, body: unknown): Observable<T> {

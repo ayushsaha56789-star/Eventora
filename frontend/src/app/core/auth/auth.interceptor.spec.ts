@@ -3,23 +3,29 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { fail, ok, testUser } from '../../../testing/test-providers';
+import { fail, ok, testAuthResponse, testUser } from '../../../testing/test-providers';
 import { authInterceptor } from './auth.interceptor';
 import { AuthService, SESSION_STORAGE_KEY } from './auth.service';
 
 const TOKEN = 'stored.token.value';
+const RENEWED = 'header.payload.signature';
+
+/** Lets promise callbacks (the token renewal) run. */
+const settle = () => new Promise((resolve) => setTimeout(resolve));
 
 describe('authInterceptor', () => {
   let http: HttpClient;
   let backend: HttpTestingController;
   let auth: AuthService;
 
-  function signIn(): void {
+  function signIn(minutes = 60): void {
     localStorage.setItem(
       SESSION_STORAGE_KEY,
-      JSON.stringify({ token: TOKEN, expiresAt: new Date(Date.now() + 3_600_000).toISOString(), user: testUser() }),
+      JSON.stringify({ token: TOKEN, expiresAt: new Date(Date.now() + minutes * 60_000).toISOString(), user: testUser() }),
     );
   }
+
+  const sessionEnded = { status: 401, statusText: 'Unauthorized' };
 
   function setUp(): void {
     TestBed.configureTestingModule({
@@ -85,7 +91,51 @@ describe('authInterceptor', () => {
     host.flush(ok({}));
   });
 
-  it('ends the session on a 401 and retries a GET once without the token', async () => {
+  it('renews an expired token before sending the request', async () => {
+    signIn(-5);
+    setUp();
+    const result = firstValueFrom(http.get('/api/home'));
+
+    backend.expectNone('/api/home');
+    backend.expectOne('/api/auth/refresh').flush(ok(testAuthResponse()));
+    await settle();
+
+    const req = backend.expectOne('/api/home');
+    expect(req.request.headers.get('Authorization')).toBe(`Bearer ${RENEWED}`);
+    req.flush(ok({ fine: true }));
+    expect(await result).toMatchObject({ data: { fine: true } });
+  });
+
+  it('renews once and retries when the API rejects a token', async () => {
+    signIn();
+    setUp();
+    const result = firstValueFrom(http.patch('/api/users/me', {}));
+
+    backend.expectOne('/api/users/me').flush(fail('TOKEN_INVALID', 'Sign in again.'), sessionEnded);
+    backend.expectOne('/api/auth/refresh').flush(ok(testAuthResponse()));
+    await settle();
+
+    const retry = backend.expectOne('/api/users/me');
+    expect(retry.request.headers.get('Authorization')).toBe(`Bearer ${RENEWED}`);
+    retry.flush(ok({ saved: true }));
+    expect(await result).toMatchObject({ data: { saved: true } });
+    expect(auth.isAuthenticated()).toBe(true);
+  });
+
+  it('never adds the token to the sign-in, renewal and sign-out calls', () => {
+    signIn();
+    setUp();
+    for (const path of ['/api/auth/login', '/api/auth/register', '/api/auth/refresh', '/api/auth/logout']) {
+      http.post(path, null).subscribe({ error: () => undefined });
+      const req = backend.expectOne(path);
+      expect(req.request.headers.has('Authorization')).toBe(false);
+      req.flush(fail('SESSION_ENDED', 'Ended.'), sessionEnded);
+    }
+    // A 401 from these calls never starts a renewal.
+    backend.expectNone('/api/auth/refresh');
+  });
+
+  it('ends the session when renewal fails and retries a GET once without the token', async () => {
     signIn();
     setUp();
     const result = firstValueFrom(http.get('/api/home'));
@@ -93,6 +143,8 @@ describe('authInterceptor', () => {
     const first = backend.expectOne('/api/home');
     expect(first.request.headers.has('Authorization')).toBe(true);
     first.flush(fail('UNAUTHORIZED', 'Sign in again.'), { status: 401, statusText: 'Unauthorized' });
+    backend.expectOne('/api/auth/refresh').flush(fail('SESSION_ENDED', 'Ended.'), sessionEnded);
+    await settle();
 
     const retry = backend.expectOne('/api/home');
     expect(retry.request.headers.has('Authorization')).toBe(false);
@@ -102,7 +154,7 @@ describe('authInterceptor', () => {
     expect(auth.isAuthenticated()).toBe(false);
   });
 
-  it('ends the session on a 401 for other methods without retrying', async () => {
+  it('ends the session when renewal fails, without retrying other methods', async () => {
     signIn();
     setUp();
     const result = firstValueFrom(http.patch('/api/users/me', {})).catch((e: unknown) => e);
@@ -110,6 +162,7 @@ describe('authInterceptor', () => {
     backend
       .expectOne('/api/users/me')
       .flush(fail('UNAUTHORIZED', 'Sign in again.'), { status: 401, statusText: 'Unauthorized' });
+    backend.expectOne('/api/auth/refresh').flush(fail('SESSION_ENDED', 'Ended.'), sessionEnded);
 
     expect((await result) as { status: number }).toMatchObject({ status: 401 });
     expect(auth.isAuthenticated()).toBe(false);

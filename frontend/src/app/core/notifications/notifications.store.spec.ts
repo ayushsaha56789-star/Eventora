@@ -365,6 +365,7 @@ describe('NotificationsStore', () => {
       const count = expectCount();
 
       TestBed.inject(AuthService).logout(null);
+      http.expectOne('/api/auth/logout').flush(ok(null));
       TestBed.tick();
 
       expect(list.cancelled).toBe(true);
@@ -381,6 +382,7 @@ describe('NotificationsStore', () => {
       const req = http.expectOne('/api/notifications/1/read');
 
       TestBed.inject(AuthService).logout(null);
+      http.expectOne('/api/auth/logout').flush(ok(null));
       TestBed.tick();
       req.flush(fail('INTERNAL_ERROR', 'Broken.'), { status: 500, statusText: 'Server Error' });
 
@@ -393,6 +395,7 @@ describe('NotificationsStore', () => {
       const store = loaded([notification(1)]);
       const auth = TestBed.inject(AuthService);
       auth.logout(null);
+      http.expectOne('/api/auth/logout').flush(ok(null));
       TestBed.tick();
       http.expectNone(COUNT_URL);
 

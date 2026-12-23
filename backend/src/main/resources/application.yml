@@ -28,6 +28,9 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+    # V8 (sign-in tokens) was pushed before V7 (planning tools, parked with the Phase 4 backend).
+    # This lets a database that already has V8 still take V7 when it arrives.
+    out-of-order: true
 
 server:
   port: ${SERVER_PORT:8080}
@@ -38,7 +41,8 @@ server:
 eventora:
   jwt:
     secret: ${EVENTORA_JWT_SECRET:}
-    expiry: ${EVENTORA_JWT_EXPIRY:8h}
+    # Access tokens are short; the refresh cookie (below) renews them while the app is in use.
+    expiry: ${EVENTORA_JWT_EXPIRY:15m}
     issuer: eventora
     # Only the dev profile may fall back to a generated, temporary secret.
     allow-generated-secret: false
@@ -50,6 +54,15 @@ eventora:
     login:
       max-failures: 5
       window: 15m
+    refresh:
+      # "Keep me signed in": the sign-in ends after this long without using the app.
+      remember-for: 30d
+      # Not ticked: the cookie ends with the browser; the server forgets it after this long unused.
+      session-for: 12h
+      # A used refresh token presented again within this time is two tabs, not a stolen copy.
+      reuse-grace: 30s
+      # HTTPS-only cookie. Set EVENTORA_COOKIE_SECURE=false only for plain-http runs (the dev profile does).
+      cookie-secure: ${EVENTORA_COOKIE_SECURE:true}
 
 springdoc:
   api-docs:

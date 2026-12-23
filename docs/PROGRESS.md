@@ -49,7 +49,7 @@ _Last updated: 2026-12-23_
   - vendors give a business name, city and primary category, and start as PENDING, hidden from search until an admin approves them;
   - admin accounts cannot self-register.
 - [x] Login (`POST /api/auth/login`):
-  - a JWT (HS256, 8 hours);
+  - a JWT (HS256). It lasted 8 hours at first; since the follow-ups it lasts 15 minutes and a refresh cookie renews it;
   - unknown email and wrong password give the same answer and take a similar time;
   - suspended accounts are refused;
   - rate limited to 5 failures per IP address and email in 15 minutes.
@@ -446,10 +446,28 @@ The frontend side of Phase 9 was done on 2026-12-23, while the backend is paused
 
 ---
 
+## Follow-ups after Phase 9
+
+Five optional follow-ups, done one at a time. Only these touch the backend; the parked Phase 4 backend stays parked.
+
+- [x] **Stay signed in.**
+  - The login page has a "Keep me signed in" box. Ticked, the sign-in lasts until the app has gone unused for 30 days. Not ticked, it ends when the browser closes.
+  - Backend: the access token lasts 15 minutes. A refresh token in an `HttpOnly` cookie renews it (`POST /api/auth/refresh`), and `POST /api/auth/logout` ends the sign-in on the server. The database keeps only a hash of each refresh token (migration `V8__refresh_tokens.sql`). Each token works once, and a copy used again later ends that sign-in.
+  - Frontend: an expired access token is renewed when a page or a request needs it, one renewal at a time across tabs. If the server can't be reached, the user stays signed in and the next request tries again. Signing out also tells the server.
+  - A suspended account is signed out everywhere at its next renewal. A role change applies within 15 minutes.
+  - Flyway now accepts a lower migration number after a higher one (`out-of-order`), because V8 is on GitHub before the parked V7.
+  - Tests: 117 backend tests (11 new), 1,085 frontend unit tests, and 2 new browser tests (renewing after the access token runs out; closing the browser without "keep me signed in").
+- [ ] Server text in the reader's language.
+- [ ] Emails (optional, off by default).
+- [ ] UPI pay links.
+- [ ] Deployment settings for free hosting.
+
+---
+
 ## Known limitations (current)
 
-- **No refresh token.** A login lasts 8 hours (`EVENTORA_JWT_EXPIRY`), then the user signs in again.
-- **Existing tokens keep their role until they expire.** Changing a role or suspending a user takes full effect at token expiry. The account endpoints re-check suspension in the database on every call.
+- **A role change or suspension takes up to 15 minutes.** An access token keeps its role until it expires, after 15 minutes. Renewing it reads the account again. The account endpoints re-check suspension in the database on every call.
+- **Staying signed in needs one site.** The refresh cookie is `SameSite=Strict` and goes only to `/api/auth` on the same site, so the frontend and the API must be served from one site (as [DEPLOYMENT.md](DEPLOYMENT.md) describes).
 - **The login rate limiter is in memory.** It resets when the backend restarts and is per instance, which is fine for a single local server.
 - **Temporary signing key in `dev`.** In the `dev` profile without `EVENTORA_JWT_SECRET`, a temporary key is generated, so logins end when the backend restarts.
 - **Demo vendor images.** Demo vendor cover images are category photos, not photos of real businesses.
@@ -471,4 +489,4 @@ The frontend side of Phase 9 was done on 2026-12-23, while the backend is paused
 - **Browser tests run in Chromium only**, and cover only what the committed backend supports. Firefox and Safari aren't tested automatically.
 - **The sign-in limit behind a proxy.** The backend counts failed sign-ins per email and connection address. Behind a reverse proxy every request has the proxy's address, so someone who knows an account's email can keep it from signing in for up to 15 minutes. The fix (trusting `X-Forwarded-For` only from a known proxy) is a backend follow-up. See [SECURITY.md](SECURITY.md#open-items).
 - **Security headers for the frontend come from the web server.** The app doesn't send a Content Security Policy or HSTS itself. [DEPLOYMENT.md](DEPLOYMENT.md#4-security-headers) has a policy that fits, and its script hashes have to be updated with each build.
-- **The sign-in token is kept in `localStorage`.** A script running on the site could read it. The app gives scripts no way in, and the Content Security Policy is a second line of defence. An `HttpOnly` cookie, with CSRF protection, is a possible later change.
+- **The access token is kept in `localStorage`.** A script running on the site could read it and use it until it expires (15 minutes). The refresh token is in an `HttpOnly` cookie that scripts can't read. The app gives scripts no way in, and the Content Security Policy is a second line of defence.

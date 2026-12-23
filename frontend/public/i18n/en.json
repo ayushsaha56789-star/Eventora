@@ -257,7 +257,8 @@
     "SHORTLIST_DUPLICATE": "That option is already on the shortlist.",
     "SHORTLIST_LIMIT": "The shortlist is full. Remove an option to add another.",
     "PACKAGE_NOT_OF_VENDOR": "That package doesn't belong to this vendor.",
-    "PAYER_NOT_MEMBER": "Only people who joined the event can be recorded as the payer."
+    "PAYER_NOT_MEMBER": "Only people who joined the event can be recorded as the payer.",
+    "SESSION_ENDED": "Your session has ended. Please sign in again."
   },
   "validation": {
     "server": "{{fallback}}",
@@ -561,7 +562,9 @@
       "submit": "Sign in",
       "submitting": "Signing in…",
       "noAccount": "New to Eventora?",
-      "createOne": "Create an account"
+      "createOne": "Create an account",
+      "remember": "Keep me signed in",
+      "rememberHint": "For 30 days on this device. Leave it off on a shared computer."
     },
     "demo": {
       "title": "Demo accounts (development only)",

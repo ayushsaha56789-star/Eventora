@@ -158,6 +158,7 @@ describe('FavouritesStore', () => {
     const save = http.expectOne('/api/favourites/b');
 
     TestBed.inject(AuthService).logout(null);
+    http.expectOne('/api/auth/logout').flush(ok(null));
     TestBed.tick();
     expect(store.status()).toBe('idle');
     expect(store.count()).toBe(0);
@@ -173,6 +174,7 @@ describe('FavouritesStore', () => {
     setup();
     const load = http.expectOne('/api/favourites');
     TestBed.inject(AuthService).logout(null);
+    http.expectOne('/api/auth/logout').flush(ok(null));
     TestBed.tick();
     expect(load.cancelled).toBe(true);
   });

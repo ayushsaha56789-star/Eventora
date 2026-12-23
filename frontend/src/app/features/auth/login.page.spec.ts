@@ -90,11 +90,30 @@ describe('LoginPage', () => {
     await submit(root);
 
     const req = http.expectOne('/api/auth/login');
-    expect(req.request.body).toEqual({ email: 'asha@example.com', password: 'Correct@123' });
+    expect(req.request.body).toEqual({ email: 'asha@example.com', password: 'Correct@123', rememberMe: false });
     req.flush(ok(testAuthResponse()));
     await harness.fixture.whenStable();
 
     expect(TestBed.inject(Router).url).toBe('/app');
+  });
+
+  it('asks to stay signed in only when the box is ticked', async () => {
+    const root = await open();
+    const remember = root.querySelector('#login-remember') as HTMLInputElement;
+    expect(remember.checked).toBe(false);
+    expect(root.textContent).toContain('Keep me signed in');
+    expect(root.querySelector('#login-remember-hint')?.textContent).toContain('shared computer');
+
+    type(root, '#login-email', 'asha@example.com');
+    type(root, '#login-password', 'Correct@123');
+    remember.click();
+    await submit(root);
+
+    const req = http.expectOne('/api/auth/login');
+    expect(req.request.body).toMatchObject({ rememberMe: true });
+    req.flush(ok(testAuthResponse()));
+    await harness.fixture.whenStable();
+    expect(JSON.parse(localStorage.getItem('ev.session') ?? '{}')).toMatchObject({ remember: true });
   });
 
   it('returns to a safe returnUrl after signing in', async () => {

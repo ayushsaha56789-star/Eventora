@@ -179,6 +179,7 @@ describe('JoinPage', () => {
         "This invitation is for as***@example.com, and you're signed in with a different email address.",
       );
       buttonNamed(root, 'Sign out and use another account').click();
+      http.expectOne('/api/auth/logout').flush(ok(null));
 
       expect(TestBed.inject(AuthService).isAuthenticated()).toBe(false);
       expect(navigate).toHaveBeenCalledWith(['/login'], { queryParams: { returnUrl: `/join/${TOKEN}` } });

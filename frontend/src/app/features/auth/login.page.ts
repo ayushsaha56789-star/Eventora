@@ -100,6 +100,20 @@ const DEMO_PASSWORD = 'Demo@12345';
           }
         </div>
 
+        <label class="flex items-start gap-3">
+          <input
+            id="login-remember"
+            type="checkbox"
+            class="mt-1 size-4 accent-brand-700"
+            formControlName="rememberMe"
+            aria-describedby="login-remember-hint"
+          />
+          <span>
+            <span class="block text-sm font-semibold text-ink">{{ 'auth.login.remember' | translate }}</span>
+            <span id="login-remember-hint" class="block text-sm text-ink-soft">{{ 'auth.login.rememberHint' | translate }}</span>
+          </span>
+        </label>
+
         <button type="submit" class="btn btn-primary btn-lg mt-2 w-full" [disabled]="submitting()">
           @if (submitting()) {
             <svg lucideIcon="loader-circle" [size]="18" class="animate-spin"></svg>
@@ -159,6 +173,8 @@ export class LoginPage {
   protected readonly form = this.fb.group({
     email: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
     password: ['', [Validators.required, Validators.maxLength(72)]],
+    /** Off by default: a shared or family computer should not stay signed in. */
+    rememberMe: [false],
   });
 
   protected readonly submitting = signal(false);
@@ -179,7 +195,7 @@ export class LoginPage {
   }
 
   protected useDemo(email: string): void {
-    this.form.setValue({ email, password: DEMO_PASSWORD });
+    this.form.patchValue({ email, password: DEMO_PASSWORD });
     this.error.set(null);
   }
 
@@ -195,10 +211,10 @@ export class LoginPage {
     }
     this.submitting.set(true);
     this.error.set(null);
-    const { email, password } = this.form.getRawValue();
+    const { email, password, rememberMe } = this.form.getRawValue();
 
     this.auth
-      .login({ email: email.trim(), password })
+      .login({ email: email.trim(), password, rememberMe })
       .pipe(finalize(() => this.submitting.set(false)))
       .subscribe({
         next: (user) => {

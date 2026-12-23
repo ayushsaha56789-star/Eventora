@@ -41,8 +41,10 @@ import tools.jackson.databind.json.JsonMapper;
  *   <li>CUSTOMER or VENDOR: the rest of {@code /api/bookings/**}. The services then check that the
  *       caller is the booking's customer or vendor and that the action belongs to that side.</li>
  * </ul>
- * Everything else needs a valid token. CSRF protection is off because the API uses bearer tokens,
- * not cookies.
+ * Everything else needs a valid token. Spring's CSRF protection is off because the API reads bearer
+ * tokens, not cookies. The one cookie, the refresh token, is SameSite=Strict, is sent only to
+ * {@code /api/auth}, and its two endpoints also need a header that other sites can't add
+ * (see auth/RefreshCookies).
  */
 @Configuration(proxyBeanMethods = false)
 class SecurityConfig {
@@ -69,7 +71,8 @@ class SecurityConfig {
                 .requestCache(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login",
+                                "/api/auth/refresh", "/api/auth/logout").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/vendors/me", "/api/vendors/me/**").hasRole("VENDOR")
                         .requestMatchers("/api/favourites", "/api/favourites/**").hasRole("CUSTOMER")

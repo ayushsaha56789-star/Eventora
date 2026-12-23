@@ -110,6 +110,61 @@ test.describe('accounts and signing in', () => {
     });
   }
 
+  test('"keep me signed in" renews the short access token without asking again', async ({ page, request }) => {
+    const account = await registerCustomer(request);
+    await page.goto('/login');
+    await page.getByLabel(t('auth.fields.email')).fill(account.email);
+    await page.getByLabel(t('auth.fields.password'), { exact: true }).fill(account.password);
+    await page.getByLabel(t('auth.login.remember')).check();
+    await page.getByRole('button', { name: exact('auth.login.submit') }).click();
+    await expect(page).toHaveURL(/\/app$/);
+
+    // The refresh token is in a cookie page scripts can't read, kept for 30 days.
+    const cookie = (await page.context().cookies()).find((c) => c.name === 'ev_refresh');
+    expect(cookie?.httpOnly).toBe(true);
+    expect(cookie?.sameSite).toBe('Strict');
+    expect(cookie!.expires).toBeGreaterThan(Date.now() / 1000 + 29 * 24 * 3600);
+    expect(await page.evaluate(() => document.cookie)).not.toContain('ev_refresh');
+
+    // The access token lasts 15 minutes: make it run out, then come back.
+    await page.evaluate(() => {
+      const session = JSON.parse(localStorage.getItem('ev.session')!);
+      session.expiresAt = new Date(Date.now() - 60_000).toISOString();
+      localStorage.setItem('ev.session', JSON.stringify(session));
+    });
+    const renewal = page.waitForResponse((r) => r.url().endsWith('/api/auth/refresh'));
+    await page.goto('/app/bookings');
+    expect((await renewal).status()).toBe(200);
+    await expect(page).toHaveURL(/\/app\/bookings$/);
+    const renewed = await page.evaluate(() => JSON.parse(localStorage.getItem('ev.session')!));
+    expect(Date.parse(renewed.expiresAt)).toBeGreaterThan(Date.now());
+  });
+
+  test('without "keep me signed in", closing the browser ends the sign-in', async ({ page, request, browser }) => {
+    const account = await registerCustomer(request);
+    await page.goto('/login');
+    await page.getByLabel(t('auth.fields.email')).fill(account.email);
+    await page.getByLabel(t('auth.fields.password'), { exact: true }).fill(account.password);
+    await page.getByRole('button', { name: exact('auth.login.submit') }).click();
+    await expect(page).toHaveURL(/\/app$/);
+
+    // Closing the browser keeps the stored data but drops the cookies without an expiry.
+    const state = await page.context().storageState();
+    expect(state.cookies.find((c) => c.name === 'ev_refresh')?.expires).toBe(-1);
+    const reopened = await browser.newContext({
+      baseURL: test.info().project.use.baseURL,
+      storageState: { ...state, cookies: state.cookies.filter((c) => c.expires !== -1) },
+    });
+    try {
+      const again = await reopened.newPage();
+      await again.goto('/app');
+      await expect(again).toHaveURL(/\/login\?returnUrl=%2Fapp/);
+      expect(await again.evaluate(() => localStorage.getItem('ev.session'))).toBeNull();
+    } finally {
+      await reopened.close();
+    }
+  });
+
   test('the API refuses a request with a forged token', async ({ request }) => {
     const forged =
       'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIiwicm9sZSI6IkFETUlOIiwiZXhwIjo0MTAyNDQ0ODAwfQ.c2lnbmF0dXJlLWlzLW5vdC12YWxpZA';

@@ -17,7 +17,8 @@ const apiPort = Number(process.env.E2E_API_PORT ?? 8091);
 const webPort = Number(process.env.E2E_WEB_PORT ?? 4300);
 const baseURL = `http://127.0.0.1:${webPort}`;
 const channel = process.env.E2E_CHANNEL || undefined;
-const mvnw = process.platform === 'win32' ? 'mvnw.cmd' : './mvnw';
+// With a path, so Windows finds it even when it doesn't search the current folder for programs.
+const mvnw = process.platform === 'win32' ? '.\\mvnw.cmd' : './mvnw';
 
 export default defineConfig({
   testDir: './tests',

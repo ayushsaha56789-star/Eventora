@@ -142,7 +142,8 @@ All settings live in `.env` (see [.env.example](.env.example)) or in environment
 | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | `jdbc:postgresql://localhost:5432/eventora`, `eventora`, `eventora` | Database connection |
 | `SPRING_PROFILES_ACTIVE` | `dev` | `dev` (demo data, generated JWT key allowed) or `prod` |
 | `EVENTORA_JWT_SECRET` | empty | HS256 signing key, at least 32 bytes. **Required** in `prod` |
-| `EVENTORA_JWT_EXPIRY` | `8h` | Login lifetime |
+| `EVENTORA_JWT_EXPIRY` | `15m` | How long an access token lasts. The refresh cookie renews it while the app is in use |
+| `EVENTORA_COOKIE_SECURE` | `true` (`false` in `dev`) | Send the refresh cookie over HTTPS only. Set `false` only for plain-HTTP runs |
 | `EVENTORA_CORS_ORIGINS` | `http://localhost:4200` | Allowed frontend origins (comma-separated) |
 | `EVENTORA_DEMO_DATA` | `true` in `dev` | Load the demo accounts and fictional vendors |
 | `GEMINI_API_KEY` | empty | Optional, Phase 6. The AI assistant is disabled without it |
@@ -152,7 +153,8 @@ All settings live in `.env` (see [.env.example](.env.example)) or in environment
 - Passwords are stored only as bcrypt hashes.
 - Secrets and API keys stay on the server, in `.env` or environment variables. The Gemini key is never sent to the browser.
 - Logins are rate-limited: 5 failures per email and IP address in 15 minutes.
-- A role change or suspension takes full effect when the user's token expires (8 hours by default). The account endpoints re-check suspension on every call.
+- "Keep me signed in" keeps a sign-in for 30 days after the app was last used; otherwise it ends when the browser closes. The refresh token is in an `HttpOnly` cookie, and the database stores only its hash.
+- A role change or suspension takes full effect within 15 minutes, when the access token is renewed. The account endpoints re-check suspension on every call.
 
 More in [docs/SECURITY.md](docs/SECURITY.md). Please report security problems privately, as described there, not in a public issue.
 

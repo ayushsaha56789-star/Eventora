@@ -22,6 +22,7 @@ public final class AuthDtos {
     /**
      * {@code businessName} and {@code vendorCategory} are required for vendors; {@code city} is
      * required for vendors and optional for customers. Those rules are checked in AuthService.
+     * {@code rememberMe} works as on {@link LoginRequest}.
      */
     public record RegisterRequest(
             @NotNull(message = "Choose customer or vendor.") AccountType accountType,
@@ -36,11 +37,21 @@ public final class AuthDtos {
             @Size(max = 80, message = "Use at most 80 characters.") String city,
             @Pattern(regexp = "^(en|hi)$", message = "Language must be en or hi.") String preferredLanguage,
             @Size(max = 120, message = "Use at most 120 characters.") String businessName,
-            @Size(max = 40) String vendorCategory) {}
+            @Size(max = 40) String vendorCategory,
+            Boolean rememberMe) {}
 
+    /**
+     * {@code rememberMe} is "Keep me signed in": true keeps the sign-in for 30 days after the app was
+     * last used; false or missing ends it with the browser session.
+     */
     public record LoginRequest(
             @NotBlank(message = "Enter your email.") @Size(max = 254) String email,
-            @NotBlank(message = "Enter your password.") @Size(max = 72) String password) {}
+            @NotBlank(message = "Enter your password.") @Size(max = 72) String password,
+            Boolean rememberMe) {}
 
+    /**
+     * The access token is short (15 minutes by default). The refresh token is never in the body: it
+     * comes as the HttpOnly {@code ev_refresh} cookie, used by {@code POST /api/auth/refresh}.
+     */
     public record AuthResponse(String accessToken, String tokenType, Instant expiresAt, UserSummaryDto user) {}
 }

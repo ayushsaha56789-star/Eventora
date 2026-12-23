@@ -24,8 +24,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Registration and login. Passwords are hashed with BCrypt; the plain password is never stored
- * or logged. Login failures give the same answer for an unknown email and a wrong password.
+ * Registration, login, staying signed in and signing out. Passwords are hashed with BCrypt; the
+ * plain password is never stored or logged. Login failures give the same answer for an unknown
+ * email and a wrong password.
+ *
+ * <p>Signing in gives a short access token (the response body) and a refresh token (a cookie, set
+ * by AuthController). {@link #refresh} trades the refresh token for a new pair and re-reads the
+ * user, so a changed role or a suspension takes effect within one access-token lifetime.
  */
 @Service
 public class AuthService {
@@ -36,6 +41,7 @@ public class AuthService {
     private final VendorOnboarding vendorOnboarding;
     private final PasswordEncoder passwordEncoder;
     private final TokenService tokenService;
+    private final RefreshTokenService refreshTokens;
     private final LoginAttemptLimiter limiter;
     private final Clock clock;
     /** Compared against when the email is unknown, so both failure paths take about the same time. */
@@ -43,21 +49,25 @@ public class AuthService {
 
     public AuthService(UserRepository users, CustomerProfileRepository customerProfiles,
                        VendorCategoryRepository vendorCategories, VendorOnboarding vendorOnboarding,
-                       PasswordEncoder passwordEncoder, TokenService tokenService, LoginAttemptLimiter limiter,
-                       Clock clock) {
+                       PasswordEncoder passwordEncoder, TokenService tokenService, RefreshTokenService refreshTokens,
+                       LoginAttemptLimiter limiter, Clock clock) {
         this.users = users;
         this.customerProfiles = customerProfiles;
         this.vendorCategories = vendorCategories;
         this.vendorOnboarding = vendorOnboarding;
         this.passwordEncoder = passwordEncoder;
         this.tokenService = tokenService;
+        this.refreshTokens = refreshTokens;
         this.limiter = limiter;
         this.clock = clock;
         this.dummyHash = passwordEncoder.encode("not-a-real-password-0");
     }
 
+    /** A sign-in: the response body, and the refresh token AuthController puts in the cookie. */
+    public record SignedIn(AuthResponse response, RefreshTokenService.Issued refreshToken) {}
+
     @Transactional
-    public AuthResponse register(RegisterRequest request) {
+    public SignedIn register(RegisterRequest request) {
         String email = normaliseEmail(request.email());
         boolean vendor = request.accountType() == AccountType.VENDOR;
         String city = trimToNull(request.city());
@@ -107,11 +117,11 @@ public class AuthService {
         } else {
             customerProfiles.save(new CustomerProfile(user, city));
         }
-        return respond(user);
+        return signIn(user, Boolean.TRUE.equals(request.rememberMe()));
     }
 
     @Transactional
-    public AuthResponse login(LoginRequest request, String clientAddress) {
+    public SignedIn login(LoginRequest request, String clientAddress) {
         String email = normaliseEmail(request.email());
         String limiterKey = clientAddress + "|" + email;
         limiter.checkAllowed(limiterKey);
@@ -124,15 +134,50 @@ public class AuthService {
         }
         limiter.reset(limiterKey);
         if (user.isSuspended()) {
-            throw ApiException.forbidden("ACCOUNT_SUSPENDED", "This account is suspended. Contact support.");
+            throw suspended();
         }
         user.setLastLoginAt(clock.instant());
-        return respond(user);
+        return signIn(user, Boolean.TRUE.equals(request.rememberMe()));
+    }
+
+    /**
+     * Trades a refresh token for a new access token and refresh token. The user is read again, so
+     * the new access token carries the current role. 401 {@code SESSION_ENDED} when the token can't
+     * be used; 403 {@code ACCOUNT_SUSPENDED} (and every sign-in of that user ends) when the account
+     * is suspended. Changes made before the error, such as ending a sign-in, are kept.
+     */
+    @Transactional(noRollbackFor = ApiException.class)
+    public SignedIn refresh(String presentedToken) {
+        RefreshToken current = refreshTokens.claim(presentedToken);
+        User user = users.findById(current.getUserId()).orElse(null);
+        if (user == null) {
+            refreshTokens.endFamily(current);
+            throw RefreshTokenService.sessionEnded();
+        }
+        if (user.isSuspended()) {
+            refreshTokens.revokeAll(user.getId());
+            throw suspended();
+        }
+        return new SignedIn(respond(user), refreshTokens.replace(current));
+    }
+
+    /** Ends the sign-in the refresh token belongs to (on this device; others stay signed in). */
+    @Transactional
+    public void logout(String presentedToken) {
+        refreshTokens.revoke(presentedToken);
+    }
+
+    private SignedIn signIn(User user, boolean remember) {
+        return new SignedIn(respond(user), refreshTokens.start(user.getId(), remember));
     }
 
     private AuthResponse respond(User user) {
         TokenService.IssuedToken token = tokenService.issue(user);
         return new AuthResponse(token.value(), "Bearer", token.expiresAt(), UserSummaryDto.from(user));
+    }
+
+    private static ApiException suspended() {
+        return ApiException.forbidden("ACCOUNT_SUSPENDED", "This account is suspended. Contact support.");
     }
 
     private static ApiException emailTaken() {

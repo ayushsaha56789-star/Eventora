@@ -12,7 +12,7 @@ browser ───────▶ web server (HTTPS) ──┬── /api/*  ─�
                                       └── the rest ─▶ the built frontend (static files)
 ```
 
-- **One site serves both.** The frontend calls the API at `/api` on its own site, so it needs no setting for the API's address. The web server passes `/api/` to the backend and serves the built frontend for everything else. CORS isn't involved.
+- **One site serves both.** The frontend calls the API at `/api` on its own site, so it needs no setting for the API's address. The web server passes `/api/` to the backend and serves the built frontend for everything else. CORS isn't involved. Staying signed in depends on this: the refresh cookie is `SameSite=Strict` and goes only to `/api/auth` on the same site.
 - **HTTPS is required.** The installable app's service worker works only over HTTPS (or on `localhost`), and sign-in tokens must not travel in the clear.
 
 ## 1. Database
@@ -45,7 +45,8 @@ Run the jar with the `prod` profile and real environment variables. Keep secrets
 | `EVENTORA_CORS_ORIGINS` | Your site, for example `https://events.example.org`. Only needed if a browser calls the API from another site |
 | `SERVER_ADDRESS` | `127.0.0.1`, so only the web server on the same machine can reach the backend |
 | `SERVER_PORT` | `8080` (the default) |
-| `EVENTORA_JWT_EXPIRY` | Optional. How long a sign-in lasts, `8h` by default |
+| `EVENTORA_JWT_EXPIRY` | Optional. How long an access token lasts, `15m` by default. The refresh cookie renews it while the app is in use |
+| `EVENTORA_COOKIE_SECURE` | Leave it unset: the refresh cookie is then HTTPS-only. `false` only to try the `prod` profile over plain HTTP on your own machine |
 | `GEMINI_API_KEY` | Optional. For the AI assistant, once its server part (Phase 6) is merged. Keep it on the server only |
 
 ```bash
@@ -218,6 +219,7 @@ Check a provider's current terms before relying on it, keep `SPRING_PROFILES_ACT
 - [ ] The backend listens on `127.0.0.1` or a private network only.
 - [ ] On the server, `curl http://127.0.0.1:8080/actuator/health` answers `{"status":"UP"}`, and `/v3/api-docs` doesn't return the API description.
 - [ ] Opening `/vendors` directly and reloading `/app` both show the app.
+- [ ] Signed in with "Keep me signed in", closing and reopening the browser keeps you signed in. The `ev_refresh` cookie is `HttpOnly` and `Secure`.
 - [ ] `index.html` and `ngsw.json` are sent with `Cache-Control: no-cache`.
 - [ ] The CSP hashes match this build: the browser console shows no Content Security Policy errors, and the pages are fully styled.
 - [ ] Demo accounts don't exist (`prod` never loads them).

@@ -1,7 +1,8 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { ActivatedRouteSnapshot, Router } from '@angular/router';
-import { Observable, map, tap } from 'rxjs';
+import { Observable, firstValueFrom, map, tap } from 'rxjs';
 import { ApiClient } from '../api/api-client';
+import { ApiError } from '../api/api-error';
 import {
   AuthResponse,
   LoginRequest,
@@ -11,10 +12,16 @@ import {
 } from '../api/api.models';
 
 export interface Session {
+  /** Short-lived access token (15 minutes). The refresh token is an HttpOnly cookie scripts can't read. */
   token: string;
-  /** ISO-8601 instant after which the token is no longer accepted. */
+  /** ISO-8601 instant after which the access token is no longer accepted. */
   expiresAt: string;
   user: UserSummary;
+  /**
+   * "Keep me signed in" was ticked. False: the sign-in ends when the browser closes. Missing (a
+   * session stored before this flag existed) counts as true.
+   */
+  remember?: boolean;
 }
 
 export const SESSION_STORAGE_KEY = 'ev.session';
@@ -22,10 +29,21 @@ export const SESSION_STORAGE_KEY = 'ev.session';
 /** Route `data` flag for areas that need a signed-in user (set alongside the guards). */
 export const REQUIRES_AUTH = 'requiresAuth';
 
+/**
+ * The refresh and sign-out calls must carry this header. Other sites can't add it to a request
+ * (the browser would ask the API first, and the API says no), so they can't use the cookie.
+ */
+export const APP_HEADERS: Readonly<Record<string, string>> = { 'X-Requested-With': 'XMLHttpRequest' };
+
 /** Treat a token as expired a little early so a request never races the deadline. */
 const EXPIRY_SKEW_MS = 30_000;
-/** setTimeout cannot wait longer than this (about 24.8 days). */
-const MAX_TIMER_MS = 2_147_483_647;
+/** Tabs of this browser renew one at a time under this lock, so they don't race each other. */
+const RENEW_LOCK = 'ev.auth.refresh';
+/**
+ * A cookie without an expiry, set by sign-ins without "keep me signed in". The browser deletes it
+ * on closing, together with the refresh cookie; finding it gone means that sign-in is over.
+ */
+const BROWSER_SESSION_COOKIE = 'ev_alive';
 
 const HOME_BY_ROLE: Record<Role, string> = {
   CUSTOMER: '/app',
@@ -37,9 +55,16 @@ export function homeRouteFor(role: Role | null | undefined): string {
   return role ? HOME_BY_ROLE[role] : '/';
 }
 
+/** How a renewal went: a new access token, the sign-in is over, or the server could not be reached. */
+type Renewal = { token: string } | 'ended' | 'offline';
+
 /**
- * Holds the signed-in session (JWT + user) in a signal and in localStorage.
- * There is no refresh token: when the access token expires the user signs in again.
+ * Holds the signed-in session (access token + user) in a signal and in localStorage.
+ *
+ * The access token lasts 15 minutes. When it has expired, the next API call or guard renews it
+ * with the refresh cookie ({@link accessToken}); the user notices nothing. The sign-in ends when
+ * the server refuses to renew it: after 30 days without using the app ("keep me signed in"),
+ * when the browser was closed (otherwise), after signing out, or when the account is suspended.
  */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -53,47 +78,81 @@ export class AuthService {
   readonly isAuthenticated = computed(() => this._session() !== null);
   readonly homeRoute = computed(() => homeRouteFor(this.role()));
 
-  private expiryTimer: ReturnType<typeof setTimeout> | null = null;
+  private renewal: Promise<Renewal> | null = null;
 
   constructor() {
-    this.setSession(readStoredSession());
+    let stored = readStoredSession();
+    if (stored?.remember === false && browserWasClosed()) {
+      // A sign-in without "keep me signed in" from before the browser was closed: it has ended.
+      stored = null;
+      writeStoredSession(null);
+    }
+    this._session.set(stored);
 
-    // Keep tabs in sync: signing out in one tab signs out the others.
+    // Keep tabs in sync: signing in, renewing or signing out in one tab applies to the others.
     const onStorage = (event: StorageEvent) => {
       if (event.key === SESSION_STORAGE_KEY) {
         this.setSession(readStoredSession(), false);
       }
     };
     globalThis.addEventListener?.('storage', onStorage);
-    inject(DestroyRef).onDestroy(() => {
-      globalThis.removeEventListener?.('storage', onStorage);
-      this.clearTimer();
-    });
+    inject(DestroyRef).onDestroy(() => globalThis.removeEventListener?.('storage', onStorage));
   }
 
-  /** The bearer token, or null when signed out or expired. Never returns an expired token. */
+  /** The access token, or null when signed out or when it has expired (see {@link accessToken}). */
   token(): string | null {
     const session = this._session();
-    if (!session) {
-      return null;
+    return session && !isExpired(session) ? session.token : null;
+  }
+
+  /**
+   * A usable access token: the current one, or a renewed one when it has expired. Null when signed
+   * out, when the sign-in has ended (users on a protected page are then sent to sign in), or when
+   * the server can't be reached (the user stays signed in and the next call tries again).
+   */
+  accessToken(): Promise<string | null> {
+    const token = this.token();
+    if (token || !this._session()) {
+      return Promise.resolve(token);
     }
-    if (isExpired(session)) {
-      this.setSession(null);
-      return null;
+    return this.renew(true);
+  }
+
+  /**
+   * The API rejected `rejected` although it had not expired (for example after a server key
+   * change). Returns a token to retry with, or null.
+   */
+  renewAfterRejection(rejected: string): Promise<string | null> {
+    const current = this.token();
+    if (current && current !== rejected) {
+      return Promise.resolve(current);
     }
-    return session.token;
+    return this._session() ? this.renew(true) : Promise.resolve(null);
+  }
+
+  /** For route guards: whether the user is signed in, renewing an expired token first. Never navigates. */
+  ensureSignedIn(): boolean | Promise<boolean> {
+    if (!this._session()) {
+      return false;
+    }
+    if (this.token()) {
+      return true;
+    }
+    return this.renew(false).then(() => this._session() !== null);
   }
 
   login(request: LoginRequest): Observable<UserSummary> {
+    const remember = request.rememberMe === true;
     return this.api.post<AuthResponse>('/auth/login', request).pipe(
-      tap((res) => this.start(res)),
+      tap((res) => this.start(res, remember)),
       map((res) => res.user),
     );
   }
 
   register(request: RegisterRequest): Observable<UserSummary> {
+    const remember = request.rememberMe === true;
     return this.api.post<AuthResponse>('/auth/register', request).pipe(
-      tap((res) => this.start(res)),
+      tap((res) => this.start(res, remember)),
       map((res) => res.user),
     );
   }
@@ -111,17 +170,22 @@ export class AuthService {
     }
   }
 
-  /** Signs out locally. The API is stateless, so there is no server call. */
+  /**
+   * Signs out on this device: forgets the session at once, and asks the server to end the sign-in
+   * and remove the refresh cookie (without waiting for the answer).
+   */
   logout(redirectTo: string | null = '/'): void {
     this.setSession(null);
+    clearBrowserSessionCookie();
+    this.api.post<null>('/auth/logout', null, { headers: { ...APP_HEADERS } }).subscribe({ error: () => undefined });
     if (redirectTo !== null) {
       void this.router.navigateByUrl(redirectTo);
     }
   }
 
   /**
-   * Ends the session because the token expired or the API rejected it. Users on a protected page
-   * are sent to /login (and back afterwards); users on a public page simply become signed out.
+   * Ends the session because the API rejected it. Users on a protected page are sent to /login
+   * (and back afterwards); users on a public page simply become signed out.
    */
   endSession(): void {
     if (!this._session()) {
@@ -131,39 +195,65 @@ export class AuthService {
     this.redirectIfProtected();
   }
 
-  private start(res: AuthResponse): void {
-    this.setSession({ token: res.accessToken, expiresAt: res.expiresAt, user: res.user });
+  private start(res: AuthResponse, remember: boolean): void {
+    if (!remember) {
+      setBrowserSessionCookie();
+    }
+    this.setSession({ token: res.accessToken, expiresAt: res.expiresAt, user: res.user, remember });
   }
 
   private setSession(session: Session | null, persist = true): void {
-    const valid = session && !isExpired(session) ? session : null;
-    this._session.set(valid);
+    this._session.set(session);
     if (persist) {
-      writeStoredSession(valid);
+      writeStoredSession(session);
     }
-    this.scheduleExpiry(valid);
   }
 
-  private scheduleExpiry(session: Session | null): void {
-    this.clearTimer();
-    if (!session) {
-      return;
-    }
-    const delay = Date.parse(session.expiresAt) - EXPIRY_SKEW_MS - Date.now();
-    this.expiryTimer = setTimeout(
-      () => {
-        if (this._session() === session) {
-          this.endSession();
+  /** One renewal at a time in this tab; callers that arrive meanwhile share its result. */
+  private renew(redirectWhenEnded: boolean): Promise<string | null> {
+    this.renewal ??= this.runRenewal().finally(() => (this.renewal = null));
+    return this.renewal.then((outcome) => {
+      if (outcome === 'ended') {
+        if (redirectWhenEnded) {
+          this.redirectIfProtected();
         }
-      },
-      Math.max(0, Math.min(delay, MAX_TIMER_MS)),
-    );
+        return null;
+      }
+      return outcome === 'offline' ? null : outcome.token;
+    });
   }
 
-  private clearTimer(): void {
-    if (this.expiryTimer !== null) {
-      clearTimeout(this.expiryTimer);
-      this.expiryTimer = null;
+  private runRenewal(): Promise<Renewal> {
+    const started = this._session();
+    if (!started) {
+      return Promise.resolve('ended');
+    }
+    const locks = globalThis.navigator?.locks;
+    return locks ? locks.request(RENEW_LOCK, () => this.renewOnce(started)) : this.renewOnce(started);
+  }
+
+  private async renewOnce(started: Session): Promise<Renewal> {
+    // While this tab waited for the lock, another tab may have renewed already: use its token.
+    const stored = readStoredSession();
+    if (stored && stored.token !== started.token && !isExpired(stored)) {
+      this.setSession(stored, false);
+      return { token: stored.token };
+    }
+    try {
+      const res = await firstValueFrom(
+        this.api.post<AuthResponse>('/auth/refresh', null, { headers: { ...APP_HEADERS } }),
+      );
+      if (!this._session()) {
+        return 'ended'; // signed out while the request was on its way
+      }
+      this.start(res, started.remember !== false);
+      return { token: res.accessToken };
+    } catch (err: unknown) {
+      if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+        this.setSession(null);
+        return 'ended';
+      }
+      return 'offline';
     }
   }
 
@@ -195,9 +285,11 @@ function isSession(value: unknown): value is Session {
   return (
     typeof s.token === 'string' &&
     typeof s.expiresAt === 'string' &&
+    !Number.isNaN(Date.parse(s.expiresAt)) &&
     typeof s.user === 'object' &&
     s.user !== null &&
-    typeof s.user.role === 'string'
+    typeof s.user.role === 'string' &&
+    (s.remember === undefined || typeof s.remember === 'boolean')
   );
 }
 
@@ -223,5 +315,34 @@ function writeStoredSession(session: Session | null): void {
     }
   } catch {
     // Storage unavailable: the session lives only in memory for this tab.
+  }
+}
+
+function setBrowserSessionCookie(): void {
+  try {
+    const secure = globalThis.location?.protocol === 'https:' ? '; Secure' : '';
+    document.cookie = `${BROWSER_SESSION_COOKIE}=1; Path=/; SameSite=Strict${secure}`;
+  } catch {
+    // No cookies: nothing to mark. The server still ends the sign-in with the browser session.
+  }
+}
+
+function clearBrowserSessionCookie(): void {
+  try {
+    document.cookie = `${BROWSER_SESSION_COOKIE}=; Path=/; Max-Age=0; SameSite=Strict`;
+  } catch {
+    // No cookies: nothing to clear.
+  }
+}
+
+/** True when the browser-session cookie is gone although cookies work: the browser was closed since. */
+function browserWasClosed(): boolean {
+  try {
+    if (!globalThis.navigator?.cookieEnabled) {
+      return false;
+    }
+    return !document.cookie.split(';').some((part) => part.trim() === `${BROWSER_SESSION_COOKIE}=1`);
+  } catch {
+    return false;
   }
 }
