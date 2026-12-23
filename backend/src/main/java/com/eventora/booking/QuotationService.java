@@ -6,6 +6,7 @@ import com.eventora.booking.BookingDtos.LineItemRequest;
 import com.eventora.booking.BookingDtos.QuotationRequest;
 import com.eventora.booking.BookingSupport.Actor;
 import com.eventora.common.exception.ApiException;
+import com.eventora.notification.NotificationMessage;
 import com.eventora.notification.NotificationType;
 import com.eventora.quotation.Quotation;
 import com.eventora.quotation.QuotationRepository;
@@ -80,13 +81,12 @@ public class QuotationService {
         q.setTerms(request.terms() == null || request.terms().isBlank() ? null : request.terms().trim());
         items.forEach(item -> q.addLineItem(item.label().trim(), item.amount().setScale(2)));
         quotations.save(q);
-        support.move(b, BookingStatus.QUOTATION_SENT, actor.user(), "Quotation v" + version + " sent");
+        support.move(b, BookingStatus.QUOTATION_SENT, actor.user(), null, HistoryNote.QUOTATION_SENT, version);
 
-        support.notifyCustomer(b, NotificationType.QUOTATION_SENT,
-                (revised ? "Revised quotation for " : "Quotation for ") + b.getBookingRef(),
-                b.getVendorProfile().getBusinessName() + " quoted " + BookingSupport.rupees(amount)
-                        + (advance.signum() > 0 ? " with an advance of " + BookingSupport.rupees(advance) : "")
-                        + ". It is valid until " + BookingSupport.day(request.validUntil()) + ".");
+        String key = (revised ? "quotation.revised" : "quotation.sent") + (advance.signum() > 0 ? "WithAdvance" : "");
+        support.notifyCustomer(b, NotificationType.QUOTATION_SENT, NotificationMessage.of(key)
+                .text("ref", b.getBookingRef()).text("business", b.getVendorProfile().getBusinessName())
+                .money("amount", amount).money("advance", advance).date("day", request.validUntil()));
         return support.detail(b, actor);
     }
 
@@ -103,11 +103,11 @@ public class QuotationService {
         b.setAcceptedQuotation(q);
         b.setAgreedAmount(q.getAmount());
         b.setAdvanceAmount(q.getAdvanceAmount().signum() > 0 ? q.getAdvanceAmount() : null);
-        support.move(b, BookingStatus.ACCEPTED, actor.user(), "Quotation v" + q.getVersionNo() + " accepted");
+        support.move(b, BookingStatus.ACCEPTED, actor.user(), null, HistoryNote.QUOTATION_ACCEPTED, q.getVersionNo());
         support.refreshPayments(b);
-        support.notifyVendor(b, NotificationType.BOOKING_ACCEPTED, "Quotation accepted for " + b.getBookingRef(),
-                b.getCustomer().getFullName() + " accepted your quotation of " + BookingSupport.rupees(q.getAmount())
-                        + ". Confirm the booking next.");
+        support.notifyVendor(b, NotificationType.BOOKING_ACCEPTED, NotificationMessage.of("quotation.accepted")
+                .text("ref", b.getBookingRef()).text("customer", b.getCustomer().getFullName())
+                .money("amount", q.getAmount()));
         return support.detail(b, actor);
     }
 
@@ -119,10 +119,11 @@ public class QuotationService {
         String why = reason.trim();
         q.setStatus(QuotationStatus.DECLINED);
         b.setRejectionReason(why);
-        support.move(b, BookingStatus.REJECTED, actor.user(), "Quotation v" + q.getVersionNo() + " declined: " + why);
+        // The note keeps only the customer's words; the app writes "Quotation v2 declined" in the reader's language.
+        support.move(b, BookingStatus.REJECTED, actor.user(), why, HistoryNote.QUOTATION_DECLINED, q.getVersionNo());
         support.refreshPayments(b);
-        support.notifyVendor(b, NotificationType.QUOTATION_DECLINED, "Quotation declined for " + b.getBookingRef(),
-                b.getCustomer().getFullName() + " declined your quotation: " + why);
+        support.notifyVendor(b, NotificationType.QUOTATION_DECLINED, NotificationMessage.of("quotation.declined")
+                .text("ref", b.getBookingRef()).text("customer", b.getCustomer().getFullName()).text("reason", why));
         return support.detail(b, actor);
     }
 

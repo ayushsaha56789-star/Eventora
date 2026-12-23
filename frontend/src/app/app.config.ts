@@ -22,6 +22,7 @@ import { routes } from './app.routes';
 import { authInterceptor } from './core/auth/auth.interceptor';
 import { LanguageService } from './core/i18n/language.service';
 import { FallbackMissingTranslationHandler } from './core/i18n/missing-translation';
+import { languageInterceptor } from './core/i18n/language.interceptor';
 import { TranslatedTitleStrategy } from './core/i18n/translated-title.strategy';
 import { provideAppIcons } from './core/icons';
 import { setUpSectionLinks } from './core/scroll/section-links';
@@ -30,7 +31,7 @@ import { ThemeService } from './core/theme/theme.service';
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
+    provideHttpClient(withFetch(), withInterceptors([languageInterceptor, authInterceptor])),
     provideRouter(
       routes,
       withComponentInputBinding(),

@@ -5,13 +5,20 @@ import com.eventora.common.exception.ApiException;
 import com.eventora.user.UserService;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Locale;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** In-app notifications. They are written in the same transaction as the change they describe. */
+/**
+ * In-app notifications. They are written in the same transaction as the change they describe.
+ *
+ * <p>Notifications sent with a {@link NotificationMessage} are shown in the reader's language: the
+ * text is put together when they are read ({@link NotificationTexts}). Those sent as plain text are
+ * shown as written.
+ */
 @Service
 @RequiredArgsConstructor
 @Transactional
@@ -23,9 +30,12 @@ public class NotificationService {
 
     public record NotificationDto(Long id, NotificationType type, String title, String body, String link,
                                   Long bookingId, boolean read, Instant createdAt) {
-        static NotificationDto from(Notification n) {
-            return new NotificationDto(n.getId(), n.getType(), n.getTitle(), n.getBody(), n.getLink(),
-                    n.getBookingId(), n.getReadAt() != null, n.getCreatedAt());
+        /** In {@code locale} when the notification has a message code, otherwise as stored. */
+        static NotificationDto from(Notification n, Locale locale) {
+            NotificationTexts.Text text = NotificationTexts.render(n.getMessageKey(), n.getMessageArgs(), locale)
+                    .orElseGet(() -> new NotificationTexts.Text(n.getTitle(), n.getBody()));
+            return new NotificationDto(n.getId(), n.getType(), cut(text.title(), 160), cut(text.body(), 500),
+                    n.getLink(), n.getBookingId(), n.getReadAt() != null, n.getCreatedAt());
         }
     }
 
@@ -45,15 +55,39 @@ public class NotificationService {
         }
     }
 
+    /**
+     * Sends a notification shown in the reader's language. The English text is stored as well.
+     *
+     * @throws IllegalStateException if the message code is unknown or a value it needs is missing
+     */
+    public void send(Long userId, NotificationType type, NotificationMessage message, String link, Long bookingId) {
+        NotificationTexts.Text english = NotificationTexts.render(message.key(), message.args(), Locale.ROOT)
+                .orElseThrow(() -> new IllegalStateException(
+                        "Notification text " + message.key() + " is unknown or misses a value"));
+        Notification n = new Notification(userId, type, cut(english.title(), 160), cut(english.body(), 500),
+                cut(link, 300), bookingId);
+        n.setMessageKey(message.key());
+        n.setMessageArgs(message.args());
+        notifications.save(n);
+    }
+
+    /** Like {@link #send(Long, NotificationType, NotificationMessage, String, Long)}, collapsed as {@link #sendCollapsed}. */
+    public void sendCollapsed(Long userId, NotificationType type, NotificationMessage message, String link,
+                              Long bookingId) {
+        if (!notifications.existsByUserIdAndBookingIdAndTypeAndReadAtIsNull(userId, bookingId, type)) {
+            send(userId, type, message, link, bookingId);
+        }
+    }
+
     public void markReadForBooking(Long userId, Long bookingId, NotificationType type) {
         notifications.markReadForBooking(userId, bookingId, type, clock.instant());
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<NotificationDto> list(Long userId, int page, int size) {
+    public PageResponse<NotificationDto> list(Long userId, int page, int size, Locale locale) {
         users.requireActive(userId);
         PageRequest request = PageRequest.of(page, size, Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id")));
-        return PageResponse.of(notifications.findByUserId(userId, request), NotificationDto::from);
+        return PageResponse.of(notifications.findByUserId(userId, request), n -> NotificationDto.from(n, locale));
     }
 
     @Transactional(readOnly = true)
@@ -62,14 +96,14 @@ public class NotificationService {
         return new UnreadCountDto(notifications.countByUserIdAndReadAtIsNull(userId));
     }
 
-    public NotificationDto markRead(Long userId, Long id) {
+    public NotificationDto markRead(Long userId, Long id, Locale locale) {
         users.requireActive(userId);
         Notification n = notifications.findByIdAndUserId(id, userId)
                 .orElseThrow(() -> ApiException.notFound("Notification"));
         if (n.getReadAt() == null) {
             n.setReadAt(clock.instant());
         }
-        return NotificationDto.from(n);
+        return NotificationDto.from(n, locale);
     }
 
     public MarkedReadDto markAllRead(Long userId) {

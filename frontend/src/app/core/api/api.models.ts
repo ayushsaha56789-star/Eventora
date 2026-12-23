@@ -545,9 +545,16 @@ export interface BookingHistoryEntry {
   toStatus: BookingStatus;
   /** Null if the account was deleted. */
   changedBy: Party | null;
+  /** Someone's own words (a reason, a vendor's note). Notes the server writes are `noteCode`. */
   note: string | null;
+  /** What the server noted about a quotation, shown in the reader's language. Older servers leave it out. */
+  noteCode?: HistoryNoteCode | null;
+  /** The quotation the `noteCode` is about. */
+  quotationVersion?: number | null;
   createdAt: string;
 }
+
+export type HistoryNoteCode = 'QUOTATION_SENT' | 'QUOTATION_ACCEPTED' | 'QUOTATION_DECLINED';
 
 export type PaymentKind = 'ADVANCE' | 'INSTALMENT' | 'FINAL' | 'REFUND';
 /** How the money was said to move. Eventora records payments; it never processes them. */

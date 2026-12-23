@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  computed,
   ElementRef,
   afterNextRender,
   inject,
@@ -16,6 +17,7 @@ import { LucideDynamicIcon } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Observable, Subscription, finalize } from 'rxjs';
 import { ApiError, toApiError } from '../../core/api/api-error';
+import { LanguageService } from '../../core/i18n/language.service';
 import { notBlank } from '../../shared/forms/validators';
 
 /**
@@ -82,7 +84,7 @@ export class ActionRunner {
       <svg lucideIcon="circle-exclamation-point" [size]="18" class="mt-0.5 shrink-0"></svg>
       <p class="min-w-0 flex-1 font-medium">
         {{ err.i18nKey | translate: { fallback: err.message } }}
-        @if (showServerMessage() && err.code !== 'VALIDATION_FAILED' && err.code !== 'NETWORK') {
+        @if (showServerMessage() && english() && err.code !== 'VALIDATION_FAILED' && err.code !== 'NETWORK') {
           <span class="mt-1 block text-xs font-normal text-ink-soft">{{ err.message }}</span>
         }
       </p>
@@ -97,9 +99,15 @@ export class ActionRunner {
 })
 export class ActionErrorAlert {
   readonly error = input.required<ApiError>();
-  /** Also show the server's (English) explanation, for errors that carry amounts or dates. */
+  /**
+   * Also show the server's explanation, for errors that carry amounts or dates. It is written in
+   * English, so only English pages show it; the forms show their limits in the page's language.
+   */
   readonly showServerMessage = input(false);
   readonly refresh = output<void>();
+
+  private readonly language = inject(LanguageService);
+  protected readonly english = computed(() => this.language.current() === 'en');
 
   protected stale(): boolean {
     return STALE_CODES.has(this.error().code);

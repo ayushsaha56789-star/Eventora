@@ -7,6 +7,7 @@ import com.eventora.common.exception.ApiException;
 import com.eventora.message.Message;
 import com.eventora.message.MessageRepository;
 import com.eventora.notification.NotificationService;
+import com.eventora.notification.NotificationMessage;
 import com.eventora.notification.NotificationType;
 import java.time.Clock;
 import java.util.ArrayList;
@@ -57,9 +58,9 @@ public class MessageService {
         }
         Message m = messages.save(new Message(b, actor.user(), body));
         // One unread notification per booking at a time, so a burst of messages does not flood the bell.
-        support.notifyOtherCollapsed(b, actor, NotificationType.MESSAGE_RECEIVED,
-                "New message about " + b.getBookingRef(),
-                BookingSupport.who(b, actor) + ": " + BookingSupport.truncate(body, 140));
+        support.notifyOtherCollapsed(b, actor, NotificationType.MESSAGE_RECEIVED, NotificationMessage.of("message.received")
+                .text("ref", b.getBookingRef()).text("who", BookingSupport.who(b, actor))
+                .text("message", BookingSupport.truncate(body, 140)));
         return MessageDto.from(m, b, actor);
     }
 }

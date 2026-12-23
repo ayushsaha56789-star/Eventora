@@ -17,7 +17,29 @@ function entry(changes: Partial<BookingHistoryEntry>): BookingHistoryEntry {
 }
 
 describe('systemNote', () => {
-  it('reads the notes the server writes when a quotation is sent, accepted or declined', () => {
+  it("reads the server's note codes, with the customer's reason as written", () => {
+    expect(systemNote(entry({ noteCode: 'QUOTATION_SENT', quotationVersion: 3 }))).toEqual({
+      key: 'bookings.timeline.note.quotationSent',
+      version: '3',
+      reason: null,
+    });
+    expect(systemNote(entry({ toStatus: 'ACCEPTED', noteCode: 'QUOTATION_ACCEPTED', quotationVersion: 2 }))).toEqual({
+      key: 'bookings.timeline.note.quotationAccepted',
+      version: '2',
+      reason: null,
+    });
+    expect(
+      systemNote(entry({ toStatus: 'REJECTED', noteCode: 'QUOTATION_DECLINED', quotationVersion: 1, note: 'Quotation v9 sent' })),
+    ).toEqual({ key: 'bookings.timeline.note.quotationDeclined', version: '1', reason: 'Quotation v9 sent' });
+    expect(
+      systemNote(entry({ toStatus: 'REJECTED', noteCode: 'QUOTATION_DECLINED', quotationVersion: 1, note: '  ' }))?.reason,
+    ).toBeNull();
+    // A code this version doesn't know, or one without its version, leaves the note as written.
+    expect(systemNote(entry({ noteCode: 'SOMETHING_NEW' as never, quotationVersion: 1, note: 'Hello' }))).toBeNull();
+    expect(systemNote(entry({ noteCode: 'QUOTATION_SENT', quotationVersion: null }))).toBeNull();
+  });
+
+  it('reads the English notes older servers wrote when a quotation is sent, accepted or declined', () => {
     expect(systemNote(entry({ toStatus: 'QUOTATION_SENT', note: 'Quotation v1 sent' }))).toEqual({
       key: 'bookings.timeline.note.quotationSent',
       version: '1',
@@ -62,6 +84,7 @@ describe('BookingTimeline in Hindi', () => {
       entry({ toStatus: 'QUOTATION_SENT', note: 'Quotation v1 sent' }),
       entry({ fromStatus: 'QUOTATION_SENT', toStatus: 'REJECTED', changedBy: 'CUSTOMER', note: 'Quotation v1 declined: Over our budget.' }),
       entry({ fromStatus: 'REJECTED', toStatus: 'CANCELLED', changedBy: 'VENDOR', note: 'Quotation v1 sent' }),
+      entry({ toStatus: 'QUOTATION_SENT', noteCode: 'QUOTATION_SENT', quotationVersion: 2 }),
     ]);
     await fixture.whenStable();
     const items = [...(fixture.nativeElement as HTMLElement).querySelectorAll('li')].map((li) => li.textContent!.replace(/\s+/g, ' '));
@@ -72,5 +95,7 @@ describe('BookingTimeline in Hindi', () => {
     expect(items[2]).toContain('“Over our budget.”');
     expect(items[2]).not.toContain('declined');
     expect(items[3]).toContain('“Quotation v1 sent”');
+    expect(items[4]).toContain('कोटेशन v2 भेजा गया।');
+    expect(items[4]).not.toContain('“');
   });
 });

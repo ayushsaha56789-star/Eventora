@@ -272,5 +272,10 @@ describe('invitationViewOf', () => {
       city: 'Pune',
       demo: true,
     });
+
+    // A listed type's code, so the card can name it in the guest's language.
+    const coded = { ...page, event: { ...page.event, eventTypeCode: 'WEDDING' } };
+    expect(invitationViewOf(coded).eventTypeCode).toBe('WEDDING');
+    expect(invitationViewOf({ ...page, event: { ...page.event, eventTypeCode: null } }).eventTypeCode).toBeNull();
   });
 });

@@ -6,6 +6,7 @@ import com.eventora.booking.BookingDtos.RecordPaymentRequest;
 import com.eventora.booking.BookingDtos.RefundRequest;
 import com.eventora.booking.BookingSupport.Actor;
 import com.eventora.common.exception.ApiException;
+import com.eventora.notification.NotificationMessage;
 import com.eventora.notification.NotificationType;
 import com.eventora.payment.Payment;
 import com.eventora.payment.PaymentKind;
@@ -13,7 +14,6 @@ import com.eventora.payment.PaymentRecordStatus;
 import com.eventora.payment.PaymentRepository;
 import java.math.BigDecimal;
 import java.time.Clock;
-import java.util.Locale;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -62,15 +62,14 @@ public class PaymentService {
         payments.save(p);
         support.refreshPayments(b);
 
-        String method = label(request.method().name());
         if (byVendor) {
-            support.notifyCustomer(b, NotificationType.PAYMENT_CONFIRMED, "Payment recorded for " + b.getBookingRef(),
-                    b.getVendorProfile().getBusinessName() + " recorded a payment of " + BookingSupport.rupees(amount)
-                            + " (" + method + ").");
+            support.notifyCustomer(b, NotificationType.PAYMENT_CONFIRMED, NotificationMessage.of("payment.recordedByVendor")
+                    .text("ref", b.getBookingRef()).text("business", b.getVendorProfile().getBusinessName())
+                    .money("amount", amount).method("method", request.method()));
         } else {
-            support.notifyVendor(b, NotificationType.PAYMENT_RECORDED, "Payment to confirm for " + b.getBookingRef(),
-                    b.getCustomer().getFullName() + " recorded a payment of " + BookingSupport.rupees(amount) + " ("
-                            + method + "). Confirm it once you have received it.");
+            support.notifyVendor(b, NotificationType.PAYMENT_RECORDED, NotificationMessage.of("payment.recordedByCustomer")
+                    .text("ref", b.getBookingRef()).text("customer", b.getCustomer().getFullName())
+                    .money("amount", amount).method("method", request.method()));
         }
         return support.detail(b, actor);
     }
@@ -83,9 +82,9 @@ public class PaymentService {
         requireWithinAgreed(b, p.getAmount(), p.getId());
         p.setStatus(PaymentRecordStatus.CONFIRMED);
         support.refreshPayments(b);
-        support.notifyCustomer(b, NotificationType.PAYMENT_CONFIRMED, "Payment confirmed for " + b.getBookingRef(),
-                b.getVendorProfile().getBusinessName() + " confirmed your payment of "
-                        + BookingSupport.rupees(p.getAmount()) + ".");
+        support.notifyCustomer(b, NotificationType.PAYMENT_CONFIRMED, NotificationMessage.of("payment.confirmed")
+                .text("ref", b.getBookingRef()).text("business", b.getVendorProfile().getBusinessName())
+                .money("amount", p.getAmount()));
         return support.detail(b, actor);
     }
 
@@ -97,9 +96,10 @@ public class PaymentService {
         p.setStatus(PaymentRecordStatus.FAILED);
         support.refreshPayments(b);
         String why = blankToNull(note);
-        support.notifyCustomer(b, NotificationType.PAYMENT_REJECTED, "Payment not confirmed for " + b.getBookingRef(),
-                b.getVendorProfile().getBusinessName() + " has not received your payment of "
-                        + BookingSupport.rupees(p.getAmount()) + (why == null ? "." : ": " + why));
+        support.notifyCustomer(b, NotificationType.PAYMENT_REJECTED,
+                NotificationMessage.of(why == null ? "payment.notReceived" : "payment.notReceivedWithReason")
+                        .text("ref", b.getBookingRef()).text("business", b.getVendorProfile().getBusinessName())
+                        .money("amount", p.getAmount()).text("reason", why));
         return support.detail(b, actor);
     }
 
@@ -129,8 +129,9 @@ public class PaymentService {
         refund.setNote(blankToNull(request.note()));
         payments.save(refund);
         support.refreshPayments(b);
-        support.notifyCustomer(b, NotificationType.PAYMENT_REFUNDED, "Refund recorded for " + b.getBookingRef(),
-                b.getVendorProfile().getBusinessName() + " recorded a refund of " + BookingSupport.rupees(amount) + ".");
+        support.notifyCustomer(b, NotificationType.PAYMENT_REFUNDED, NotificationMessage.of("payment.refunded")
+                .text("ref", b.getBookingRef()).text("business", b.getVendorProfile().getBusinessName())
+                .money("amount", amount));
         return support.detail(b, actor);
     }
 
@@ -179,15 +180,6 @@ public class PaymentService {
                     + BookingSupport.rupees(b.getAgreedAmount()) + ". The most that can be recorded now is "
                     + BookingSupport.rupees(room) + ".");
         }
-    }
-
-    private static String label(String method) {
-        return switch (method) {
-            case "UPI" -> "UPI";
-            case "BANK_TRANSFER" -> "bank transfer";
-            case "SIMULATED" -> "simulated";
-            default -> method.toLowerCase(Locale.ROOT);
-        };
     }
 
     private static String blankToNull(String value) {

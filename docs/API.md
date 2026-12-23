@@ -2,6 +2,7 @@
 
 - Base path is `/api`.
 - Live documentation: Swagger UI at `http://localhost:8080/swagger-ui.html`.
+- Language: text the server writes for the reader (notifications) follows `Accept-Language`: Hindi for `hi`, English otherwise. The app sends the page's language with every call.
 
 **Access column:** `public` · `auth` = any logged-in user · `C` customer · `V` vendor · `A` admin · `member` = OWNER/EDITOR/VIEWER of the event (writes need OWNER or EDITOR).
 
@@ -156,7 +157,7 @@ The frontend for these is built: the **Team** tab of each event (`/app/events/:i
 | POST | `/api/bookings/{id}/confirm` | V | ACCEPTED → CONFIRMED. Locks the vendor, then checks for overlaps (409 `BOOKING_CONFLICT`); the database's exclusion constraint backs this up | ✅ |
 | POST | `/api/bookings/{id}/complete` | V | CONFIRMED → COMPLETED, once the booking has started (409 `TOO_EARLY_TO_COMPLETE`) | ✅ |
 | POST | `/api/bookings/{id}/cancel` | party | → CANCELLED, with a reason. A vendor rejects open requests instead (409 `USE_REJECT`) | ✅ |
-| GET | `/api/bookings/{id}/history` | party | Status audit trail | ✅ |
+| GET | `/api/bookings/{id}/history` | party | Status audit trail: `{fromStatus, toStatus, changedBy, note, noteCode, quotationVersion, createdAt}`. What the server notes itself is a `noteCode` (`QUOTATION_SENT`, `QUOTATION_ACCEPTED`, `QUOTATION_DECLINED`) with the quotation's `quotationVersion`, for the app to write in the reader's language; both are null otherwise. `note` is only ever someone's own words, such as the reason for declining | ✅ |
 
 ## /api/quotations
 | Method | Path | Access | Purpose | Status |
@@ -179,9 +180,9 @@ Payments are **simulated**: they record what the two parties say happened, and n
 | Method | Path | Access | Purpose | Status |
 |---|---|---|---|---|
 | GET/POST | `/api/bookings/{id}/messages` | party | The booking's message thread. Reading it marks the other party's messages as read | ✅ |
-| GET | `/api/notifications` | auth | My notifications, newest first (paged) | ✅ |
+| GET | `/api/notifications` | auth | My notifications, newest first (paged). `title` and `body` are written in the language of `Accept-Language` (Hindi for `hi`, else English). Notifications saved before message codes existed stay in English | ✅ |
 | GET | `/api/notifications/unread-count` | auth | Badge count | ✅ |
-| POST | `/api/notifications/{id}/read` · `/read-all` | auth | Mark one or all as read | ✅ |
+| POST | `/api/notifications/{id}/read` · `/read-all` | auth | Mark one or all as read. Marking one returns it, in the language of `Accept-Language` | ✅ |
 
 ## /api/budgets and /api/expenses
 | Method | Path | Access | Purpose | Status |

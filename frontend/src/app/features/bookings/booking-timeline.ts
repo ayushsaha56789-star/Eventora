@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
-import { BookingHistoryEntry, BookingStatus, Party } from '../../core/api/api.models';
+import { BookingHistoryEntry, BookingStatus, HistoryNoteCode, Party } from '../../core/api/api.models';
 import { EvDateTimePipe } from '../../shared/pipes/date-time.pipes';
 
 const STATUS_ICONS: Record<BookingStatus, string> = {
@@ -22,7 +22,14 @@ export interface SystemNote {
   reason: string | null;
 }
 
-/** The status change each server-written note comes with, and its translation key. */
+/** The translation key for each note code the server sends. */
+const NOTE_KEYS: Record<HistoryNoteCode, string> = {
+  QUOTATION_SENT: 'bookings.timeline.note.quotationSent',
+  QUOTATION_ACCEPTED: 'bookings.timeline.note.quotationAccepted',
+  QUOTATION_DECLINED: 'bookings.timeline.note.quotationDeclined',
+};
+
+/** Older servers wrote the note as an English sentence: the status change each came with, and its key. */
 const SYSTEM_NOTES: Partial<Record<BookingStatus, { pattern: RegExp; key: string }>> = {
   QUOTATION_SENT: { pattern: /^Quotation v(\d+) sent$/, key: 'bookings.timeline.note.quotationSent' },
   ACCEPTED: { pattern: /^Quotation v(\d+) accepted$/, key: 'bookings.timeline.note.quotationAccepted' },
@@ -30,11 +37,17 @@ const SYSTEM_NOTES: Partial<Record<BookingStatus, { pattern: RegExp; key: string
 };
 
 /**
- * The server writes "Quotation v2 sent", "… accepted" and "… declined: <reason>" in English
- * (QuotationService). Those, and only on the status change they belong to, are read here; any
- * other note is someone's own words and is shown as written.
+ * What the server noted about a quotation, to show in the reader's language. The server sends a
+ * `noteCode` and the quotation's version; `note` is then only the customer's reason, if any.
+ * Older servers wrote "Quotation v2 sent", "… accepted" and "… declined: <reason>" in English
+ * instead: those, and only on the status change they belong to, are read too. Any other note is
+ * someone's own words and is shown as written.
  */
 export function systemNote(h: BookingHistoryEntry): SystemNote | null {
+  const coded = h.noteCode ? NOTE_KEYS[h.noteCode] : undefined;
+  if (coded && h.quotationVersion != null) {
+    return { key: coded, version: String(h.quotationVersion), reason: h.note?.trim() ? h.note : null };
+  }
   const known = SYSTEM_NOTES[h.toStatus];
   const match = h.note && known ? known.pattern.exec(h.note) : null;
   return match && known ? { key: known.key, version: match[1], reason: match[2] ?? null } : null;

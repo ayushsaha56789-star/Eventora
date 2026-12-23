@@ -47,8 +47,18 @@ public class BookingStatusHistory {
     @JoinColumn(name = "changed_by")
     private User changedBy;
 
+    /** What a person wrote: a reason for declining, rejecting or cancelling. */
     @Column(length = 500)
     private String note;
+
+    /** A note the server wrote itself, shown in the reader's language; null for most changes. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "note_code", length = 40)
+    private HistoryNote noteCode;
+
+    /** The quotation's version, set with {@code noteCode}. */
+    @Column(name = "quotation_version")
+    private Integer quotationVersion;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -60,6 +70,13 @@ public class BookingStatusHistory {
         this.toStatus = toStatus;
         this.changedBy = changedBy;
         this.note = note;
+    }
+
+    public BookingStatusHistory(Booking booking, BookingStatus fromStatus, BookingStatus toStatus, User changedBy,
+                                String note, HistoryNote noteCode, Integer quotationVersion) {
+        this(booking, fromStatus, toStatus, changedBy, note);
+        this.noteCode = noteCode;
+        this.quotationVersion = quotationVersion;
     }
 
     @PrePersist

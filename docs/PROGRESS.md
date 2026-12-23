@@ -457,7 +457,13 @@ Five optional follow-ups, done one at a time. Only these touch the backend; the 
   - A suspended account is signed out everywhere at its next renewal. A role change applies within 15 minutes.
   - Flyway now accepts a lower migration number after a higher one (`out-of-order`), because V8 is on GitHub before the parked V7.
   - Tests: 117 backend tests (11 new), 1,085 frontend unit tests, and 2 new browser tests (renewing after the access token runs out; closing the browser without "keep me signed in").
-- [ ] Server text in the reader's language.
+- [x] **Server text in the reader's language.**
+  - Notifications are saved as a message code with its values, next to the English text. The server writes the title and body when they are read, in the language the app asks for (`Accept-Language`: Hindi for `hi`, English otherwise). The app sends the page's language with every API call, so switching the language switches the notifications too. Texts: `backend/src/main/resources/i18n/notifications.properties` and `notifications_hi.properties`, with the same keys and placeholders (a test checks).
+  - Amounts the server writes are grouped the Indian way, as on the pages: ₹1,50,000. Before, ₹1 lakh or more came out as ₹150,000.
+  - Booking history notes about quotations are codes with the quotation's version (`noteCode`, `quotationVersion`), and the timeline writes them in the page's language; `note` keeps only the customer's own reason. Migration `V9__server_text_codes.sql` gives the existing English notes their codes, and the timeline still reads the old sentences from an older server.
+  - The guest's RSVP page names a listed event type in the guest's language when the RSVP answer carries its code (`eventTypeCode`). That answer comes from the parked Phase 4 backend, which has the code locally.
+  - On a Hindi page, the server's English field messages become "यह वैल्यू जाँचें।", and the English explanation under some booking errors is left out. The forms check the same rules before sending and show their limits in Hindi.
+  - Tests: 129 backend tests (12 new), 1,093 frontend unit tests (8 new), and the 52 browser tests pass.
 - [ ] Emails (optional, off by default).
 - [ ] UPI pay links.
 - [ ] Deployment settings for free hosting.
@@ -484,7 +490,7 @@ Five optional follow-ups, done one at a time. Only these touch the backend; the 
 - **Compare picks stay on one device.** They are kept in the browser (`localStorage`), not in the account. Favourites are saved in the database.
 - **Offline means the app itself, not your data.** Without a connection the app opens and pages load, but nothing can be viewed or saved until the connection is back. This is on purpose, so old bookings or payments are never shown as current. The background videos aren't stored for offline use.
 - **Installing on iPhone and iPad** is done from Safari's Share menu with "Add to Home Screen". iOS shows no install prompt of its own.
-- **Some text written by the server is in English.** Notification titles and texts, and the event type on a guest's RSVP page, arrive from the server in English, so they stay English on a Hindi page. Backend follow-ups: send notifications as a message code with values (or write them in the reader's chosen language), send the event type code in the public RSVP answer, and keep a code with booking history notes instead of English sentences.
+- **Older notifications stay in English.** Notifications saved before the follow-up "Server text in the reader's language" have no message code, so they are shown as they were written. Error explanations from the server are English too; Hindi pages show their own wording instead.
 - **The service worker needs HTTPS** (or `localhost`) once deployed. Free hosts such as GitHub Pages, Netlify or Render provide it.
 - **Browser tests run in Chromium only**, and cover only what the committed backend supports. Firefox and Safari aren't tested automatically.
 - **The sign-in limit behind a proxy.** The backend counts failed sign-ins per email and connection address. Behind a reverse proxy every request has the proxy's address, so someone who knows an account's email can keep it from signing in for up to 15 minutes. The fix (trusting `X-Forwarded-For` only from a known proxy) is a backend follow-up. See [SECURITY.md](SECURITY.md#open-items).

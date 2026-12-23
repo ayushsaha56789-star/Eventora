@@ -323,6 +323,8 @@ export interface RsvpPage {
   event: {
     /** The event type's name (or the host's own name for a custom type). */
     eventType: string;
+    /** A listed event type's code, so its name can follow the guest's language; null for the host's own type. */
+    eventTypeCode?: string | null;
     date: string;
     startTime: string | null;
     endTime: string | null;

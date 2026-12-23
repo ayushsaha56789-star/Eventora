@@ -1,8 +1,9 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, InjectionToken, inject } from '@angular/core';
+import { TranslateService } from '@ngx-translate/core';
 import { Observable, catchError, map, throwError } from 'rxjs';
 import { ApiResponse } from './api.models';
-import { toApiError } from './api-error';
+import { ApiError, toApiError } from './api-error';
 
 /**
  * Base URL of the REST API. In development `ng serve` proxies `/api` to the Spring Boot backend
@@ -24,6 +25,8 @@ export interface RequestOptions {
 @Injectable({ providedIn: 'root' })
 export class ApiClient {
   private readonly http = inject(HttpClient);
+  /** Optional so the client works without translations (for example in some tests). */
+  private readonly translate = inject(TranslateService, { optional: true });
   readonly baseUrl = inject(API_BASE_URL);
 
   get<T>(path: string, query?: QueryParams): Observable<T> {
@@ -58,8 +61,24 @@ export class ApiClient {
   private unwrap<T>(request: Observable<ApiResponse<T>>): Observable<T> {
     return request.pipe(
       map((res) => res.data),
-      catchError((err: unknown) => throwError(() => toApiError(err))),
+      catchError((err: unknown) => throwError(() => this.inPageLanguage(toApiError(err)))),
     );
+  }
+
+  /**
+   * The server writes its field messages in English. On a page in another language each becomes
+   * "Check this value." in that language, so forms show no English; the forms check the same
+   * rules before sending, with their own messages, so the server rarely has to.
+   */
+  private inPageLanguage(error: ApiError): ApiError {
+    const lang = this.translate?.getCurrentLang();
+    const names = Object.keys(error.fields);
+    if (!this.translate || !lang || lang === 'en' || names.length === 0) {
+      return error;
+    }
+    const text = String(this.translate.instant('validation.invalid'));
+    const fields = Object.fromEntries(names.map((name) => [name, text]));
+    return new ApiError(error.status, error.code, error.message, fields, error.requestId);
   }
 }
 

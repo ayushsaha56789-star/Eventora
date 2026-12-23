@@ -10,12 +10,22 @@ import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
-/** An in-app notification. Free: nothing is sent by email, SMS or WhatsApp. */
+/**
+ * An in-app notification. Free: nothing is sent by email, SMS or WhatsApp.
+ *
+ * <p>{@code messageKey} and {@code messageArgs} say what it means (see {@link NotificationMessage}), so
+ * it can be shown in the reader's language. {@code title} and {@code body} hold the English text,
+ * shown for notifications from before message codes existed.
+ */
 @Getter
 @Setter
 @Entity
@@ -46,6 +56,15 @@ public class Notification {
 
     @Column(name = "booking_id")
     private Long bookingId;
+
+    /** A key in i18n/notifications.properties (without .title or .body), or null for older notifications. */
+    @Column(name = "message_key", length = 80)
+    private String messageKey;
+
+    /** The values for {@code messageKey}, each as "kind:name=value". */
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    @Column(name = "message_args", nullable = false, columnDefinition = "text[]")
+    private List<String> messageArgs = new ArrayList<>();
 
     @Column(name = "read_at")
     private Instant readAt;

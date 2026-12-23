@@ -170,12 +170,17 @@ public final class BookingDtos {
         }
     }
 
-    /** {@code changedBy} is CUSTOMER or VENDOR, or null if the account was deleted. */
+    /**
+     * {@code changedBy} is CUSTOMER or VENDOR, or null if the account was deleted. {@code note} is what
+     * a person wrote; {@code noteCode} (with {@code quotationVersion}) a note from the server, for the
+     * app to write in the reader's language.
+     */
     public record HistoryDto(BookingStatus fromStatus, BookingStatus toStatus, Party changedBy, String note,
-                             Instant createdAt) {
+                             HistoryNote noteCode, Integer quotationVersion, Instant createdAt) {
         static HistoryDto from(BookingStatusHistory h, Booking b) {
             return new HistoryDto(h.getFromStatus(), h.getToStatus(), partyOf(b, h.getChangedBy() == null ? null
-                    : h.getChangedBy().getId()), h.getNote(), h.getCreatedAt());
+                    : h.getChangedBy().getId()), h.getNote(), h.getNoteCode(), h.getQuotationVersion(),
+                    h.getCreatedAt());
         }
     }
 

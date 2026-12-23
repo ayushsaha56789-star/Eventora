@@ -14,6 +14,7 @@ import com.eventora.event.Event;
 import com.eventora.event.EventService;
 import com.eventora.event.EventStatus;
 import com.eventora.message.MessageRepository;
+import com.eventora.notification.NotificationMessage;
 import com.eventora.notification.NotificationType;
 import com.eventora.quotation.Quotation;
 import com.eventora.quotation.QuotationRepository;
@@ -136,10 +137,11 @@ public class BookingService {
         bookings.saveAndFlush(b);
         support.recordCreated(b, actor.user());
 
-        String what = pkg == null ? "a quotation" : "\"" + pkg.getName() + "\"";
-        support.notifyVendor(b, NotificationType.BOOKING_REQUESTED, "New booking request " + b.getBookingRef(),
-                actor.user().getFullName() + " asked for " + what + " for " + event.getTitle() + " on "
-                        + BookingSupport.day(event.getEventDate()) + ".");
+        NotificationMessage requested = pkg == null ? NotificationMessage.of("booking.requested.quotation")
+                : NotificationMessage.of("booking.requested.package").text("package", pkg.getName());
+        support.notifyVendor(b, NotificationType.BOOKING_REQUESTED, requested.text("ref", b.getBookingRef())
+                .text("customer", actor.user().getFullName()).text("event", event.getTitle())
+                .date("day", event.getEventDate()));
         return support.detail(b, actor);
     }
 
@@ -203,9 +205,9 @@ public class BookingService {
         b.setAdvanceAmount(null);
         support.move(b, BookingStatus.ACCEPTED, actor.user(), null);
         support.refreshPayments(b);
-        support.notifyCustomer(b, NotificationType.BOOKING_ACCEPTED, "Booking " + b.getBookingRef() + " accepted",
-                b.getVendorProfile().getBusinessName() + " accepted your request for "
-                        + BookingSupport.rupees(b.getAgreedAmount()) + ". They will confirm it next.");
+        support.notifyCustomer(b, NotificationType.BOOKING_ACCEPTED, NotificationMessage.of("booking.accepted")
+                .text("ref", b.getBookingRef()).text("business", b.getVendorProfile().getBusinessName())
+                .money("amount", b.getAgreedAmount()));
         return support.detail(b, actor);
     }
 
@@ -218,8 +220,9 @@ public class BookingService {
         b.setRejectionReason(why);
         support.move(b, BookingStatus.REJECTED, actor.user(), why);
         support.refreshPayments(b);
-        support.notifyCustomer(b, NotificationType.BOOKING_REJECTED, "Booking " + b.getBookingRef() + " declined",
-                b.getVendorProfile().getBusinessName() + " cannot take this booking: " + why);
+        support.notifyCustomer(b, NotificationType.BOOKING_REJECTED, NotificationMessage.of("booking.declined")
+                .text("ref", b.getBookingRef()).text("business", b.getVendorProfile().getBusinessName())
+                .text("reason", why));
         return support.detail(b, actor);
     }
 
@@ -240,9 +243,9 @@ public class BookingService {
         support.move(b, BookingStatus.CONFIRMED, actor.user(), null);
         // Flush now so the exclusion constraint is checked inside this call (mapped to BOOKING_CONFLICT).
         bookings.flush();
-        support.notifyCustomer(b, NotificationType.BOOKING_CONFIRMED, "Booking " + b.getBookingRef() + " confirmed",
-                b.getVendorProfile().getBusinessName() + " confirmed your booking for "
-                        + BookingSupport.day(IndiaTime.dateOf(b.getStartAt())) + ".");
+        support.notifyCustomer(b, NotificationType.BOOKING_CONFIRMED, NotificationMessage.of("booking.confirmed")
+                .text("ref", b.getBookingRef()).text("business", b.getVendorProfile().getBusinessName())
+                .date("day", IndiaTime.dateOf(b.getStartAt())));
         return support.detail(b, actor);
     }
 
@@ -255,8 +258,8 @@ public class BookingService {
                     "A booking can be marked complete once it has started.");
         }
         support.move(b, BookingStatus.COMPLETED, actor.user(), null);
-        support.notifyCustomer(b, NotificationType.BOOKING_COMPLETED, "Booking " + b.getBookingRef() + " completed",
-                b.getVendorProfile().getBusinessName() + " marked your booking as completed.");
+        support.notifyCustomer(b, NotificationType.BOOKING_COMPLETED, NotificationMessage.of("booking.completed")
+                .text("ref", b.getBookingRef()).text("business", b.getVendorProfile().getBusinessName()));
         return support.detail(b, actor);
     }
 
@@ -280,8 +283,8 @@ public class BookingService {
         b.setCancelReason(why);
         support.move(b, BookingStatus.CANCELLED, actor.user(), why);
         support.refreshPayments(b);
-        support.notifyOther(b, actor, NotificationType.BOOKING_CANCELLED, "Booking " + b.getBookingRef() + " cancelled",
-                BookingSupport.who(b, actor) + " cancelled the booking: " + why);
+        support.notifyOther(b, actor, NotificationType.BOOKING_CANCELLED, NotificationMessage.of("booking.cancelled")
+                .text("ref", b.getBookingRef()).text("who", BookingSupport.who(b, actor)).text("reason", why));
         return support.detail(b, actor);
     }
 

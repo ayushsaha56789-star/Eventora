@@ -9,7 +9,9 @@ import com.eventora.booking.BookingDtos.QuotationDto;
 import com.eventora.common.exception.ApiException;
 import com.eventora.common.time.IndiaTime;
 import com.eventora.message.MessageRepository;
+import com.eventora.notification.NotificationMessage;
 import com.eventora.notification.NotificationService;
+import com.eventora.notification.NotificationTexts;
 import com.eventora.notification.NotificationType;
 import com.eventora.payment.Payment;
 import com.eventora.payment.PaymentRepository;
@@ -23,7 +25,6 @@ import com.eventora.vendor.VendorProfile;
 import com.eventora.vendor.VendorProfileRepository;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.text.NumberFormat;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -125,6 +126,11 @@ class BookingSupport {
 
     /** Checks the move against {@link BookingStateMachine}, applies it and writes a history row. */
     void move(Booking b, BookingStatus to, User by, String note) {
+        move(b, to, by, note, null, null);
+    }
+
+    /** As {@link #move(Booking, BookingStatus, User, String)}, with a note from the server about a quotation. */
+    void move(Booking b, BookingStatus to, User by, String note, HistoryNote code, Integer quotationVersion) {
         BookingStatus from = b.getStatus();
         BookingStateMachine.check(from, to);
         b.setStatus(to);
@@ -136,7 +142,7 @@ class BookingSupport {
             default -> {
             }
         }
-        history.save(new BookingStatusHistory(b, from, to, by, truncate(note, 500)));
+        history.save(new BookingStatusHistory(b, from, to, by, truncate(note, 500), code, quotationVersion));
     }
 
     /** Writes the first history row of a new booking (no status, then REQUESTED). */
@@ -184,29 +190,31 @@ class BookingSupport {
 
     // ----- Notifications -----
 
-    void notifyCustomer(Booking b, NotificationType type, String title, String body) {
-        notifications.send(b.getCustomer().getId(), type, title, body, "/app/bookings/" + b.getId(), b.getId());
+    // Each one is shown in the reader's language (see i18n/notifications.properties).
+
+    void notifyCustomer(Booking b, NotificationType type, NotificationMessage message) {
+        notifications.send(b.getCustomer().getId(), type, message, "/app/bookings/" + b.getId(), b.getId());
     }
 
-    void notifyVendor(Booking b, NotificationType type, String title, String body) {
-        notifications.send(b.getVendorProfile().getUser().getId(), type, title, body, "/vendor/bookings/" + b.getId(),
+    void notifyVendor(Booking b, NotificationType type, NotificationMessage message) {
+        notifications.send(b.getVendorProfile().getUser().getId(), type, message, "/vendor/bookings/" + b.getId(),
                 b.getId());
     }
 
     /** Notifies whoever is not {@code actor}. */
-    void notifyOther(Booking b, Actor actor, NotificationType type, String title, String body) {
+    void notifyOther(Booking b, Actor actor, NotificationType type, NotificationMessage message) {
         if (actor.party() == Party.CUSTOMER) {
-            notifyVendor(b, type, title, body);
+            notifyVendor(b, type, message);
         } else {
-            notifyCustomer(b, type, title, body);
+            notifyCustomer(b, type, message);
         }
     }
 
-    void notifyOtherCollapsed(Booking b, Actor actor, NotificationType type, String title, String body) {
+    void notifyOtherCollapsed(Booking b, Actor actor, NotificationType type, NotificationMessage message) {
         boolean toVendor = actor.party() == Party.CUSTOMER;
         Long userId = toVendor ? b.getVendorProfile().getUser().getId() : b.getCustomer().getId();
         String link = (toVendor ? "/vendor/bookings/" : "/app/bookings/") + b.getId();
-        notifications.sendCollapsed(userId, type, title, body, link, b.getId());
+        notifications.sendCollapsed(userId, type, message, link, b.getId());
     }
 
     static String truncate(String text, int max) {
@@ -218,10 +226,7 @@ class BookingSupport {
     }
 
     static String rupees(BigDecimal amount) {
-        NumberFormat format = NumberFormat.getNumberInstance(Locale.forLanguageTag("en-IN"));
-        format.setMinimumFractionDigits(amount.stripTrailingZeros().scale() > 0 ? 2 : 0);
-        format.setMaximumFractionDigits(2);
-        return "₹" + format.format(amount);
+        return NotificationTexts.rupees(amount);
     }
 
     static String who(Booking b, Actor actor) {

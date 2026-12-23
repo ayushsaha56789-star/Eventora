@@ -26,8 +26,8 @@ export function invitationViewOf(page: RsvpPageData): InvitationView {
   return {
     ...page.invitation,
     eventType: page.event.eventType,
-    // The RSVP answer carries the event type's name only, so a guest sees it as the server wrote it.
-    eventTypeCode: null,
+    // A listed type's code lets its name follow the guest's language; older servers send the name only.
+    eventTypeCode: page.event.eventTypeCode ?? null,
     date: page.event.date,
     startTime: page.event.startTime,
     endTime: page.event.endTime,
