@@ -3,8 +3,10 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { VendorDetail, VendorLocation } from '../../core/api/api.models';
-import { CITY_AREA_RADIUS_M, cityCentre, sameCity } from '../../core/geo/city-centres';
+import { AREA_LOCATION_RADIUS_M, CITY_AREA_RADIUS_M, cityCentre, sameCity } from '../../core/geo/city-centres';
 import { AreaMap, MapPlace } from '../../shared/ui/area-map';
+
+export { AREA_LOCATION_RADIUS_M };
 
 /** One city the vendor works in, as listed next to the map. */
 export interface WhereRow {
@@ -14,9 +16,6 @@ export interface WhereRow {
   /** Whether the map knows the city, so it can draw its approximate area. */
   mapped: boolean;
 }
-
-/** How far an `AREA` location reaches: a neighbourhood, never a street address. */
-export const AREA_LOCATION_RADIUS_M = 1_500;
 
 /** The base city first, then each other service area once (spellings like "Bangalore" merge). */
 export function whereRows(city: string, serviceAreas: readonly string[]): WhereRow[] {

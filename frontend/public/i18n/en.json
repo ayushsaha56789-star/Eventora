@@ -3567,7 +3567,11 @@
       "pin": "{{city}}: {{count}} vendors. Show only this city.",
       "pinOne": "{{city}}: {{count}} vendor. Show only this city.",
       "pinActive": "{{city}}: {{count}} vendors, filter on. Show all cities.",
-      "pinActiveOne": "{{city}}: {{count}} vendor, filter on. Show all cities."
+      "pinActiveOne": "{{city}}: {{count}} vendor, filter on. Show all cities.",
+      "located": "{{count}} of these vendors show where they are. Pick a vendor's pin on the map to open their page.",
+      "locatedOne": "{{count}} of these vendors shows where they are. Pick their pin on the map to open their page.",
+      "vendorExact": "{{name}}, exact spot. Open their page.",
+      "vendorNear": "{{name}}, rough area. Open their page."
     }
   }
 }

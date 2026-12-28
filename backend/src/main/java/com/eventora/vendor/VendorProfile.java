@@ -78,11 +78,33 @@ public class VendorProfile extends BaseEntity {
     @Column(length = 300)
     private String address;
 
-    @Column(precision = 9, scale = 6)
+    /**
+     * Where the business is, looked up from {@link #address} by the server (geocoding/GeocodingQueue,
+     * which writes these four columns itself). Not updatable here: a profile save never overwrites a
+     * lookup. Shown only through {@link VendorLocationDto#shownFor}.
+     */
+    @Setter(AccessLevel.NONE)
+    @Column(precision = 9, scale = 6, updatable = false)
     private BigDecimal latitude;
 
-    @Column(precision = 9, scale = 6)
+    @Setter(AccessLevel.NONE)
+    @Column(precision = 9, scale = 6, updatable = false)
     private BigDecimal longitude;
+
+    /** When {@link #address} was last looked up (found or not). */
+    @Setter(AccessLevel.NONE)
+    @Column(name = "geocoded_at", updatable = false)
+    private Instant geocodedAt;
+
+    /** {@link LocationQuery#hash} of the address and city that were looked up. */
+    @Setter(AccessLevel.NONE)
+    @Column(name = "geocode_query_hash", length = 64, updatable = false)
+    private String geocodeQueryHash;
+
+    /** How the location is shown: {@code AREA} (rounded, the default) or {@code EXACT}, the vendor's choice. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "location_precision", nullable = false, length = 10)
+    private LocationPrecision locationPrecision = LocationPrecision.AREA;
 
     @Column(length = 20)
     private String phone;

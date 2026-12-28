@@ -70,6 +70,23 @@ eventora:
     max-age: 2d
     # How often waiting emails are sent (ISO-8601).
     poll: PT30S
+  # Vendor locations for the maps, optional (docs/MAPS.md). Off: vendors have no location and the
+  # maps show approximate city areas. On: approved vendors' addresses are looked up with
+  # OpenStreetMap Nominatim, one request a second at most, once per address change.
+  geocoding:
+    enabled: ${EVENTORA_GEOCODING_ENABLED:false}
+    # Nominatim's own search, or a self-hosted copy.
+    url: ${EVENTORA_GEOCODING_URL:https://nominatim.openstreetmap.org/search}
+    # Sent with every request. Name this installation and how to reach whoever runs it (a web
+    # address). Blank: a generic Eventora name.
+    user-agent: ${EVENTORA_GEOCODING_USER_AGENT:}
+    # Countries to search (ISO 3166-1, separated by commas); blank for any.
+    country-codes: ${EVENTORA_GEOCODING_COUNTRIES:in}
+    # The least time between two requests (never under one second).
+    interval: 1s
+    # How often the database is checked for addresses to look up.
+    scan: 30s
+    timeout: 10s
   security:
     login:
       max-failures: 5

@@ -157,8 +157,36 @@ describe('VendorsPage', () => {
 
     root.querySelector<HTMLButtonElement>('[data-testid="view-map"]')!.click();
     root = await render();
-    // Only the view changed, so the same page of results stays and nothing is fetched again.
+    // Only the view changed, so the same page of results stays and isn't fetched again. The map
+    // asks for vendor pins around each city on the page, with the same filters (none here).
     expect(router.url).toBe('/vendors?page=2&view=map');
+    const pinRequests = http.match((r) => r.url === '/api/vendors/map');
+    expect(pinRequests.map((r) => r.request.params.keys())).toEqual([['bbox'], ['bbox']]);
+    expect(pinRequests.map((r) => r.request.params.get('bbox'))).toEqual([
+      '76.7100,28.1100,77.7100,29.1100',
+      '73.3600,18.0200,74.3600,19.0200',
+    ]);
+    // A failed area leaves its cities without pins; the rest still show.
+    pinRequests[0].flush(null, { status: 500, statusText: 'Server Error' });
+    pinRequests[1].flush(
+      ok({
+        pins: [
+          {
+            slug: 'a',
+            businessName: 'Pune Beats',
+            primaryCategory: testVendorCard('a').primaryCategory,
+            city: 'Pune',
+            location: { latitude: 18.52, longitude: 73.86, precision: 'AREA' },
+            demo: false,
+          },
+        ],
+        truncated: false,
+      }),
+    );
+    root = await render();
+    expect(root.querySelector('[data-testid="results-map-located"]')?.textContent).toContain(
+      '1 of these vendors shows where they are.',
+    );
     expect(viewButton('Map').getAttribute('aria-pressed')).toBe('true');
     const map = root.querySelector('[data-testid="results-map"]')!;
     expect(map.querySelector('[data-testid="map-consent"]')).not.toBeNull();

@@ -7,7 +7,7 @@ Eventora is an all-in-one event planning and booking platform. Customers plan ev
 **Works today, end to end:**
 - signing up and in as a customer, vendor or admin;
 - the home page;
-- the vendor marketplace with search and filters, vendor profiles with packages and busy days, and maps of the cities a vendor works in;
+- the vendor marketplace with search and filters, vendor profiles with packages and busy days, and maps of the cities a vendor works in, with vendor pins from their address when the optional lookup is on ([docs/MAPS.md](docs/MAPS.md));
 - favourites and package comparison;
 - planning events, with the planning tools: a budget with expenses and a CSV export, a checklist with suggested tasks, a guest list, an invitation, and RSVP links that guests answer without an account, plus calendar files;
 - the booking workflow: a quotation request, the vendor's quote, acceptance, confirmation, and a recorded advance. Payments are records: the customer can pay a vendor by UPI link or QR code, straight to the vendor's bank, and Eventora never handles the money;
@@ -133,6 +133,7 @@ Key documents:
 - [docs/API.md](docs/API.md): REST endpoints
 - [docs/BOOKING_WORKFLOW.md](docs/BOOKING_WORKFLOW.md): booking and payment statuses and their allowed transitions
 - [docs/UI_PAGES.md](docs/UI_PAGES.md): page list
+- [docs/MAPS.md](docs/MAPS.md): the maps, and the optional lookup of vendor locations with OpenStreetMap Nominatim
 - [docs/TESTING.md](docs/TESTING.md): the backend, unit and browser tests, and CI
 - [docs/SECURITY.md](docs/SECURITY.md): how accounts and data are protected, the security review, and how to report a problem
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): putting it online: the one-container image, optional free hosting on Render and Neon, or your own server with its settings, web server rules and security headers
@@ -152,6 +153,7 @@ All settings live in `.env` (see [.env.example](.env.example)) or in environment
 | `EVENTORA_DEMO_DATA` | `true` in `dev` | Load the demo accounts and fictional vendors |
 | `GEMINI_API_KEY` | empty | Optional, Phase 6. The AI assistant is disabled without it |
 | `EVENTORA_MAIL` | `off` (`log` in `dev`) | Optional notification emails: `off`, `log` or `smtp`. With `smtp`, also `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` and `EVENTORA_APP_URL`. See [docs/EMAIL.md](docs/EMAIL.md) |
+| `EVENTORA_GEOCODING_ENABLED` | `false` | Optional vendor pins on the maps: looks up approved vendors' addresses with OpenStreetMap Nominatim, one a second at most. Set `EVENTORA_GEOCODING_USER_AGENT` to name your installation. See [docs/MAPS.md](docs/MAPS.md) |
 | `EVENTORA_WEB_DIR` | empty | A folder with the built frontend, for the backend to serve it too. The Docker image sets it. Environment variable only, not read from `.env`. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#the-one-container-image) |
 | `SERVER_FORWARDHEADERSSTRATEGY` | empty | `native` behind a proxy on a private network (Render, nginx), so the sign-in limit and HSTS see the visitor's address and HTTPS. Environment variable only, not read from `.env`. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#behind-a-proxy-the-visitors-address-and-https) |
 

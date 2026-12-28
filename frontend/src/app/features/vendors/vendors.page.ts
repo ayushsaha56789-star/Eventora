@@ -13,14 +13,15 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
-import { EVENT_GROUPS, VENDOR_SORTS, VendorSearchParams } from '../../core/api/api.models';
+import { catchError, forkJoin, map, of } from 'rxjs';
+import { EVENT_GROUPS, VENDOR_SORTS, VendorMap, VendorMapPin, VendorSearchParams } from '../../core/api/api.models';
 import { ApiError, toApiError } from '../../core/api/api-error';
 import { CatalogApi, VendorApi } from '../../core/api/eventora-api';
 import { CITY_SUGGESTIONS } from '../../core/cities';
 import { formatInr } from '../../core/format/price';
 import { EmptyState, ErrorState } from '../../shared/ui/status-blocks';
 import { VendorCard } from '../../shared/ui/vendor-card';
-import { ResultsMap } from './results-map';
+import { ResultsMap, mapBoxes } from './results-map';
 import {
   GUESTS_MAX,
   PRICE_MAX,
@@ -130,6 +131,31 @@ export class VendorsPage {
     const err = this.results.error();
     return err ? toApiError(err) : null;
   });
+
+  /**
+   * Vendor pins for the map view, around the cities of the page of results. Asked for only while
+   * the map is shown. Without them (an older server, or a failed request) the map shows cities only.
+   */
+  protected readonly mapPins = rxResource({
+    params: () => {
+      // While new results load, wait for them, so the pins match the page of cards.
+      if (!this.mapView() || !this.results.hasValue() || this.results.isLoading()) {
+        return undefined;
+      }
+      const { q, category, eventType, city, minPrice, maxPrice, guests, rating } = this.searchParams();
+      const boxes = mapBoxes(this.results.value().items);
+      return boxes.length
+        ? { filters: { q, category, eventType, city, minPrice, maxPrice, guests, rating }, boxes }
+        : undefined;
+    },
+    stream: ({ params }) =>
+      forkJoin(
+        params.boxes.map((box) =>
+          this.vendorsApi.map(params.filters, box).pipe(catchError(() => of<VendorMap>({ pins: [], truncated: false }))),
+        ),
+      ).pipe(map((maps) => maps.flatMap((m) => m.pins))),
+  });
+  protected readonly pins = computed<VendorMapPin[]>(() => (this.mapPins.hasValue() ? this.mapPins.value() : []));
 
   protected readonly vendorCategories = rxResource({ stream: () => this.catalog.vendorCategories() });
   protected readonly eventCategories = rxResource({ stream: () => this.catalog.eventCategories() });
@@ -281,6 +307,11 @@ export class VendorsPage {
   /** A city chosen on the map becomes the city filter (null clears it). */
   protected setCity(city: string | null): void {
     this.navigate({ city });
+  }
+
+  /** A vendor chosen on the map: open their page. */
+  protected openVendor(slug: string): void {
+    void this.router.navigate(['/vendors', slug]);
   }
 
   protected goToPage(page: number): void {

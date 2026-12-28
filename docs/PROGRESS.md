@@ -416,7 +416,7 @@ The admin sidebar now links every admin tool, and the overview has a shortcut to
   - vendor names are written into pins as text, never as markup;
   - English and Hindi; unit tests with a fake Leaflet (`src/testing/fake-leaflet.ts`), and a browser check on a production build: consent, tiles, choosing a city, the vendor page, blocked tiles, offline, dark mode, Hindi, and no sideways scrolling at 1280 and 412 px;
   - started in another session, then reviewed, finished and tested here.
-  - **Waiting for the backend:** the server doesn't send vendor coordinates yet, so maps use built-in public city centres. The contract for a vendor's own location (`location` on `GET /api/vendors/{slug}`) and for `GET /api/vendors/map` is in `API.md`.
+  - **Vendor pins from the server since B5:** a vendor's own location (`location` on `GET /api/vendors/{slug}`) and `GET /api/vendors/map`, see [Backend phases](#backend-phases-b0-to-b7) and [MAPS.md](MAPS.md). Without a location, maps use built-in public city centres.
 - [x] The vendor page's "See packages" and "See on map" links and the event guide's budget link now stop just below the header like the other section links. Before, they stopped 192 px down, because their sections added a second gap on top of the one the page keeps for in-page links.
 - [x] The "Some map pictures didn't load" notice now sits just below the map instead of over it, where it covered the zoom buttons and the top pins.
 - [x] Tests: 1,042 frontend unit tests pass in total, of which 37 are new for maps. The production build is clean.
@@ -509,7 +509,12 @@ The plan for the rest of the backend is in [BACKEND_PLAN.md](BACKEND_PLAN.md): e
 - [ ] B2: vendor studio (product phase 5), migration V12.
 - [ ] B3: admin and complaints (product phase 7), migration V13.
 - [ ] B4: planning together (product phase 8), migration V14.
-- [ ] B5: maps from the vendor's address (product phase 8), migration V15.
+- [x] **B5: maps from the vendor's address (product phase 8), migration V15** (2026-12-28). See [MAPS.md](MAPS.md):
+  - `GET /api/vendors/{slug}` has `location` and the new `GET /api/vendors/map?bbox=` returns up to 200 pins with the search filters. The results map pins the vendors of the current page, and a pin opens their page; the vendor page draws its own pin;
+  - the server looks up addresses with OpenStreetMap Nominatim, only when `EVENTORA_GEOCODING_ENABLED=true`: one queue, at most one request a second, an identifying User-Agent, only the address and city sent, once per address change, with backoff and pauses on errors;
+  - privacy: `AREA` (the default) is rounded to about 1 km on the server, and the map search compares the rounded point. A location is shown only for the address it was looked up for. Demo vendors have none;
+  - not yet: vendors can't save an address or choose `EXACT` in the app until B2's profile form;
+  - tests: 52 new backend tests (298 in total pass), with a stub Nominatim server and a fake clock for the one-a-second queue; 5 new frontend unit tests (1,120 in total pass), and the results page test now covers the pin requests.
 - [ ] B6: the AI assistant (product phase 6), migration V16.
 - [ ] B7: final checks against the real server.
 
@@ -529,7 +534,7 @@ The plan for the rest of the backend is in [BACKEND_PLAN.md](BACKEND_PLAN.md): e
 - **The rating filter finds no vendors yet.** No vendor has verified reviews until the Phase 5 review endpoints are built, and the page says so instead of showing invented ratings.
 - **Most Phase 5 vendor tools wait for their backend.** The messages inbox works today, and the calendar and services pages show real read-only data. Editing the profile, photos, services, blocked days, earnings and reviews goes live when the Phase 5 endpoints are built.
 - **The server parts of Phases 6 to 8 aren't built yet.** The AI assistant, the admin tools (apart from the overview's counts), complaints and planning together say they aren't available on this server, and change nothing.
-- **Maps place vendors by city.** Until the backend sends vendor coordinates, maps use public city centres, drawn as approximate areas.
+- **Maps mostly place vendors by city.** Vendor pins need geocoding turned on (off by default), and an approved vendor with an address. Vendors can't save an address in the app until B2, and the demo vendors have none, so the demo shows approximate city areas only. See [MAPS.md](MAPS.md#limits).
 - **Compare picks stay on one device.** They are kept in the browser (`localStorage`), not in the account. Favourites are saved in the database.
 - **Offline means the app itself, not your data.** Without a connection the app opens and pages load, but nothing can be viewed or saved until the connection is back. This is on purpose, so old bookings or payments are never shown as current. The background videos aren't stored for offline use.
 - **Installing on iPhone and iPad** is done from Safari's Share menu with "Add to Home Screen". iOS shows no install prompt of its own.

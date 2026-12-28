@@ -9,6 +9,9 @@ export interface LatLng {
  */
 export const CITY_AREA_RADIUS_M = 12_000;
 
+/** How far an `AREA` vendor location reaches: a neighbourhood, never a street address. */
+export const AREA_LOCATION_RADIUS_M = 1_500;
+
 /**
  * Public, approximate centres of Indian cities, used to show which cities a vendor works in until
  * the server sends real coordinates (`location` on a vendor). Keys are lower case.

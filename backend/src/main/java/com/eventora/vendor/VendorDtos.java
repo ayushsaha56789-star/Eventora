@@ -67,14 +67,17 @@ public final class VendorDtos {
     /**
      * The public vendor profile. The vendor's phone number and email address are not part of it:
      * customers reach vendors through booking requests (Phase 3), so contact details stay private.
-     * {@code ratingAvg} is null until there are published reviews (Phase 5).
+     * {@code ratingAvg} is null until there are published reviews (Phase 5). {@code location} is
+     * null unless the vendor's address has been looked up: rounded to about 1 km unless the vendor
+     * chose to show the exact point. The address itself is never part of it.
      */
     public record VendorDetailDto(String slug, String businessName, String tagline, String description, String city,
                                   List<String> serviceAreas, VendorCategoryDto primaryCategory,
                                   List<VendorCategoryDto> categories, Integer yearsInBusiness, String website,
                                   String instagram, BigDecimal startingPrice, PriceUnit startingPriceUnit,
                                   boolean featured, BigDecimal ratingAvg, int reviewCount, String coverImageUrl,
-                                  String logoUrl, String cancellationPolicy, List<ServiceDto> services, boolean demo) {
+                                  String logoUrl, String cancellationPolicy, List<ServiceDto> services, boolean demo,
+                                  VendorLocationDto location) {
         public static VendorDetailDto from(VendorProfile v) {
             List<VendorCategoryDto> categories = v.getCategories().stream()
                     .sorted(Comparator.comparingInt(c -> c.getSortOrder()))
@@ -90,7 +93,8 @@ public final class VendorDtos {
                     v.getCity(), areas, VendorCategoryDto.from(v.getPrimaryCategory()), categories,
                     v.getYearsInBusiness(), v.getWebsite(), v.getInstagram(), v.getStartingPrice(),
                     v.getStartingPriceUnit(), v.isFeatured(), v.getRatingAvg(), v.getReviewCount(),
-                    v.getCoverImageUrl(), v.getLogoUrl(), v.getCancellationPolicy(), services, v.isDemo());
+                    v.getCoverImageUrl(), v.getLogoUrl(), v.getCancellationPolicy(), services, v.isDemo(),
+                    VendorLocationDto.shownFor(v));
         }
     }
 

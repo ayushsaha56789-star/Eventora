@@ -278,7 +278,13 @@
     @if (pageData.items.length) {
       @if (mapView()) {
         <div class="mt-8">
-          <ev-results-map [vendors]="pageData.items" [city]="searchParams().city" (citySelect)="setCity($event)" />
+          <ev-results-map
+            [vendors]="pageData.items"
+            [pins]="pins()"
+            [city]="searchParams().city"
+            (citySelect)="setCity($event)"
+            (vendorSelect)="openVendor($event)"
+          />
         </div>
       }
       <div

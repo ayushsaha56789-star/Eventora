@@ -55,23 +55,24 @@ The response envelope and error format are described in [ARCHITECTURE.md](ARCHIT
 | GET | `/api/vendors/{slug}` | public | Vendor detail: profile, categories, service areas, active services with packages (cheapest first), cancellation policy and rating summary. The slug ignores case. Phone, email and address are **not** returned; customers reach vendors through a booking request (P3). Gallery media arrive in P5 | ✅ |
 | GET | `/api/vendors/{slug}/reviews` | public | Paged reviews, with verified first | P5 |
 | GET | `/api/vendors/{slug}/availability?from&to` | public | Busy days for the date picker: blocked days and confirmed booking times only, nothing about customers. Defaults to the next 60 days; at most 92 days at a time | ✅ |
-| GET | `/api/vendors/map?bbox=` | public | Vendor pins inside a map area. `bbox` is `west,south,east,north` in degrees. Takes the same filters as `/api/vendors`. Each pin: `slug`, `businessName`, `primaryCategory`, `city`, `location` (see below). Vendors without a shown location are left out. The frontend doesn't call this yet: its results map groups the current page by city | P8 |
+| GET | `/api/vendors/map?bbox=` | public | Vendor pins inside a map area: `{pins, truncated}`.<br>`bbox` is `west,south,east,north` in degrees: four plain decimals (no exponents), in range, west < east, south < north, at most 5° each way. Anything else is 400 `VALIDATION_FAILED` on `fields.bbox`.<br>Takes the same filters as `/api/vendors` (`q`, `category`, `eventType`, `city`, `minPrice`, `maxPrice`, `guests`, `rating`); no sort or paging.<br>Each pin: `slug`, `businessName`, `primaryCategory`, `city`, `location` (see below), `demo`. Vendors without a shown location are left out. At most 200 pins, recommended first; `truncated` is true when more matched. The area is compared with the **shown** point, so a small area can't find the stored point of an `AREA` location.<br>The results map asks for the areas around the cities on the current page and pins the vendors of that page | ✅ |
 | GET | `/api/vendors/me` | V | Own business profile and verification status | ✅ |
 | PUT | `/api/vendors/me` | V | Update the business profile | P5 |
 | PUT | `/api/vendors/me/categories` · `/service-areas` | V | Set categories and areas | P5 |
 | POST/DELETE | `/api/vendors/me/media` | V | Upload or remove photos (validated) | P5 |
 | GET | `/api/vendors/me/stats` | V | Bookings, earnings, rating trend | P5 |
 
-**Vendor location (P8, frontend ready, not on the server yet).** `GET /api/vendors/{slug}` will gain an optional `location`:
+**Vendor location (B5, ✅).** `GET /api/vendors/{slug}` and the map pins have an optional `location`:
 
 ```json
-"location": { "latitude": 18.5204, "longitude": 73.8567, "precision": "AREA" }
+"location": { "latitude": 18.52, "longitude": 73.86, "precision": "AREA" }
 ```
 
 - `precision` is `EXACT` or `AREA`. The frontend draws `EXACT` as a pin and `AREA` as a circle about 1.5 km across.
-- `location` is `null` (or missing) unless the vendor chooses to show it. `EXACT` only when the vendor picks it; the default is `AREA`, rounded to about 1 km on the server, so a home business never shows its street.
-- The server geocodes the vendor's address itself with OpenStreetMap Nominatim: once per address change, cached in the database, at most 1 request per second, with an identifying User-Agent, as Nominatim's usage policy asks. The browser never calls Nominatim.
-- Until then, maps show approximate city areas from a built-in list of public city centres, and say so.
+- `AREA` is the default. The server rounds it to 0.01° (about 1 km) before sending it, so a home business never shows its street; the stored point never leaves the server. `EXACT` (the point as looked up) only when the vendor picks it. Vendors can't pick it yet: the choice arrives with the studio profile (B2).
+- `location` is missing until the server has looked up the vendor's **current** address and city. It is missing for demo vendors, vendors without an address, when geocoding is off (the default), and after an address change until the new address is looked up.
+- The server looks up addresses itself with OpenStreetMap Nominatim, only when `EVENTORA_GEOCODING_ENABLED=true`: once per address change, cached in the database, at most 1 request per second, with an identifying User-Agent, as Nominatim's usage policy asks. Only the address and city are sent. The browser never calls Nominatim. See [MAPS.md](MAPS.md).
+- Without a location, maps show approximate city areas from a built-in list of public city centres, and say so.
 
 ## /api/services and /api/packages
 | Method | Path | Access | Purpose | Status |

@@ -19,6 +19,7 @@ import {
   Favourite,
   FavouriteStatus,
   HomeFeed,
+  MapBox,
   Page,
   PlannedEvent,
   QuotationRequest,
@@ -31,6 +32,8 @@ import {
   VendorCategory,
   VendorDashboard,
   VendorDetail,
+  VendorMap,
+  VendorMapFilters,
   VendorSearchParams,
 } from './api.models';
 
@@ -81,6 +84,12 @@ export class VendorApi {
 
   detail(slug: string): Observable<VendorDetail> {
     return this.api.get<VendorDetail>(`/vendors/${encodeURIComponent(slug)}`);
+  }
+
+  /** Vendors matching the filters whose shown location is inside the area. */
+  map(filters: VendorMapFilters, box: MapBox): Observable<VendorMap> {
+    const bbox = [box.west, box.south, box.east, box.north].map((n) => n.toFixed(4)).join(',');
+    return this.api.get<VendorMap>('/vendors/map', { ...filters, bbox });
   }
 
   myDashboard(): Observable<VendorDashboard> {

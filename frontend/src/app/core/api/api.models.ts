@@ -257,8 +257,9 @@ export interface VendorDetail {
   services: VendorService[];
   demo: boolean;
   /**
-   * Where the business is, when the vendor has saved an address (planned for P8, see docs/API.md).
-   * Missing or null on servers that don't send it yet; the page then shows approximate city areas.
+   * Where the business is, once the server has looked up the vendor's saved address (see
+   * docs/MAPS.md). Missing when there is no address, the lookup is off or hasn't run yet, or the
+   * address changed since; the page then shows approximate city areas.
    */
   location?: VendorLocation | null;
 }
@@ -272,6 +273,34 @@ export interface VendorLocation {
   latitude: number;
   longitude: number;
   precision: 'EXACT' | 'AREA';
+}
+
+/** A map area in degrees. The server takes at most 5 degrees each way. */
+export interface MapBox {
+  west: number;
+  south: number;
+  east: number;
+  north: number;
+}
+
+/** The search filters that also apply to the map (no sort or paging). */
+export type VendorMapFilters = Omit<VendorSearchParams, 'sort' | 'page' | 'size'>;
+
+/** A vendor with a location inside the map area, from GET /vendors/map. */
+export interface VendorMapPin {
+  slug: string;
+  businessName: string;
+  primaryCategory: VendorCategory;
+  city: string;
+  location: VendorLocation;
+  demo: boolean;
+}
+
+export interface VendorMap {
+  /** At most 200, recommended first. */
+  pins: VendorMapPin[];
+  /** True when more vendors matched than were sent. */
+  truncated: boolean;
 }
 
 /** A package returned by GET /packages/compare, with its vendor. */
