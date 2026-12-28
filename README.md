@@ -2,21 +2,20 @@
 
 Eventora is an all-in-one event planning and booking platform. Customers plan events (birthdays, weddings, college fests, pujas, office parties and more), find vendors, compare them and book them. Vendors manage their services, packages, availability and bookings. Admins verify vendors and moderate the platform.
 
-> **Status:** the frontend is complete for every phase. The backend on GitHub covers Phases 0 to 3; the server parts of Phases 4 to 8 are still to come. A page whose server part isn't merged yet says so ("Next server update") and saves nothing, rather than pretending to work. Details are in [docs/PROGRESS.md](docs/PROGRESS.md) and its [known limitations](docs/PROGRESS.md#known-limitations-current).
+> **Status:** the frontend is complete for every phase. The backend on GitHub covers Phases 0 to 4; the server parts of Phases 5 to 8 are still to come, in the order of [docs/BACKEND_PLAN.md](docs/BACKEND_PLAN.md). A page whose server part isn't merged yet says so ("Next server update") and saves nothing, rather than pretending to work. Details are in [docs/PROGRESS.md](docs/PROGRESS.md) and its [known limitations](docs/PROGRESS.md#known-limitations-current).
 
 **Works today, end to end:**
 - signing up and in as a customer, vendor or admin;
 - the home page;
 - the vendor marketplace with search and filters, vendor profiles with packages and busy days, and maps of the cities a vendor works in;
 - favourites and package comparison;
-- planning events;
+- planning events, with the planning tools: a budget with expenses and a CSV export, a checklist with suggested tasks, a guest list, an invitation, and RSVP links that guests answer without an account, plus calendar files;
 - the booking workflow: a quotation request, the vendor's quote, acceptance, confirmation, and a recorded advance. Payments are records: the customer can pay a vendor by UPI link or QR code, straight to the vendor's bank, and Eventora never handles the money;
 - messages between customer and vendor, and in-app notifications;
 - the vendor's bookings inbox and the admin overview;
 - English and Hindi, light and dark themes, and an installable app.
 
 **Built in the frontend, waiting for the server part:**
-- the planning tools: budget, checklist, guests, invitations, RSVP and calendar export (Phase 4);
 - the vendor's profile, photo, service, calendar, earnings and review tools (Phase 5);
 - the AI assistant (Phase 6);
 - the admin tools and complaints (Phase 7);
@@ -110,7 +109,8 @@ The browser tests start their own backend (embedded database, demo data) and ser
 
 ```
 backend/     Spring Boot API: auth, users, catalogue, vendors, home feed, events, bookings,
-             quotations, payments (records only), messages, notifications; Flyway migrations
+             quotations, payments (records only), messages, notifications, planning tools
+             (budget, checklist, guests, invitations, RSVP, calendar files); Flyway migrations
 frontend/    Angular app: the public site, the customer's planning space, the vendor studio and
              the admin area, in English and Hindi
 e2e/         Playwright browser tests, with their own package.json

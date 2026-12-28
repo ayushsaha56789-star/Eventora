@@ -83,6 +83,11 @@ eventora:
       reuse-grace: 30s
       # HTTPS-only cookie. Set EVENTORA_COOKIE_SECURE=false only for plain-http runs (the dev profile does).
       cookie-secure: ${EVENTORA_COOKIE_SECURE:true}
+  # Public RSVP links: requests allowed per client address in each window.
+  rsvp:
+    max-views: 120
+    max-replies: 30
+    window: 10m
 
 springdoc:
   api-docs:

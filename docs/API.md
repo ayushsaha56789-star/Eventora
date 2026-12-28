@@ -93,7 +93,7 @@ The response envelope and error format are described in [ARCHITECTURE.md](ARCHIT
 |---|---|---|---|---|
 | GET/POST | `/api/events` | C | My events, soonest first / create an event (201). Rules: `eventType` is a code from `/api/categories/events` (`custom` needs `customCategoryName`); the date is today or later and within 3 years; `startTime` and `endTime` are both empty or both set, with the end after the start. At most 100 events (409 `EVENTS_LIMIT`) | ✅ |
 | GET/PUT/DELETE | `/api/events/{id}` | member / OWNER,EDITOR / OWNER | Read, replace or delete. Another user's event gives 404. With open bookings the date and times can't change (409 `EVENT_HAS_ACTIVE_BOOKINGS`). An event with any booking can't be deleted (409 `EVENT_HAS_BOOKINGS`) | ✅ |
-| GET | `/api/events/{id}/overview` | member | `{event, bookingsByStatus, openBookings, agreedTotal, paidTotal, budgetRemaining, daysToGo}`. Tasks and RSVPs are added in P4 | ✅ |
+| GET | `/api/events/{id}/overview` | member | `{event, bookingsByStatus, openBookings, agreedTotal, paidTotal, budgetRemaining, daysToGo}`. Tasks and RSVPs have their own endpoints ([planning tools](#planning-tools-budget-checklist-guests-and-rsvp)) | ✅ |
 | GET/POST | `/api/events/{id}/members` | member / OWNER | The team `{eventId, myRole, myMemberId, canManage, memberLimit, members}` / invite by email: `{email, role: EDITOR \| VIEWER}` → the new member row (201) with its link code | P8 |
 | PATCH | `/api/events/{id}/members/{memberId}` | OWNER | Change a role: `{role: EDITOR \| VIEWER}` → the member row | P8 |
 | DELETE | `/api/events/{id}/members/{memberId}` | OWNER / the member | The owner removes someone or cancels an invitation; a member removes their own row to leave | P8 |
@@ -104,7 +104,6 @@ The response envelope and error format are described in [ARCHITECTURE.md](ARCHIT
 | GET/POST | `/api/events/{id}/shortlist` | member / OWNER,EDITOR | The shortlist `{eventId, canAdd, canVote, limit, items}` / add `{vendorSlug, packageId \| null, note \| null}` → the item (201) | P8 |
 | DELETE | `/api/events/{id}/shortlist/{itemId}` | OWNER,EDITOR or whoever added it | Remove an option and its votes | P8 |
 | POST | `/api/events/{id}/shortlist/{itemId}/vote` | member | `{vote: UP \| DOWN \| null}`; `null` takes the vote back. Returns the item | P8 |
-| GET | `/api/events/{id}/calendar.ics` | member | Calendar export | P4 |
 
 ### Planning together (Phase 8)
 
@@ -150,7 +149,7 @@ The frontend for these is built: the **Team** tab of each event (`/app/events/:i
 | Method | Path | Access | Purpose | Status |
 |---|---|---|---|---|
 | POST | `/api/bookings` | C (event owner) | `{eventId, vendorSlug, packageId?, startTime?, endTime?, guestCount?, note?}` → REQUESTED (201). Without times, the event's times are used, and with none at all the whole day. Refused for unapproved vendors (404), a blocked day (409 `VENDOR_UNAVAILABLE`), a slot that overlaps a confirmed booking (409 `BOOKING_CONFLICT`), a second open request to the same vendor and package for the event (409 `DUPLICATE_REQUEST`), or package guest limits (400 `fields.guestCount`). At most 30 open requests per event | ✅ |
-| GET | `/api/bookings` | C / V | My bookings: the customer sees their own, the vendor sees requests sent to them. `?status=`, `page`, `size` | ✅ |
+| GET | `/api/bookings` | C / V | My bookings: the customer sees their own, the vendor sees requests sent to them. `?status=`, `page`, `size`. Customers can add `?eventId=` for their bookings of one event (404 if they aren't a member of it); a vendor sending `eventId` gets 400 `fields.eventId` | ✅ |
 | GET | `/api/bookings/{id}` | party | `{booking, quotations, payments, upi?}`. `upi` is `{upiId, payeeName}`: only for the booking's customer while they can record a payment, and only when the vendor is approved, not a demo, and has a UPI ID ([Paying by UPI](BOOKING_WORKFLOW.md#paying-by-upi)). Every answer that returns the booking detail, such as accepting a quotation, carries it the same way | ✅ |
 | POST | `/api/bookings/{id}/accept` | V | REQUESTED → ACCEPTED at the package estimate. Without a package or price, a quotation is needed first (409 `QUOTATION_REQUIRED`) | ✅ |
 | POST | `/api/bookings/{id}/reject` | V | REQUESTED or QUOTATION_SENT → REJECTED, with a reason | ✅ |
@@ -184,34 +183,51 @@ Payments are **records**: they record what the two parties say happened, and no 
 | GET | `/api/notifications/unread-count` | auth | Badge count | ✅ |
 | POST | `/api/notifications/{id}/read` · `/read-all` | auth | Mark one or all as read. Marking one returns it, in the language of `Accept-Language` | ✅ |
 
-## /api/budgets and /api/expenses
+## Planning tools: budget, checklist, guests and RSVP
+
+All of these are under `/api/events/{id}` and open to customers only. Any accepted member of the event can read them. Changes need OWNER or EDITOR (otherwise 403 `EVENT_READ_ONLY`) and an event that is still open (otherwise 409 `EVENT_CLOSED` once it is cancelled or completed). Someone who isn't a member gets 404. Each response carries `canEdit`, so the page knows whether to show edit buttons. The shapes are in `frontend/src/app/core/api/planning.models.ts`.
+
+### Budget and expenses
 | Method | Path | Access | Purpose | Status |
 |---|---|---|---|---|
-| POST | `/api/budgets/estimate` | public | Estimate from category, city, guests, duration and services. Uses sample estimates, clearly labelled | P4 |
-| GET/PUT | `/api/events/{id}/budget` | member / OWNER,EDITOR | Budget and category allocation | P4 |
-| GET | `/api/events/{id}/budget/summary` | member | Allocated, remaining, per-guest, planned vs actual, paid vs pending, alerts, cheaper alternatives | P4 |
-| GET | `/api/events/{id}/budget/export?format=csv\|pdf` | member | Export | P4 |
-| GET/POST | `/api/events/{id}/expenses` | member / OWNER,EDITOR | Expenses | P4 |
-| PUT/DELETE | `/api/expenses/{id}` | OWNER,EDITOR | Update or delete | P4 |
+| GET/PUT | `/api/events/{id}/budget` | member / OWNER,EDITOR | `{eventId, canEdit, categories, uncategorised, totals, alerts, bookings, expenses}`. Every figure is worked out on the server in rupees with two decimals.<br>PUT replaces the plan: `{totalBudget \| null, categories: [{id?, name, serviceCode?, allocated}]}`, at most 30 categories. Names must differ, and each service type can be tracked by one category only (400 `fields.categories[i].…`). A category left out is removed, and its expenses become uncategorised.<br>A booking counts in the category tracking its service type. Once agreed, it commits the agreed amount, or what was paid if that is more. Before that, it commits only money paid and not refunded, and shows an `estimate` (`QUOTE` or `PACKAGE`). `bookingId` and `bookingRef` go only to the customer who made the booking.<br>Alerts: `NO_TOTAL`, `OVER_BUDGET`, `NEAR_LIMIT` (90%), `ALLOCATION_EXCEEDS_TOTAL`, `CATEGORY_OVER` | ✅ |
+| GET | `/api/events/{id}/budget/suggestion` | member | A sample split of the total by the usual shares for the event type: `{totalBudget, sample: true, rows}`. Nothing is saved, and it is not a quote. Amounts are rounded down to ₹100 and add up to the total exactly. They are null without a total | ✅ |
+| GET | `/api/events/{id}/budget/export.csv` | member | The budget as a CSV file (UTF-8 with BOM, CRLF line ends, RFC 4180). A cell that starts with `= + - @` gets a leading apostrophe, so a spreadsheet can't run it as a formula | ✅ |
+| GET/POST | `/api/events/{id}/expenses` | member / OWNER,EDITOR | Costs paid outside Eventora: `{title, amount, paidAmount?, dueDate?, note?, categoryId?}` → the expense (201). `paidAmount` defaults to 0 and can't be more than `amount`. At most 500 per event (409 `EXPENSES_LIMIT`) | ✅ |
+| PUT/DELETE | `/api/events/{id}/expenses/{expenseId}` | OWNER,EDITOR | Replace or delete an expense | ✅ |
 | PUT | `/api/events/{id}/expenses/{expenseId}/paid-by` | OWNER,EDITOR | Record who paid: `{memberId \| null}`, an accepted member of the event or null to clear. Returns the expense with `paidBy` | P8 |
 
-## /api/tasks and schedule
+### Checklist and calendar
 | Method | Path | Access | Purpose | Status |
 |---|---|---|---|---|
-| GET/POST | `/api/events/{id}/tasks` | member / OWNER,EDITOR | Checklist | P4 |
-| POST | `/api/events/{id}/tasks/generate` | OWNER,EDITOR | Generate from the category template and event date | P4 |
-| PUT/PATCH/DELETE | `/api/tasks/{id}` | OWNER,EDITOR (assignee may change status) | Update | P4 |
-| GET/POST | `/api/events/{id}/schedule` | member / OWNER,EDITOR | Schedule items | P4 |
+| GET/POST | `/api/events/{id}/tasks` | member / OWNER,EDITOR | `{eventId, canEdit, summary, tasks}`. Open tasks come first, by due date (none last), then by priority; done tasks follow. `overdue` uses India time. Add a task with `{title, note?, dueDate?, priority?, serviceCode?, done?}` (201). At most 300 tasks (409 `TASKS_LIMIT`) | ✅ |
+| POST | `/api/events/{id}/tasks/suggested` | OWNER,EDITOR | Adds the usual tasks for the event type in the user's language: one "book" task per suggested service, plus the planning steps. Due dates count back from the event date (venues 90 days, other essential services 45, the rest 21). A title already on the list is skipped, so this can be run again. Returns `{added, checklist}` | ✅ |
+| PUT/DELETE | `/api/events/{id}/tasks/{taskId}` | OWNER,EDITOR | Replace or delete a task | ✅ |
+| PUT | `/api/events/{id}/tasks/{taskId}/done` | OWNER,EDITOR | `{done}` → the task, with `doneAt` | ✅ |
+| GET | `/api/events/{id}/calendar.ics` | member | The event, its confirmed and completed bookings, and the open tasks with a due date (as all-day reminders that don't block time), in the language of the member who downloads it. Not cached | ✅ |
 
-## /api/guests and /api/invitations
+### Guests and the invitation
 | Method | Path | Access | Purpose | Status |
 |---|---|---|---|---|
-| GET/POST | `/api/events/{id}/guests` | member / OWNER,EDITOR | Guest list, add or import | P4 |
-| PUT/DELETE | `/api/guests/{id}` | OWNER,EDITOR | Update or remove | P4 |
-| GET | `/api/events/{id}/rsvp-summary` | member | Invited, confirmed, declined, awaiting, headcount | P4 |
-| GET/POST/PUT | `/api/events/{id}/invitations` | member / OWNER,EDITOR | Invitation builder | P4 |
-| GET | `/api/invitations/public/{token}` | public | Public invitation view | P4 |
-| POST | `/api/invitations/public/{token}/rsvp` | public | Submit an RSVP (rate limited) | P4 |
+| GET/POST | `/api/events/{id}/guests` | member / OWNER,EDITOR | `{eventId, canEdit, summary, guests}` / add `{name, phone?, email?, groupLabel?, partySize?}` → the guest (201). A phone may be typed as people write it. It is stored as digits with the country code, ready for a free `https://wa.me/<digits>` link, and Indian mobiles may leave out +91. `rsvpToken` goes only to members who can edit. At most 1,000 guests (409 `GUESTS_LIMIT`), party size 1–50 | ✅ |
+| GET | `/api/events/{id}/guests/summary` | member | Parties invited, pending, attending and declined; people invited, expected and awaiting; and attending people by diet | ✅ |
+| POST | `/api/events/{id}/guests/bulk` | OWNER,EDITOR | `{guests: [...]}`, 1–200 at once. All or none: an error names the line as `guests[i].field`. Returns the guest list (201) | ✅ |
+| PUT/DELETE | `/api/events/{id}/guests/{guestId}` | OWNER,EDITOR | Replace or remove a guest. A party can't shrink below the number who said they will come | ✅ |
+| POST | `/api/events/{id}/guests/{guestId}/new-link` | OWNER,EDITOR | A new private link; the old one stops working at once | ✅ |
+| PUT | `/api/events/{id}/guests/{guestId}/rsvp` | OWNER,EDITOR | The host records a reply, for example after a phone call: `{response, attendeeCount?, dietary?, note?}`. `PENDING` clears it. Allowed after the RSVP deadline | ✅ |
+| PUT | `/api/events/{id}/guests/{guestId}/invited` | OWNER,EDITOR | `{invited}`: marks the invitation as sent (the first time is kept) or not sent | ✅ |
+| GET/PUT | `/api/events/{id}/invitation` | member / OWNER,EDITOR | The invitation text: `{title, templateCode: classic \| floral \| festive \| minimal, hostNames?, message?, venueText?, dressCode?, rsvpDeadline?, collectDietary}`. Until it is saved, `saved` is false and the fields are defaults from the event. The deadline can't be after the event | ✅ |
+
+### Public RSVP page
+| Method | Path | Access | Purpose | Status |
+|---|---|---|---|---|
+| GET | `/api/rsvp/{token}` | public | What a guest sees through their private link: their name and party, their reply, the invitation, and the event's type, date, times and city. Never ids, the budget, bookings, other guests or the host's contact details. A malformed, unknown or replaced link gives 404 | ✅ |
+| POST | `/api/rsvp/{token}` | public | Reply or change the reply: `{response: ATTENDING \| DECLINED, attendeeCount?, dietary?, note?}`. `attendeeCount` defaults to the party size. `dietary` is kept only if the invitation asks for it. Closed replies give 409 `RSVP_CLOSED` with `closedReason` on the page: `EVENT_CANCELLED`, `EVENT_COMPLETED`, `EVENT_PAST` or `DEADLINE_PASSED` (the deadline day itself is still open). The host gets one unread notification for new replies | ✅ |
+| GET | `/api/rsvp/{token}/calendar.ics?lang=` | public | The event as a calendar file, described only by the invitation, with no bookings or tasks | ✅ |
+
+Each client address gets 120 views and 30 replies per 10 minutes (`eventora.rsvp.*`). After that comes 429 `TOO_MANY_REQUESTS` with `Retry-After`, so links can't practically be guessed. A link is 32 random bytes, base64url without padding (43 characters). It is kept as is, so the host can copy it again later.
+
+Earlier drafts of this catalogue listed a public `/api/budgets/estimate`, a PDF export and a separate schedule. The sample split, the CSV and the calendar file replace them.
 
 ## /api/reviews
 | Method | Path | Access | Purpose | Status |

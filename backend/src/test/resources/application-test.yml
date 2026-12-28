@@ -13,6 +13,11 @@ eventora:
     login:
       max-failures: 5
       window: 15m
+  # Lower than in application.yml so the RSVP limit test stays quick; each RSVP test uses its own client address.
+  rsvp:
+    max-views: 40
+    max-replies: 10
+    window: 10m
 
 logging:
   level:

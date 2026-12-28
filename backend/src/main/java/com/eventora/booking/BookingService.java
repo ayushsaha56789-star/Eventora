@@ -148,15 +148,25 @@ public class BookingService {
     // ----- Read -----
 
     @Transactional(readOnly = true)
-    public PageResponse<BookingDto> list(AuthUser auth, BookingStatus status, int page, int size) {
+    public PageResponse<BookingDto> list(AuthUser auth, BookingStatus status, Long eventId, int page, int size) {
         Actor actor = support.actor(auth);
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id")));
         Page<Booking> result;
         if (actor.party() == Party.CUSTOMER) {
             Long id = actor.user().getId();
-            result = status == null ? bookings.findByCustomerId(id, pageable)
-                    : bookings.findByCustomerIdAndStatus(id, status, pageable);
+            if (eventId != null) {
+                // 404 unless the customer is a member of the event, like the event endpoints.
+                events.get(id, eventId);
+                result = status == null ? bookings.findByCustomerIdAndEventId(id, eventId, pageable)
+                        : bookings.findByCustomerIdAndEventIdAndStatus(id, eventId, status, pageable);
+            } else {
+                result = status == null ? bookings.findByCustomerId(id, pageable)
+                        : bookings.findByCustomerIdAndStatus(id, status, pageable);
+            }
         } else {
+            if (eventId != null) {
+                throw ApiException.invalidFields(Map.of("eventId", "Only customers can list bookings by event."));
+            }
             Long id = actor.vendor().getId();
             result = status == null ? bookings.findByVendorProfileId(id, pageable)
                     : bookings.findByVendorProfileIdAndStatus(id, status, pageable);

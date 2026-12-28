@@ -9,7 +9,7 @@ The phase plan is in [PROJECT_PLAN.md](PROJECT_PLAN.md#8-phased-implementation-c
 
 A feature is ticked only when it is connected to real application logic and covered by a test or a recorded manual check.
 
-_Last updated: 2026-12-23_
+_Last updated: 2026-12-28_
 
 ---
 
@@ -232,9 +232,21 @@ _Last updated: 2026-12-23_
 
 ## Phase 4: Planning tools
 
-### Backend (built locally, not committed yet)
+### Backend (on GitHub since backend phase B1, 2026-12-28)
 
-- [~] The Phase 4 API (budget, expenses, checklist, calendar export, guests, invitations and RSVP, V7 migration) is written but parked. On the user's instruction, the frontend is built first and the backend is reviewed and pushed afterwards. Until then, against the committed backend, the pages below say "Next server update" and save nothing (since Phase 9; before, they showed an error).
+The frontend was built first, on the user's instruction; the backend waited until it had been checked against the pages, field by field. The endpoints are in [API.md](API.md#planning-tools-budget-checklist-guests-and-rsvp).
+
+- [x] Access for every planning endpoint (`EventAccess`): customers only; any accepted member reads, OWNER or EDITOR changes (403 `EVENT_READ_ONLY`), a cancelled or completed event is read-only (409 `EVENT_CLOSED`), and a non-member gets 404. Each answer carries `canEdit`.
+- [x] Budget: a total and up to 30 categories, each optionally tracking a service type; bookings count in the category of their service. Committed, paid, pending and remaining amounts, the cost per guest and the alerts are worked out on the server, in rupees with two decimals. A sample split by the event type's usual shares, labelled as a sample. A CSV export that a spreadsheet can't run as formulas.
+- [x] Expenses paid outside Eventora: up to 500 per event, with the paid part never more than the amount.
+- [x] Checklist: up to 300 tasks, open ones first by due date and priority, overdue by India time. Suggested tasks for the event type in the user's language, with due dates counted back from the event; running it again skips titles already there.
+- [x] Calendar files (`.ics`): the event, its confirmed bookings and the open tasks for a member, in their language; for a guest, the event as the invitation describes it, with nothing else.
+- [x] Guests: up to 1,000, party size 1 to 50, phone numbers stored ready for a free WhatsApp link, and a bulk import of up to 200 that saves all lines or none. The host can record a reply and mark the invitation as sent.
+- [x] The invitation text, with four templates and an optional RSVP deadline no later than the event.
+- [x] The guest's RSVP page without an account: a private link of 32 random bytes, which a new link replaces at once. Replies close when the event is cancelled, over, or past the deadline. The host gets one unread notification for new replies. Each client address gets 120 views and 30 replies per 10 minutes, then 429 with `Retry-After`.
+- [x] `GET /api/bookings?eventId=` for the event overview.
+- [x] Migration `V7__planning_tools.sql`: `budget_categories`, `expenses`, `tasks`, `guests`, `invitations`. It runs after V8 to V11 on a database that already has those (`out-of-order`).
+- [x] Tests: 246 backend tests (91 new: budget, expenses, tasks, calendar files, guests, RSVP and its limits, `FixedWindowLimiter`, the bookings filter). A new browser test goes through the budget and its CSV, the checklist, adding a guest and the guest's reply on the RSVP page; another checks the budget and guest pages on a phone. The "Next server update" browser test no longer includes the planning pages.
 
 ### Frontend (built, unit-tested and checked live against the local backend)
 
@@ -448,7 +460,7 @@ The frontend side of Phase 9 was done on 2026-12-23, while the backend is paused
 
 ## Follow-ups after Phase 9
 
-Five optional follow-ups, done one at a time. Only these touch the backend; the parked Phase 4 backend stays parked.
+Five optional follow-ups, done one at a time. Only these touch the backend; the parked Phase 4 backend stayed parked until backend phase B1.
 
 - [x] **Stay signed in.**
   - The login page has a "Keep me signed in" box. Ticked, the sign-in lasts until the app has gone unused for 30 days. Not ticked, it ends when the browser closes.
@@ -461,7 +473,7 @@ Five optional follow-ups, done one at a time. Only these touch the backend; the 
   - Notifications are saved as a message code with its values, next to the English text. The server writes the title and body when they are read, in the language the app asks for (`Accept-Language`: Hindi for `hi`, English otherwise). The app sends the page's language with every API call, so switching the language switches the notifications too. Texts: `backend/src/main/resources/i18n/notifications.properties` and `notifications_hi.properties`, with the same keys and placeholders (a test checks).
   - Amounts the server writes are grouped the Indian way, as on the pages: ₹1,50,000. Before, ₹1 lakh or more came out as ₹150,000.
   - Booking history notes about quotations are codes with the quotation's version (`noteCode`, `quotationVersion`), and the timeline writes them in the page's language; `note` keeps only the customer's own reason. Migration `V9__server_text_codes.sql` gives the existing English notes their codes, and the timeline still reads the old sentences from an older server.
-  - The guest's RSVP page names a listed event type in the guest's language when the RSVP answer carries its code (`eventTypeCode`). That answer comes from the parked Phase 4 backend, which has the code locally.
+  - The guest's RSVP page names a listed event type in the guest's language when the RSVP answer carries its code (`eventTypeCode`). That answer comes from the Phase 4 backend, on GitHub since backend phase B1.
   - On a Hindi page, the server's English field messages become "यह वैल्यू जाँचें।", and the English explanation under some booking errors is left out. The forms check the same rules before sending and show their limits in Hindi.
   - Tests: 129 backend tests (12 new), 1,093 frontend unit tests (8 new), and the 52 browser tests pass.
 - [x] **Notification emails** (optional, off by default). See [EMAIL.md](EMAIL.md).
@@ -488,11 +500,26 @@ Five optional follow-ups, done one at a time. Only these touch the backend; the 
 
 ---
 
+## Backend phases (B0 to B7)
+
+The plan for the rest of the backend is in [BACKEND_PLAN.md](BACKEND_PLAN.md): each phase's endpoints, tables, rules and tests.
+
+- [x] **B0: the plan.** BACKEND_PLAN.md, with the phases in the order their dependencies need.
+- [x] **B1: planning tools (product phase 4).** The parked Phase 4 backend, checked and pushed. See [Phase 4](#phase-4-planning-tools).
+- [ ] B2: vendor studio (product phase 5), migration V12.
+- [ ] B3: admin and complaints (product phase 7), migration V13.
+- [ ] B4: planning together (product phase 8), migration V14.
+- [ ] B5: maps from the vendor's address (product phase 8), migration V15.
+- [ ] B6: the AI assistant (product phase 6), migration V16.
+- [ ] B7: final checks against the real server.
+
+---
+
 ## Known limitations (current)
 
 - **A role change or suspension takes up to 15 minutes.** An access token keeps its role until it expires, after 15 minutes. Renewing it reads the account again. The account endpoints re-check suspension in the database on every call.
 - **Staying signed in needs one site.** The refresh cookie is `SameSite=Strict` and goes only to `/api/auth` on the same site, so the frontend and the API must be served from one site (as [DEPLOYMENT.md](DEPLOYMENT.md) describes).
-- **The login rate limiter is in memory.** It resets when the backend restarts and is per instance, which is fine for a single local server.
+- **The rate limiters are in memory.** The sign-in limit and the RSVP page's limit reset when the backend restarts and are per instance, which is fine for a single server.
 - **Temporary signing key in `dev`.** In the `dev` profile without `EVENTORA_JWT_SECRET`, a temporary key is generated, so logins end when the backend restarts.
 - **Demo vendor images.** Demo vendor cover images are category photos, not photos of real businesses.
 - **Emails are off unless set up.** Without `EVENTORA_MAIL=smtp` and a mail server, notifications appear only in the app (`dev` writes the emails to the log). Email addresses aren't confirmed when an account is registered, so an account made with someone else's address would email that person until they turn it off. See [EMAIL.md](EMAIL.md#limits).
@@ -501,10 +528,8 @@ Five optional follow-ups, done one at a time. Only these touch the backend; the 
 - **Completing a booking.** A vendor can mark a booking complete only once it has started. There is no automatic completion yet.
 - **The rating filter finds no vendors yet.** No vendor has verified reviews until the Phase 5 review endpoints are built, and the page says so instead of showing invented ratings.
 - **Most Phase 5 vendor tools wait for their backend.** The messages inbox works today, and the calendar and services pages show real read-only data. Editing the profile, photos, services, blocked days, earnings and reviews goes live when the Phase 5 endpoints are built.
-- **The Phase 4 backend is not on GitHub yet.** It is built and working locally, but parked until the user moves on to the backend. Against the committed backend, the planning pages and the guest's RSVP page say "Next server update" and save nothing.
 - **The server parts of Phases 6 to 8 aren't built yet.** The AI assistant, the admin tools (apart from the overview's counts), complaints and planning together say they aren't available on this server, and change nothing.
 - **Maps place vendors by city.** Until the backend sends vendor coordinates, maps use public city centres, drawn as approximate areas.
-- **The bookings filter by event is in the parked backend.** The event overview asks for `GET /api/bookings?eventId=…`, which only the parked backend supports. The committed backend ignores the filter, so the page keeps that event's bookings from the newest 50. For a customer with more than 50 bookings, some could be missing from the overview until the backend is pushed.
 - **Compare picks stay on one device.** They are kept in the browser (`localStorage`), not in the account. Favourites are saved in the database.
 - **Offline means the app itself, not your data.** Without a connection the app opens and pages load, but nothing can be viewed or saved until the connection is back. This is on purpose, so old bookings or payments are never shown as current. The background videos aren't stored for offline use.
 - **Installing on iPhone and iPad** is done from Safari's Share menu with "Add to Home Screen". iOS shows no install prompt of its own.

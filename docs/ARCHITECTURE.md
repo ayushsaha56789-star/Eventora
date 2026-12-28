@@ -79,8 +79,10 @@ Eventora/
 │   │   ├── event/                 Phase 3  events, members/permissions
 │   │   ├── booking/               Phase 3  bookings, quotations, payments, state machine
 │   │   ├── messaging/             Phase 3  messages, notifications
-│   │   ├── planning/              Phase 4  budget, expenses, tasks, schedule, calendar
-│   │   ├── guest/                 Phase 4  guests, invitations, RSVP
+│   │   ├── budget/                Phase 4  budget plan, expenses, CSV export
+│   │   ├── checklist/             Phase 4  tasks and suggested tasks
+│   │   ├── calendar/              Phase 4  calendar files (.ics)
+│   │   ├── guest/                 Phase 4  guests, invitation, public RSVP
 │   │   ├── review/                Phase 5  reviews
 │   │   └── ai/                    Phase 6  Gemini client, prompts, validation, usage
 │   ├── src/main/resources/

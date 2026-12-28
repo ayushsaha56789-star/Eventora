@@ -56,12 +56,13 @@ public class BookingController {
     }
 
     @GetMapping
-    @Operation(summary = "My bookings, newest first: as the customer, or for my vendor profile")
+    @Operation(summary = "My bookings, newest first: as the customer (optionally for one event), or for my vendor profile")
     public ApiResponse<PageResponse<BookingDto>> list(AuthUser user,
                                                      @RequestParam(required = false) BookingStatus status,
+                                                     @RequestParam(required = false) Long eventId,
                                                      @RequestParam(defaultValue = "0") @Min(0) @Max(1000) int page,
                                                      @RequestParam(defaultValue = "20") @Min(1) @Max(50) int size) {
-        return ApiResponse.ok(bookingService.list(user, status, page, size));
+        return ApiResponse.ok(bookingService.list(user, status, eventId, page, size));
     }
 
     @GetMapping("/{id}")

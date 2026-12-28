@@ -19,8 +19,7 @@ The designed version of this plan, and the architecture document it builds on, a
 
 | | |
 |---|---|
-| Live on `main` | Phases 0–3 and follow-ups 1–5: identity, catalog, vendors, favourites, events, bookings, quotations, payment records, booking chat, notifications, emails, UPI, deployment settings. **50 endpoints**, migrations V1–V11 (V7 is still in the parked work) |
-| Built, not pushed | Phase 4 planning tools: budget, expenses, checklist, guests, RSVP, invitation, calendar files. **29 endpoints**, migration V7. 246 backend tests pass with it |
+| Live on `main` | Phases 0–4 and follow-ups 1–5: identity, catalog, vendors, favourites, events, bookings, quotations, payment records, booking chat, notifications, emails, UPI, deployment settings, and the planning tools (budget, expenses, checklist, guests, RSVP, invitation, calendar files). **79 endpoints**, migrations V1–V11. 246 backend tests |
 | To build | Phases 5–9: **about 77 endpoints** in six backend phases |
 
 ## The phases at a glance
@@ -28,7 +27,7 @@ The designed version of this plan, and the architecture document it builds on, a
 | Phase | Product phase | What it adds | Endpoints | Migration |
 |---|---|---|---|---|
 | B0 | – | This plan and the architecture document | 0 | – |
-| B1 | 4 · Planning tools | Ship the parked budget, checklist, guest and RSVP work | 29 | V7 |
+| B1 ✓ | 4 · Planning tools | Ship the parked budget, checklist, guest and RSVP work (done) | 29 | V7 |
 | B2 | 5 · Vendor studio | Profile, photos, services and packages, calendar, earnings, verified reviews | 23 | V12 |
 | B3 | 7 · Admin and complaints | Users, vendor checks, categories, monitoring, moderation, complaints, reports, settings, activity log | 33 | V13 |
 | B4 | 8 · Planning together | Event team and invitations, shortlist with votes, who paid | 13 | V14 |
@@ -54,7 +53,7 @@ The order follows the dependencies:
 
 ---
 
-## B1 · Planning tools (product phase 4)
+## B1 · Planning tools (product phase 4) · done
 
 **Goal.** Ship the parked work. The planning pages (budget, checklist, guests, invitation, RSVP) then work against the real server.
 
@@ -88,18 +87,19 @@ The order follows the dependencies:
 
 **Rules.**
 - Budget lines and expenses are rupees with 2 decimals. The paid amount is never more than the amount.
-- RSVP links are random tokens. Only a hash is stored, and a new link ends the old one.
-- Each RSVP token has a fixed-window limit on views and replies.
+- RSVP links are 32 random bytes (43 characters). They are stored as they are, so the host can copy a guest's link again; a new link ends the old one.
+- The public RSVP page has a fixed-window limit per client address: 120 views and 30 replies in 10 minutes, then `429` with `Retry-After`.
 - A bulk guest import saves all lines or none, and an error names the line as `guests[i].field`.
 - Calendar files use India time. The guest's file is in the guest's language.
 
-**Still to do.**
-1. Check every response against `planning.models.ts` field by field.
-2. Bring the phase 4 rows of API.md in line with the real paths. The table still shows the first draft (`/api/expenses/{id}`, `/tasks/generate`, `/invitations/public/...`).
-3. Update PROGRESS.md and README.
-4. Commit the staged `?eventId=` change together with the rest.
+**Finished in B1.**
+1. Every response checked against `planning.models.ts`, field by field, with the enums, limits and error codes.
+2. The phase 4 rows of API.md now show the real paths, in one "Planning tools" section.
+3. PROGRESS.md and README updated.
+4. The `?eventId=` change committed together with the rest.
+5. A browser test of the main path: budget and its CSV, checklist, a guest, and the guest's reply on the public RSVP page.
 
-**Tests.** The parked suite: budget, expenses, tasks, guests, RSVP limits, calendar files and the `FixedWindowLimiter`. 246 tests pass.
+**Tests.** Budget, expenses, tasks, guests, RSVP limits, calendar files and the `FixedWindowLimiter`. 246 backend tests pass.
 
 **Done when** `./mvnw verify` is green, the docs match the code, and the commit is on `main`.
 

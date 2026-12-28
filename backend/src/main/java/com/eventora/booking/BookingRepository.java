@@ -60,6 +60,15 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     @EntityGraph(attributePaths = {"event", "event.eventCategory", "customer", "vendorProfile",
             "vendorProfile.primaryCategory", "vendorProfile.user"})
+    Page<Booking> findByCustomerIdAndEventId(Long customerId, Long eventId, Pageable pageable);
+
+    @EntityGraph(attributePaths = {"event", "event.eventCategory", "customer", "vendorProfile",
+            "vendorProfile.primaryCategory", "vendorProfile.user"})
+    Page<Booking> findByCustomerIdAndEventIdAndStatus(Long customerId, Long eventId, BookingStatus status,
+                                                      Pageable pageable);
+
+    @EntityGraph(attributePaths = {"event", "event.eventCategory", "customer", "vendorProfile",
+            "vendorProfile.primaryCategory", "vendorProfile.user"})
     Page<Booking> findByVendorProfileId(Long vendorProfileId, Pageable pageable);
 
     @EntityGraph(attributePaths = {"event", "event.eventCategory", "customer", "vendorProfile",

@@ -13,7 +13,7 @@ import {
 import { t } from './support/i18n';
 
 /**
- * The frontend is ahead of the committed backend: Phases 4 to 8 have pages whose server part
+ * The frontend is ahead of the committed backend: Phases 5 to 8 have pages whose server part
  * is not merged yet. These tests hold those pages to their promise: each one says plainly
  * that it is waiting for the server, sends nothing that would change data, and does not
  * show a made-up result or a misleading error such as "event not found".
@@ -47,25 +47,11 @@ async function expectNotOnServer(page: Page, title: string): Promise<void> {
 }
 
 test.describe('pages waiting for their server part', () => {
-  test("a customer's planning pages say they are waiting, and nothing pretends to save", async ({ page }) => {
+  test("a customer's pending pages say they are waiting, and nothing pretends to save", async ({ page }) => {
     const account = await registerCustomer(page.request);
     const auth = await signIn(page, account.email, account.password);
     const event = await createEvent(page.request, auth.accessToken, { title: 'E2E pending tools', eventDate: isoDateFromToday(90) });
     const writes = watchWrites(page);
-
-    for (const tab of ['budget', 'checklist', 'guests', 'invitation'] as const) {
-      await test.step(tab, async () => {
-        await page.goto(`/app/events/${event.id}/${tab}`);
-        // The event itself loads: its title is in the header, above the tool's own heading...
-        await expect(page.locator('ev-planning-header')).toContainText('E2E pending tools');
-        await expect(page.getByRole('heading', { level: 1 })).toContainText(
-          t(`planning.${tab}.title`),
-        );
-        // ...and the tool says it is waiting, not that the event is missing.
-        await expectPendingPanel(page);
-        await expect(page.getByText(t('planning.notFoundTitle'))).toHaveCount(0);
-      });
-    }
 
     await test.step('team', async () => {
       await page.goto(`/app/events/${event.id}/team`);
@@ -143,10 +129,6 @@ test.describe('pages waiting for their server part', () => {
     const account = await registerCustomer(page.request);
     const auth = await signIn(page, account.email, account.password);
     const event = await createEvent(page.request, auth.accessToken, { title: 'E2E pending on a phone', eventDate: isoDateFromToday(95) });
-
-    await page.goto(`/app/events/${event.id}/budget`);
-    await expectPendingPanel(page);
-    await expectNoHorizontalOverflow(page);
 
     await page.goto(`/app/events/${event.id}/team`);
     await expectPendingPanel(page, t('team.pendingTitle'));

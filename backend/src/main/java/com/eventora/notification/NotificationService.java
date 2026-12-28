@@ -82,6 +82,16 @@ public class NotificationService {
         }
     }
 
+    /**
+     * For notifications not about a booking: skipped while the user still has an unread one of
+     * this type with the same link (for example many RSVP replies to one guest list).
+     */
+    public void sendCollapsedByLink(Long userId, NotificationType type, NotificationMessage message, String link) {
+        if (!notifications.existsByUserIdAndTypeAndLinkAndReadAtIsNull(userId, type, cut(link, 300))) {
+            send(userId, type, message, link, null);
+        }
+    }
+
     public void markReadForBooking(Long userId, Long bookingId, NotificationType type) {
         notifications.markReadForBooking(userId, bookingId, type, clock.instant());
     }

@@ -83,6 +83,9 @@ class SecurityConfig {
                         .requestMatchers("/api/payments/**").hasRole("VENDOR")
                         .requestMatchers(HttpMethod.GET, "/api/categories/**", "/api/home", "/api/vendors", "/api/vendors/*",
                                 "/api/vendors/*/availability", "/api/packages/compare").permitAll()
+                        // Guests reply through their private link without an account (rate-limited).
+                        .requestMatchers(HttpMethod.GET, "/api/rsvp/*", "/api/rsvp/*/calendar.ics").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/rsvp/*").permitAll()
                         .requestMatchers("/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
                         .requestMatchers("/error").permitAll()
