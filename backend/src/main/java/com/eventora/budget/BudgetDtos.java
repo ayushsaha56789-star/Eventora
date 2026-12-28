@@ -8,6 +8,7 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -91,9 +92,18 @@ public final class BudgetDtos {
         PACKAGE
     }
 
+    /** {@code paidBy} is null until someone records which member paid; it is always in the JSON. */
     public record ExpenseDto(Long id, String title, BigDecimal amount, BigDecimal paidAmount, BigDecimal pending,
                              LocalDate dueDate, String note, Long categoryId, String categoryName, Instant createdAt,
-                             Instant updatedAt) {
+                             Instant updatedAt, ExpensePayerDto paidBy) {
+    }
+
+    /** The member who paid, with their name when it was recorded (kept after they leave the event). */
+    public record ExpensePayerDto(Long memberId, String name) {
+    }
+
+    /** {@code memberId} null clears who paid. */
+    public record PaidByRequest(@Positive Long memberId) {
     }
 
     /** {@code canEdit} is false for viewers and once the event is cancelled or completed. */

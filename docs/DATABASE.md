@@ -22,7 +22,7 @@
 |---|---|---|---|---|
 | 1 | `users` (User) | email, password_hash, full_name, phone, role (CUSTOMER/VENDOR/ADMIN), status (ACTIVE/SUSPENDED), preferred_language (en/hi), last_login_at, is_demo, email_notifications (V10) | `UNIQUE(lower(email))`, `CHECK role`, `CHECK status` | ✅ |
 | 2 | `customer_profiles` (CustomerProfile) | user_id → users, city, avatar_url | `UNIQUE(user_id)` (1:1) | ✅ |
-| 3 | `vendor_profiles` (VendorProfile) | user_id → users, business_name, slug, tagline, description, city, address, latitude, longitude, phone, email, website, instagram, years_in_business, starting_price, verification_status (PENDING/APPROVED/REJECTED/SUSPENDED), verified_at, featured, rating_avg, review_count, cover_image_url, logo_url, cancellation_policy, upi_id (V11), is_demo, version | `UNIQUE(user_id)`, `UNIQUE(slug)`, index on (verification_status, city).<br>`ck_vendor_profiles_upi_id`: a UPI ID is `name@handle` in lower case. `ck_vendor_profiles_upi_not_demo`: demo profiles have none | ✅ |
+| 3 | `vendor_profiles` (VendorProfile) | user_id → users, business_name, slug, tagline, description, city, address, latitude, longitude, phone, email, website, instagram, years_in_business, starting_price, verification_status (PENDING/APPROVED/REJECTED/SUSPENDED), verified_at, featured, rating_avg, review_count, cover_image_url, logo_url, cancellation_policy, upi_id (V11), location_precision (EXACT/AREA, default AREA), geocoded_at, geocode_query_hash (V15, the map location: [MAPS.md](MAPS.md)), is_demo, version | `UNIQUE(user_id)`, `UNIQUE(slug)`, index on (verification_status, city).<br>`ck_vendor_profiles_upi_id`: a UPI ID is `name@handle` in lower case. `ck_vendor_profiles_upi_not_demo`: demo profiles have none.<br>V15: `ck_vendor_profiles_location_precision`; `ck_vendor_profiles_geocode_query_hash` (64 hex characters, the SHA-256 of the address and city looked up); `ck_vendor_profiles_geocoded`: a looked-up address has its time; `ck_vendor_profiles_coordinates`: latitude and longitude come together | ✅ |
 
 ### Catalogue
 
@@ -50,9 +50,9 @@
 | # | Table | Key columns | Constraints / indexes | Phase |
 |---|---|---|---|---|
 | 6 | `events` (Event, V6) | owner_id → users, event_category_id, custom_category_name, title, description, event_date, start_time, end_time, city, venue_address, latitude, longitude, guest_count, total_budget, status (PLANNING/CONFIRMED/COMPLETED/CANCELLED), is_demo | `CHECK guest_count >= 0`, `CHECK total_budget >= 0`, times both null or end after start, index(owner_id, event_date) | ✅ |
-| 7 | `event_members` (EventMember, V6) | event_id, user_id (nullable until invite accepted), invite_email, role (OWNER/EDITOR/VIEWER), status (INVITED/ACCEPTED/DECLINED), invite_token | `UNIQUE(event_id, user_id)`, `UNIQUE(event_id, lower(invite_email))`, `UNIQUE(invite_token)`, one OWNER per event. The owner row is created with the event | ✅ (invites P8) |
-| — | `shortlist_items` | event_id, vendor_profile_id, package_id, added_by_member_id, note | `UNIQUE(event_id, package_id)` | P8 |
-| — | `shortlist_votes` | shortlist_item_id, member_id, vote (UP/DOWN) | `UNIQUE(shortlist_item_id, member_id)` | P8 |
+| 7 | `event_members` (EventMember, V6; invitations V14) | event_id, user_id (null until an invitation is accepted), invite_email, role (OWNER/EDITOR/VIEWER), status (INVITED/ACCEPTED/DECLINED), invite_token_hash (the SHA-256 of the link code; the code itself is never stored), invited_at, invite_expires_at, responded_at | `UNIQUE(event_id, user_id)`, `UNIQUE(event_id, lower(invite_email))`, `UNIQUE(invite_token_hash)`, one OWNER per event, index(event_id, id).<br>V14 `CHECK`s: the hash is 64 hex characters; an open invitation has an address, a hash and an end date; an accepted member has an account; the owner is never an invitation. The owner row is created with the event | ✅ |
+| — | `shortlist_items` (ShortlistItem, V14) | event_id, vendor_profile_id, package_id (null: the vendor in general), note, added_by_member_id, added_by_name | `UNIQUE(event_id, vendor_profile_id, COALESCE(package_id, 0))`, index(event_id, id). The event, vendor and package cascade, so a deleted package takes its option with it. `added_by_member_id` is not a foreign key: the option stays when that member leaves | ✅ |
+| — | `shortlist_votes` (ShortlistVote, V14) | shortlist_item_id, member_id, vote (UP/DOWN) | `UNIQUE(shortlist_item_id, member_id)`. Cascades with the option and with the member, so someone who leaves takes their votes | ✅ |
 
 ### Booking
 
@@ -68,19 +68,20 @@
 
 | # | Table | Key columns | Constraints / indexes | Phase |
 |---|---|---|---|---|
-| 15 | `budgets` (Budget) | event_id, total_amount, guest_count_basis, currency, notes | `UNIQUE(event_id)` (1:1 with event) | P4 |
-| 16 | `budget_categories` (BudgetCategory) | budget_id, vendor_category_id, name, allocated_amount, is_estimate, sort_order | `UNIQUE(budget_id, name)`, `CHECK allocated_amount >= 0` | P4 |
-| 17 | `expenses` (Expense) | event_id, budget_category_id, booking_id, title, amount, paid_amount, status (PLANNED/PENDING/PARTIALLY_PAID/PAID), due_date, paid_by_member_id, notes | `CHECK paid_amount <= amount`, index(event_id) | P4 |
-| 18 | `tasks` (Task) | event_id, title, description, due_date, priority (LOW/MEDIUM/HIGH), status (TODO/IN_PROGRESS/DONE), assignee_member_id, reminder_at, source (TEMPLATE/MANUAL/AI), completed_at | index(event_id, status), index(due_date) | P4 |
-| — | `schedule_items` | event_id, title, start_at, end_at, location, notes | index(event_id, start_at) | P4 |
+| 16 | `budget_categories` (BudgetCategory, V7) | event_id, vendor_category_id (the service type it tracks), name, allocated_amount, sort_order, version | `UNIQUE(event_id, lower(name))`, one category per service type (`UNIQUE(event_id, vendor_category_id)` where set), `CHECK allocated_amount >= 0` | ✅ |
+| 17 | `expenses` (Expense, V7) | event_id, budget_category_id, title, amount, paid_amount, due_date, note, created_by_id, version; paid_by_member_id and paid_by_name (V14, who paid) | `CHECK amount > 0`, `CHECK 0 <= paid_amount <= amount`, index(event_id), index(budget_category_id).<br>`ck_expenses_paid_by`: both payer columns or neither. `paid_by_member_id` is not a foreign key, so the record stays when that member leaves | ✅ |
+| 18 | `tasks` (Task, V7) | event_id, title, note, due_date, priority (LOW/MEDIUM/HIGH), vendor_category_id, done, done_at, suggested, version | `CHECK` that `done` and `done_at` agree, index(event_id, done, due_date) | ✅ |
+
+The total budget is `events.total_budget`. The first design's `budgets` and `schedule_items` tables weren't needed and aren't built.
 
 ### Guests & invitations
 
 | # | Table | Key columns | Constraints / indexes | Phase |
 |---|---|---|---|---|
-| 19 | `guests` (Guest) | event_id, name, email, phone, group_label, party_size, rsvp_token | `UNIQUE(rsvp_token)`, index(event_id) | P4 |
-| 20 | `rsvps` (RSVP) | invitation_id, guest_id (nullable for the open link), name, response (ATTENDING/DECLINED), attendee_count, dietary_preference (NONE/VEG/NON_VEG/VEGAN/JAIN/OTHER), message, responded_at | `UNIQUE(guest_id)` where not null, `CHECK attendee_count >= 0` | P4 |
-| 21 | `invitations` (Invitation) | event_id, template_code, title, host_names, message, starts_at, venue_text, theme JSONB, public_token, published, rsvp_deadline, collect_dietary | `UNIQUE(public_token)`, index(event_id) | P4 |
+| 19 | `guests` (Guest, V7) | event_id, name, phone, email, group_label, party_size, rsvp_token, and the reply: response (PENDING/ATTENDING/DECLINED), attendee_count, dietary (NONE/VEG/NON_VEG/VEGAN/JAIN/OTHER), rsvp_note, responded_at; invited_at, version | `UNIQUE(rsvp_token)`, `CHECK party_size BETWEEN 1 AND 50`, an attendee count from 1 to the party size only when attending, index(event_id, response) | ✅ |
+| 21 | `invitations` (Invitation, V7) | event_id, template_code (classic/floral/festive/minimal), title, host_names, message, venue_text, dress_code, rsvp_deadline, collect_dietary, version | `UNIQUE(event_id)`: one invitation an event | ✅ |
+
+Each guest's reply is kept on their own row, through their private RSVP link, so the first design's `rsvps` table isn't built.
 
 ### Engagement & platform
 
@@ -139,25 +140,23 @@ erDiagram
 
 ```mermaid
 erDiagram
-  events ||--o| budgets : "planned by"
-  budgets ||--o{ budget_categories : "split into"
+  events ||--o{ budget_categories : "split into"
   events ||--o{ expenses : records
-  budget_categories ||--o{ expenses : groups
-  bookings ||--o{ expenses : "linked to"
+  budget_categories |o--o{ expenses : groups
+  event_members |o..o{ expenses : "paid by (no FK)"
   events ||--o{ tasks : "checklist"
-  event_members ||--o{ tasks : "assigned to"
-  events ||--o{ schedule_items : schedules
   events ||--o{ guests : invites
-  events ||--o{ invitations : publishes
-  invitations ||--o{ rsvps : collects
-  guests ||--o| rsvps : answers
+  events ||--o| invitations : publishes
   bookings ||--o| reviews : "reviewed by"
   vendor_profiles ||--o{ reviews : receives
   users ||--o{ ai_conversations : chats
   ai_conversations ||--o{ ai_messages : contains
   users ||--o{ admin_activity_logs : "performs (admin)"
   events ||--o{ shortlist_items : shortlists
+  vendor_profiles ||--o{ shortlist_items : "put forward"
+  service_packages |o--o{ shortlist_items : "package chosen"
   shortlist_items ||--o{ shortlist_votes : "voted by"
+  event_members ||--o{ shortlist_votes : casts
 ```
 
 ## Many-to-many relationships

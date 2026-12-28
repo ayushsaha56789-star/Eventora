@@ -15,5 +15,9 @@ public enum NotificationType {
     PAYMENT_REFUNDED,
     MESSAGE_RECEIVED,
     /** A guest replied through their RSVP link; links to the event's guest list. */
-    RSVP_RECEIVED
+    RSVP_RECEIVED,
+    /** Someone accepted an invitation to plan the event; links to the event's team. */
+    MEMBER_JOINED,
+    /** Someone declined an invitation to plan the event; links to the event's team. */
+    INVITE_DECLINED
 }

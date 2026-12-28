@@ -19,8 +19,8 @@ The designed version of this plan, and the architecture document it builds on, a
 
 | | |
 |---|---|
-| Live on `main` | Phases 0–4 and follow-ups 1–5: identity, catalog, vendors, favourites, events, bookings, quotations, payment records, booking chat, notifications, emails, UPI, deployment settings, and the planning tools (budget, expenses, checklist, guests, RSVP, invitation, calendar files). **79 endpoints**, migrations V1–V11. 246 backend tests |
-| To build | Phases 5–9: **about 77 endpoints** in six backend phases |
+| Live on `main` | Phases 0–4, follow-ups 1–5 and Phase 8: identity, catalog, vendors, favourites, events, bookings, quotations, payment records, booking chat, notifications, emails, UPI, deployment settings, the planning tools (budget, expenses, checklist, guests, RSVP, invitation, calendar files), planning together (B4) and map pins (B5). **93 endpoints**, migrations V1–V11, V14 and V15. 325 backend tests |
+| To build | Phases 5–7 and 9: **about 63 endpoints** in four backend phases (B2, B3, B6, B7) |
 
 ## The phases at a glance
 
@@ -30,8 +30,8 @@ The designed version of this plan, and the architecture document it builds on, a
 | B1 ✓ | 4 · Planning tools | Ship the parked budget, checklist, guest and RSVP work (done) | 29 | V7 |
 | B2 | 5 · Vendor studio | Profile, photos, services and packages, calendar, earnings, verified reviews | 23 | V12 |
 | B3 | 7 · Admin and complaints | Users, vendor checks, categories, monitoring, moderation, complaints, reports, settings, activity log | 33 | V13 |
-| B4 | 8 · Planning together | Event team and invitations, shortlist with votes, who paid | 13 | V14 |
-| B5 | 8 · Maps | Vendor location from the address, map pins | 1 (+1 field) | V15 |
+| B4 ✓ | 8 · Planning together | Event team and invitations, shortlist with votes, who paid (done) | 13 | V14 |
+| B5 ✓ | 8 · Maps | Vendor location from the address, map pins (done) | 1 (+1 field) | V15 |
 | B6 | 6 · AI assistant | Optional free AI with fallbacks, a daily quota, saved conversations | 7 | V16 |
 | B7 | 9 · Final checks | Browser tests against the real server, security review, demo data, docs | 0 | – |
 
@@ -144,7 +144,7 @@ The order follows the dependencies:
 - The first photo becomes the cover, and deleting the cover promotes the next one. `cover_image_url` follows.
 
 **Other rules.**
-- Profile: optimistic locking with `version` (`409 CONCURRENT_UPDATE`); at most 6 categories and 20 service areas. Phone, email and address stay private.
+- Profile: optimistic locking with `version` (`409 CONCURRENT_UPDATE`); at most 6 categories and 20 service areas. Phone, email and address stay private. The form also carries B5's optional `locationPrecision` (`AREA` or `EXACT`), ignored when missing; a changed address is looked up again, as [MAPS.md](MAPS.md) describes.
 - Services and packages:
   - at most 20 services and 12 packages a service;
   - a package or service that a booking uses can be paused, not deleted (`409 PACKAGE_IN_USE`, `SERVICE_IN_USE`);
@@ -216,7 +216,7 @@ The order follows the dependencies:
 
 ---
 
-## B4 · Planning together (product phase 8)
+## B4 · Planning together (product phase 8) · done
 
 **Goal.** An owner invites family and friends to plan with them. Members vote on a shortlist and record who paid. The shapes are in `team.models.ts`.
 
@@ -230,9 +230,9 @@ The order follows the dependencies:
 | Who paid | `PUT /api/events/{id}/expenses/{expenseId}/paid-by` |
 
 **Database.** `V14__planning_together.sql`:
-- `event_members` exists already (V6). It swaps its plain `invite_token` for `invite_token_hash`, and gains `expires_at`.
-- New tables: `shortlist_items`, and `shortlist_votes` (one vote per member and item).
-- `expenses` gains `paid_by_member_id`.
+- `event_members` exists already (V6). It swaps its plain `invite_token` for `invite_token_hash`, and gains `invited_at`, `invite_expires_at` and `responded_at`, with checks that keep invitations consistent.
+- New tables: `shortlist_items` (one row per vendor and package on an event), and `shortlist_votes` (one vote per member and item).
+- `expenses` gains `paid_by_member_id` and `paid_by_name`. Neither the payer nor whoever added an option is a foreign key, so the record stays when they leave.
 
 **Rules.**
 - Roles: `OWNER` (exactly one, never removed), `EDITOR` and `VIEWER`.
@@ -240,12 +240,12 @@ The order follows the dependencies:
   - Editors change plans, and viewers read.
 - An invite token is 32 random bytes, sent once. Only its SHA-256 is stored.
   - It lasts 14 days, and a new link ends the old one.
-  - It is accepted only by a signed-in user, whose email need not match, because family share phones.
+  - It is accepted only by a signed-in customer whose email matches the invitation (403 `INVITE_EMAIL_MISMATCH`), so a forwarded link is no use to anyone else. The link's page masks the address, so the person knows which account to use.
   - A closed invite answers with the reason: `ACCEPTED`, `DECLINED`, `EXPIRED` or `EVENT_CLOSED`.
 - At most 20 members an event, and 50 shortlist items.
 - Voting again with the same vote changes nothing, and a `null` vote takes it back.
 - The payer must be an accepted member.
-- The invite email uses the existing optional email outbox. With email off, the owner copies the link.
+- No invitation email is sent: the owner copies the link, shown once, and shares it. The owner gets an in-app notification when someone joins or declines.
 
 **Tests.**
 - Each role on each endpoint.
@@ -257,7 +257,7 @@ The order follows the dependencies:
 
 ---
 
-## B5 · Maps (product phase 8)
+## B5 · Maps (product phase 8) · done
 
 **Goal.** Vendor pages show where the business is, without ever showing a home address. The contract is in [API.md, "Vendor location"](API.md).
 
@@ -274,7 +274,7 @@ The order follows the dependencies:
   - an identifying User-Agent and no personal data;
   - once per address change, with the result cached in the database.
 - `AREA` is rounded to 0.01° (about 1 km). `EXACT` is shown only when the vendor picks it.
-- The studio profile gains that choice as one optional field, `locationPrecision`. It is add-only in en/hi, and the field is ignored when missing.
+- The choice is one optional field, `locationPrecision`, on the studio profile form. The column is built; the form arrives with B2, so until then only the database can set `EXACT` (see [MAPS.md](MAPS.md)).
 - With geocoding off, `location` is null. The map shows the city area and says so, as it does today.
 - `bbox` is checked: four numbers in range, and at most 5° across. The result is at most 200 pins.
 

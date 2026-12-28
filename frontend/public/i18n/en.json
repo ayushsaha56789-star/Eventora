@@ -256,6 +256,7 @@
     "INVITE_CLOSED": "This invitation is no longer open.",
     "SHORTLIST_DUPLICATE": "That option is already on the shortlist.",
     "SHORTLIST_LIMIT": "The shortlist is full. Remove an option to add another.",
+    "SHORTLIST_UNAVAILABLE": "This option is no longer offered, so it can't get votes.",
     "PACKAGE_NOT_OF_VENDOR": "That package doesn't belong to this vendor.",
     "PAYER_NOT_MEMBER": "Only people who joined the event can be recorded as the payer.",
     "SESSION_ENDED": "Your session has ended. Please sign in again."
@@ -1121,7 +1122,9 @@
       "PAYMENT_REJECTED": "Payment not received",
       "PAYMENT_REFUNDED": "Refund recorded",
       "MESSAGE_RECEIVED": "New message",
-      "RSVP_RECEIVED": "RSVP received"
+      "RSVP_RECEIVED": "RSVP received",
+      "MEMBER_JOINED": "Someone joined your event",
+      "INVITE_DECLINED": "Invitation declined"
     }
   },
   "planning": {

@@ -51,7 +51,8 @@ The browser tests use the real production build of the frontend against the real
 | `marketplace.spec.ts` | Filtering vendors by service and city, with the filters in the address; a search with no results; a vendor profile with packages and busy days, marked as demo data; signing in to book; favourites saved in the account; comparing packages, kept after a reload |
 | `booking-flow.spec.ts` | A customer plans an event and asks for a quotation, the vendor sends one, the customer accepts, the vendor confirms, the customer records the advance (simulated, no money moves), the vendor confirms it arrived, and they message each other. Two requests for the same evening: the server confirms only one, and a third customer sees the slot as taken. A customer can't open another customer's booking |
 | `planning-tools.spec.ts` | A customer sets a budget with an expense and downloads it as CSV, adds the suggested tasks and ticks one (still ticked after a reload), and adds a guest; the guest opens their private link in a separate browser with no account and replies, and the host sees the reply. The budget and guest pages on a phone |
-| `pending-features.spec.ts` | Every page whose server part isn't merged yet (Phases 5 to 8) says so plainly and sends nothing that would change data |
+| `planning-together.spec.ts` | An organiser invites a friend on the Team tab and copies the private link, shown once. The friend opens it in a separate browser, joins and likes an option the organiser added to the shortlist, and both see the votes after a reload. The organiser records the friend as the person who paid an expense, and is notified that they joined. The Team page on a phone |
+| `pending-features.spec.ts` | Every page whose server part isn't merged yet (Phases 5 to 7) says so plainly and sends nothing that would change data |
 | `accessibility.spec.ts` | axe checks against WCAG 2.1 A and AA on the home, vendor list, vendor profile, sign-in, register, compare, 404 and customer dashboard pages, in light and dark mode. A serious or critical finding fails the test |
 
 Every test also fails if the page logs a JavaScript error or the server answers with a 5xx error (`tests/support/fixtures.ts`). Tests find buttons and headings by the words a user reads, taken from the app's own translation files (`tests/support/i18n.ts`), so a wording change doesn't break them.
@@ -109,7 +110,7 @@ When a test fails, Playwright keeps a trace, a screenshot and the HTML report in
 
 ### What they don't cover
 
-- They run against the **committed backend**. Pages whose backend isn't merged yet (Phases 4 to 8) are only checked for saying so honestly. Their full workflows are covered by the frontend unit tests, and will get browser tests when their backend lands.
+- They run against the **committed backend**. Pages whose backend isn't merged yet (Phases 5 to 7) are only checked for saying so honestly. Their full workflows are covered by the frontend unit tests, and will get browser tests when their backend lands.
 - Only Chromium is tested automatically. Firefox and Safari were not checked by these tests.
 - The AI assistant (optional, needs a Gemini key) and maps (optional, loaded only on request) are not part of the browser tests.
 - axe finds only some accessibility problems, such as contrast, missing names and labels, and page structure. Using the pages with a keyboard or a screen reader still needs a person.

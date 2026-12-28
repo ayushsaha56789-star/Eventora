@@ -2,10 +2,13 @@ package com.eventora.event;
 
 import com.eventora.common.exception.ApiException;
 import com.eventora.user.UserService;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import java.util.EnumSet;
 import java.util.Locale;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -22,6 +25,7 @@ public class EventAccess {
 
     private final EventMemberRepository members;
     private final UserService users;
+    private final EntityManager entityManager;
 
     /** The user's membership of the event, for reading. */
     public EventMember member(Long userId, Long eventId) {
@@ -38,6 +42,16 @@ public class EventAccess {
         }
         requireOpen(member.getEvent());
         return member;
+    }
+
+    /**
+     * Locks the event's row until the transaction ends and reloads it. Changes that check a limit
+     * or a status before adding rows (members, the shortlist) take this lock first, so two of them
+     * on the same event run one after the other and the second sees the first.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void lock(Event event) {
+        entityManager.refresh(event, LockModeType.PESSIMISTIC_WRITE);
     }
 
     /** False once the event is cancelled or completed. */

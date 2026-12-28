@@ -76,6 +76,10 @@ class SecurityConfig {
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/vendors/me", "/api/vendors/me/**").hasRole("VENDOR")
                         .requestMatchers("/api/favourites", "/api/favourites/**").hasRole("CUSTOMER")
+                        // An invitation to plan an event can be seen and declined without an account
+                        // (rate-limited); accepting it needs a customer account (the rule below).
+                        .requestMatchers(HttpMethod.GET, "/api/events/invites/*").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/events/invites/*/decline").permitAll()
                         .requestMatchers("/api/events", "/api/events/**").hasRole("CUSTOMER")
                         .requestMatchers(HttpMethod.POST, "/api/bookings").hasRole("CUSTOMER")
                         .requestMatchers("/api/bookings", "/api/bookings/**").hasAnyRole("CUSTOMER", "VENDOR")

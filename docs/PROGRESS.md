@@ -384,7 +384,7 @@ The admin sidebar now links every admin tool, and the overview has a shortcut to
   - the booking history notes "Quotation v1 sent", "… accepted" and "… declined", which the server writes in English. The page translates only those exact notes, and only on the status change they belong to; anything typed is shown as written;
   - the review card's event type, once the reviews endpoint sends the new optional `eventType` code (added to `PHASE5_API.md`);
   - a unit test now checks both translation files: the same keys and placeholders, no empty text, and a Hindi description for every listed category.
-- [x] **Planning together** (collaboration and voting). The frontend is built and unit-tested; it waits for its backend. The contract is in `docs/API.md` under "Planning together". Until the endpoints exist, the pages say the feature goes live with the next server update and send nothing.
+- [x] **Planning together** (collaboration and voting). The frontend is built and unit-tested, and works against the server since B4 (see [Backend phases](#backend-phases-b0-to-b7)). The contract is in `docs/API.md` under "Planning together".
   - A **Team** tab on every event (`/app/events/:id/team`), also listed on the event overview.
   - **People.** The organiser invites someone by email as "Can edit" or "View only". The page warns before sending if the address is already on the team, and shows how many places are used. Each invitation gets a private link to copy or share through a free `wa.me` link or by email. The organiser can change a role, make a new link, invite again after a decline, cancel an invitation or remove someone. Other members see their own role and can leave.
   - **Invitation page** (`/join/:token`). It shows the event, who invited them, the role and which account to use (the address is masked). Signed out, it offers sign-in or registration and comes back to the link afterwards. Customers join or decline; declining needs no account. A different account or a vendor account is told why and can switch. Expired, used or cancelled links say so. The page is kept out of search engines and sends no referrer.
@@ -392,7 +392,7 @@ The admin sidebar now links every admin tool, and the overview has a shortcut to
   - **Who paid.** Each paid expense from the budget can record which member paid it. The page splits the total evenly between the members ticked (in paise, so shares add up exactly) and says who pays whom. Payments without a payer are left out and the amount is shown. Eventora doesn't move money.
   - The sign-in and registration pages keep a safe return address on the links between them.
   - Tests: 990 frontend unit tests pass in total, of which 60 are new for planning together. The production build is clean, the first load is 535 kB (budget 600 kB), and English and Hindi have the same keys (183 new each, added only).
-- [ ] **Backend for planning together not built yet.** The `/api/events/{id}/members`, `/api/events/invites/*`, `/api/events/{id}/shortlist*` and `paid-by` endpoints don't exist. They will be built when the user moves on to the backend.
+- [x] **Backend for planning together**: built in B4, see [Backend phases](#backend-phases-b0-to-b7).
 - [x] **Performance pass** (2026-12-22). Measured on production builds in a headless browser with a slow mobile profile, before and after:
   - home page: main-thread blocking time 4.1 s down to 2.5 s, largest paint 7.7 s down to 6.3 s, layout shift 0.11 down to 0.001;
   - `/vendors` blocking time 2.0 s down to 1.6 s; the event guide (`/events/wedding`) layout shift 0.18 down to 0; the customer dashboard blocking time 0.69 s down to 0.40 s;
@@ -508,7 +508,14 @@ The plan for the rest of the backend is in [BACKEND_PLAN.md](BACKEND_PLAN.md): e
 - [x] **B1: planning tools (product phase 4).** The parked Phase 4 backend, checked and pushed. See [Phase 4](#phase-4-planning-tools).
 - [ ] B2: vendor studio (product phase 5), migration V12.
 - [ ] B3: admin and complaints (product phase 7), migration V13.
-- [ ] B4: planning together (product phase 8), migration V14.
+- [x] **B4: planning together (product phase 8), migration V14** (2026-12-28). See [API.md, "Planning together"](API.md#planning-together-phase-8):
+  - the event team: the organiser invites someone by email as an editor or a viewer, changes roles, removes people and makes new links; members can leave. At most 20 people an event, the organiser included;
+  - private invitation links: 32 random bytes, shown once to the organiser, with only the SHA-256 kept, valid for 14 days; a new link ends the old one. The link's page works signed out and masks the address. Joining needs the customer account the invitation was sent to, and declining needs no account. Both are limited per address like RSVP links, and the organiser gets a notification either way;
+  - the shared shortlist: the organiser and editors add a vendor, or one of its active packages, with a note; every member likes or dislikes each option, with one vote each, also when people vote at the same moment. At most 50 options. An option no longer offered stays on the list without votes, and a deleted package takes its option with it;
+  - who paid: an expense records which member paid it, and keeps the name if they leave;
+  - every endpoint checks membership on the server (404 for anyone else), and nothing changes once the event is cancelled or completed. Deleting an event removes its team and shortlist;
+  - no invitation email is sent: the organiser shares the link themselves;
+  - tests: 27 new backend tests (325 in total pass), including votes and additions at the same moment; a browser test in which an organiser invites a friend, who joins in their own browser, both vote, and the organiser records who paid, plus the Team page on a phone. The 1,120 frontend unit tests pass.
 - [x] **B5: maps from the vendor's address (product phase 8), migration V15** (2026-12-28). See [MAPS.md](MAPS.md):
   - `GET /api/vendors/{slug}` has `location` and the new `GET /api/vendors/map?bbox=` returns up to 200 pins with the search filters. The results map pins the vendors of the current page, and a pin opens their page; the vendor page draws its own pin;
   - the server looks up addresses with OpenStreetMap Nominatim, only when `EVENTORA_GEOCODING_ENABLED=true`: one queue, at most one request a second, an identifying User-Agent, only the address and city sent, once per address change, with backoff and pauses on errors;
@@ -533,7 +540,9 @@ The plan for the rest of the backend is in [BACKEND_PLAN.md](BACKEND_PLAN.md): e
 - **Completing a booking.** A vendor can mark a booking complete only once it has started. There is no automatic completion yet.
 - **The rating filter finds no vendors yet.** No vendor has verified reviews until the Phase 5 review endpoints are built, and the page says so instead of showing invented ratings.
 - **Most Phase 5 vendor tools wait for their backend.** The messages inbox works today, and the calendar and services pages show real read-only data. Editing the profile, photos, services, blocked days, earnings and reviews goes live when the Phase 5 endpoints are built.
-- **The server parts of Phases 6 to 8 aren't built yet.** The AI assistant, the admin tools (apart from the overview's counts), complaints and planning together say they aren't available on this server, and change nothing.
+- **The server parts of Phases 6 and 7 aren't built yet.** The AI assistant, the admin tools (apart from the overview's counts) and complaints say they aren't available on this server, and change nothing.
+- **Invitation links are shared by hand.** The server sends no invitation email. The organiser copies the link, shown once, and shares it, for example on WhatsApp. A lost link is replaced with a new one.
+- **Joining needs the invited address.** Only the customer account with the email the invitation was sent to can accept it, so a forwarded link is no use to anyone else.
 - **Maps mostly place vendors by city.** Vendor pins need geocoding turned on (off by default), and an approved vendor with an address. Vendors can't save an address in the app until B2, and the demo vendors have none, so the demo shows approximate city areas only. See [MAPS.md](MAPS.md#limits).
 - **Compare picks stay on one device.** They are kept in the browser (`localStorage`), not in the account. Favourites are saved in the database.
 - **Offline means the app itself, not your data.** Without a connection the app opens and pages load, but nothing can be viewed or saved until the connection is back. This is on purpose, so old bookings or payments are never shown as current. The background videos aren't stored for offline use.

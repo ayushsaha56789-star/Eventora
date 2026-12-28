@@ -52,6 +52,16 @@ public class Expense extends BaseEntity {
     @JoinColumn(name = "created_by_id", updatable = false)
     private User createdBy;
 
+    /**
+     * The member who paid, and their name when it was recorded. Not a link to the member row: the
+     * record stays when that person later leaves the event.
+     */
+    @Column(name = "paid_by_member_id")
+    private Long paidByMemberId;
+
+    @Column(name = "paid_by_name", length = 120)
+    private String paidByName;
+
     @Version
     @Column(nullable = false)
     private long version;

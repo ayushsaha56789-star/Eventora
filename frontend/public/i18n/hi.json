@@ -256,6 +256,7 @@
     "INVITE_CLOSED": "यह निमंत्रण अब खुला नहीं है।",
     "SHORTLIST_DUPLICATE": "यह विकल्प पहले से शॉर्टलिस्ट में है।",
     "SHORTLIST_LIMIT": "शॉर्टलिस्ट भर गई है। नया जोड़ने के लिए कोई विकल्प हटाएँ।",
+    "SHORTLIST_UNAVAILABLE": "यह विकल्प अब उपलब्ध नहीं है, इसलिए इस पर वोट नहीं दिया जा सकता।",
     "PACKAGE_NOT_OF_VENDOR": "यह पैकेज इस वेंडर का नहीं है।",
     "PAYER_NOT_MEMBER": "चुकाने वाले के रूप में सिर्फ़ वही लोग चुने जा सकते हैं जो इवेंट से जुड़ चुके हैं।",
     "SESSION_ENDED": "आपका सेशन खत्म हो गया है। कृपया फिर से साइन इन करें।"
@@ -1233,7 +1234,9 @@
       "PAYMENT_REJECTED": "भुगतान नहीं मिला",
       "PAYMENT_REFUNDED": "रिफ़ंड दर्ज",
       "MESSAGE_RECEIVED": "नया संदेश",
-      "RSVP_RECEIVED": "RSVP मिला"
+      "RSVP_RECEIVED": "RSVP मिला",
+      "MEMBER_JOINED": "कोई आपके कार्यक्रम से जुड़ा",
+      "INVITE_DECLINED": "निमंत्रण अस्वीकार हुआ"
     }
   },
   "planning": {

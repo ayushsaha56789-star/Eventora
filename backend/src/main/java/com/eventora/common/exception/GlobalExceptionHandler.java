@@ -47,7 +47,13 @@ public class GlobalExceptionHandler {
                     "The vendor already has a confirmed booking at this time."),
             new KnownConstraint("ux_bookings_open_request", "DUPLICATE_REQUEST",
                     "You already have an open request to this vendor for this event."),
-            new KnownConstraint("ux_quotations_one_sent", "CONCURRENT_UPDATE", CONCURRENT_UPDATE_MESSAGE));
+            new KnownConstraint("ux_quotations_one_sent", "CONCURRENT_UPDATE", CONCURRENT_UPDATE_MESSAGE),
+            new KnownConstraint("ux_event_members_email", "MEMBER_EXISTS",
+                    "This person is already on the event or invited."),
+            new KnownConstraint("ux_event_members_user", "MEMBER_EXISTS",
+                    "This person is already on the event or invited."),
+            new KnownConstraint("ux_shortlist_items_option", "SHORTLIST_DUPLICATE",
+                    "That option is already on the shortlist."));
 
     /** PostgreSQL's SQLSTATE for an exclusion constraint violation. Only bookings use one. */
     private static final String EXCLUSION_VIOLATION = "23P01";

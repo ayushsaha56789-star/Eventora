@@ -72,19 +72,27 @@ Eventora/
 │   │   ├── auth/                  register, login, JWT issuing, current user
 │   │   ├── user/                  User, CustomerProfile, profile endpoints
 │   │   ├── catalog/               EventCategory, VendorCategory, suggestions
-│   │   ├── vendor/                VendorProfile, ServiceOffering, ServicePackage, media
+│   │   ├── vendor/                VendorProfile, ServiceOffering, ServicePackage, media, map pins
+│   │   ├── availability/          a vendor's busy days
+│   │   ├── favourite/             saved vendors
 │   │   ├── home/                  public homepage feed
-│   │   ├── admin/                 admin endpoints (stats now, management later)
+│   │   ├── admin/                 admin endpoints (stats now, management in B3)
 │   │   ├── demo/                  DEMO DATA seeder (toggle by property)
-│   │   ├── event/                 Phase 3  events, members/permissions
-│   │   ├── booking/               Phase 3  bookings, quotations, payments, state machine
-│   │   ├── messaging/             Phase 3  messages, notifications
-│   │   ├── budget/                Phase 4  budget plan, expenses, CSV export
+│   │   ├── event/                 Phase 3  events, members and their rights
+│   │   ├── booking/               Phase 3  bookings and their state machine
+│   │   ├── quotation/             Phase 3  quotations and their lines
+│   │   ├── payment/               Phase 3  payment records
+│   │   ├── message/               Phase 3  booking chat
+│   │   ├── notification/          Phase 3  in-app notifications, optional emails
+│   │   ├── budget/                Phase 4  budget plan, expenses, who paid, CSV export
 │   │   ├── checklist/             Phase 4  tasks and suggested tasks
 │   │   ├── calendar/              Phase 4  calendar files (.ics)
 │   │   ├── guest/                 Phase 4  guests, invitation, public RSVP
-│   │   ├── review/                Phase 5  reviews
-│   │   └── ai/                    Phase 6  Gemini client, prompts, validation, usage
+│   │   ├── team/                  Phase 8  event team, private invitation links
+│   │   ├── shortlist/             Phase 8  shared shortlist and votes
+│   │   ├── geocoding/             Phase 8  optional address lookup (Nominatim)
+│   │   ├── review/                Phase 5  reviews (B2, to come)
+│   │   └── ai/                    Phase 6  Gemini client, prompts, validation, usage (B6, to come)
 │   ├── src/main/resources/
 │   │   ├── application.yml        env-driven config (no secrets committed)
 │   │   └── db/migration/          Flyway SQL migrations V1..Vn
@@ -181,7 +189,7 @@ Nothing below is required to run Eventora locally. The app checks each optional 
 | **Docker Desktop** | OPTIONAL: runs PostgreSQL in a container, or tries the one-container image | Free for personal use, education and small businesses | Larger companies (over 250 staff or over $10M revenue) need a paid Docker licence. Alternative: install PostgreSQL natively |
 | **Gemini API** (Phase 6) | AI assistant | Free tier with a quota (requests per minute and per day, which Google changes over time) | Quota runs out → the backend returns a fallback message and the rest of the app keeps working.<br>Free-tier prompts may be used by Google to improve its products, so only event details are sent, never personal data.<br>Backend rate limiter, cache and usage log.<br>The key stays on the backend only. |
 | **OpenStreetMap tiles** (Phase 8) | Map background via Leaflet | Free | The tile usage policy forbids heavy use and bulk downloads, and attribution is required. Fine for development and small demos. Production should use a tile provider's free plan or self-hosted tiles, which is a config change only |
-| **Nominatim geocoding** (Phase 5/8) | Address → latitude/longitude when a vendor saves an address | Free | At most 1 request per second, a valid User-Agent is required, and autocomplete-style use is not allowed. Eventora geocodes only on save, caches the result, and lets vendors set the pin manually |
+| **Nominatim geocoding** (Phase 8, B5) | OPTIONAL: an approved vendor's address → a map pin | Free | At most 1 request per second, a valid User-Agent is required, and autocomplete-style use is not allowed. Off by default (`EVENTORA_GEOCODING_ENABLED`). The server looks up an address once per change, from one queue at most once a second, keeps the result and backs off on errors. Vendors can't place the pin by hand. See [MAPS.md](MAPS.md) |
 | **Unsplash / Pexels images** | Marketing and demo photography | Free under their licences | Downloaded, optimised to WebP and stored locally under `frontend/public/images`. Credits are listed in `CREDITS.md`. Unsplash+ (paid) images are excluded |
 | **Gmail SMTP or another free SMTP** | Optional notification emails | Free | Needs an app password, and Gmail caps sending at about 500 emails a day. Email is **off by default** (`EVENTORA_MAIL`, see [EMAIL.md](EMAIL.md)); `dev` writes them to the log, and a local mail catcher (Mailpit) can show them. In-app notifications always work |
 | **WhatsApp `wa.me` links** (Phase 4) | Sharing invitations | Free (just a URL) | No delivery tracking and no automation. The user's own WhatsApp opens with the message ready to send |

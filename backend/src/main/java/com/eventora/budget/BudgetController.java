@@ -5,6 +5,7 @@ import com.eventora.budget.BudgetDtos.BudgetDto;
 import com.eventora.budget.BudgetDtos.BudgetPlanRequest;
 import com.eventora.budget.BudgetDtos.ExpenseDto;
 import com.eventora.budget.BudgetDtos.ExpenseRequest;
+import com.eventora.budget.BudgetDtos.PaidByRequest;
 import com.eventora.budget.BudgetDtos.SuggestionDto;
 import com.eventora.common.api.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -92,6 +93,13 @@ public class BudgetController {
     public ApiResponse<ExpenseDto> updateExpense(AuthUser user, @PathVariable Long id, @PathVariable Long expenseId,
                                                  @Valid @RequestBody ExpenseRequest request) {
         return ApiResponse.ok(budgetService.updateExpense(user.id(), id, expenseId, request), "Expense updated.");
+    }
+
+    @PutMapping("/expenses/{expenseId}/paid-by")
+    @Operation(summary = "Record which member paid an expense, or clear it with memberId null")
+    public ApiResponse<ExpenseDto> setPayer(AuthUser user, @PathVariable Long id, @PathVariable Long expenseId,
+                                            @Valid @RequestBody PaidByRequest request) {
+        return ApiResponse.ok(budgetService.setPayer(user.id(), id, expenseId, request), "Saved who paid.");
     }
 
     @DeleteMapping("/expenses/{expenseId}")

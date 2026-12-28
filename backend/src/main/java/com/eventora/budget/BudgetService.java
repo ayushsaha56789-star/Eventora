@@ -14,7 +14,9 @@ import com.eventora.budget.BudgetDtos.CategoryDto;
 import com.eventora.budget.BudgetDtos.CategoryRequest;
 import com.eventora.budget.BudgetDtos.EstimateKind;
 import com.eventora.budget.BudgetDtos.ExpenseDto;
+import com.eventora.budget.BudgetDtos.ExpensePayerDto;
 import com.eventora.budget.BudgetDtos.ExpenseRequest;
+import com.eventora.budget.BudgetDtos.PaidByRequest;
 import com.eventora.budget.BudgetDtos.ServiceDto;
 import com.eventora.budget.BudgetDtos.SuggestionDto;
 import com.eventora.budget.BudgetDtos.SuggestionRowDto;
@@ -27,6 +29,8 @@ import com.eventora.common.exception.ApiException;
 import com.eventora.event.Event;
 import com.eventora.event.EventAccess;
 import com.eventora.event.EventMember;
+import com.eventora.event.EventMemberRepository;
+import com.eventora.event.MemberStatus;
 import com.eventora.quotation.Quotation;
 import com.eventora.quotation.QuotationRepository;
 import com.eventora.quotation.QuotationStatus;
@@ -44,6 +48,7 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -80,6 +85,7 @@ public class BudgetService {
     private final QuotationRepository quotations;
     private final SuggestedServiceRepository suggestedServices;
     private final VendorCategoryRepository vendorCategories;
+    private final EventMemberRepository members;
 
     // ------------------------------------------------------------------ budget
 
@@ -226,6 +232,28 @@ public class BudgetService {
         access.editor(userId, eventId);
         Expense e = expenses.findByIdAndEventId(expenseId, eventId).orElseThrow(() -> ApiException.notFound("Expense"));
         apply(e, eventId, request);
+        return expense(expenses.saveAndFlush(e));
+    }
+
+    /**
+     * Records which member paid an expense, or clears it ({@code memberId} null). The payer must
+     * have joined the event; their name is kept with the expense, so it stays after they leave.
+     */
+    public ExpenseDto setPayer(Long userId, Long eventId, Long expenseId, PaidByRequest request) {
+        access.editor(userId, eventId);
+        Expense e = expenses.findByIdAndEventId(expenseId, eventId).orElseThrow(() -> ApiException.notFound("Expense"));
+        if (request.memberId() == null) {
+            e.setPaidByMemberId(null);
+            e.setPaidByName(null);
+        } else {
+            EventMember payer = members.findById(request.memberId())
+                    .filter(m -> m.getEvent().getId().equals(eventId) && m.getStatus() == MemberStatus.ACCEPTED
+                            && m.getUser() != null)
+                    .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "PAYER_NOT_MEMBER",
+                            "Only people who joined the event can be recorded as the payer."));
+            e.setPaidByMemberId(payer.getId());
+            e.setPaidByName(payer.getUser().getFullName());
+        }
         return expense(expenses.saveAndFlush(e));
     }
 
@@ -386,7 +414,8 @@ public class BudgetService {
         return new ExpenseDto(e.getId(), e.getTitle(), e.getAmount(), e.getPaidAmount(),
                 e.getAmount().subtract(e.getPaidAmount()), e.getDueDate(), e.getNote(),
                 e.getCategory() == null ? null : e.getCategory().getId(),
-                e.getCategory() == null ? null : e.getCategory().getName(), e.getCreatedAt(), e.getUpdatedAt());
+                e.getCategory() == null ? null : e.getCategory().getName(), e.getCreatedAt(), e.getUpdatedAt(),
+                e.getPaidByMemberId() == null ? null : new ExpensePayerDto(e.getPaidByMemberId(), e.getPaidByName()));
     }
 
     private static ServiceDto service(VendorCategory c) {

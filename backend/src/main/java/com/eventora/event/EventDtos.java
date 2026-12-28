@@ -38,7 +38,7 @@ public final class EventDtos {
     }
 
     public record EventTypeDto(String code, String name, String icon) {
-        static EventTypeDto from(EventCategory c) {
+        public static EventTypeDto from(EventCategory c) {
             return new EventTypeDto(c.getCode(), c.getName(), c.getIcon());
         }
     }
