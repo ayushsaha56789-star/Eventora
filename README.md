@@ -127,6 +127,7 @@ Key documents:
 
 - [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md): requirements, architecture and the phase plan
 - [docs/PROGRESS.md](docs/PROGRESS.md): development progress checklist
+- [docs/BACKEND_PLAN.md](docs/BACKEND_PLAN.md): the backend phases still to build (B0 to B7), with each phase's endpoints, tables, rules and tests
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): components, security and external services with their free-tier limits
 - [docs/DATABASE.md](docs/DATABASE.md): entities and relationships
 - [docs/API.md](docs/API.md): REST endpoints
