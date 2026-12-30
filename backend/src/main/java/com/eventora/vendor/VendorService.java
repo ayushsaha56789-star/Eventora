@@ -4,6 +4,7 @@ import com.eventora.catalog.CatalogDtos.VendorCategoryDto;
 import com.eventora.common.api.PageResponse;
 import com.eventora.common.exception.ApiException;
 import com.eventora.config.GeocodingProperties;
+import com.eventora.user.UserStatus;
 import com.eventora.vendor.VendorDtos.ComparedPackageDto;
 import com.eventora.vendor.VendorDtos.PackageCardDto;
 import com.eventora.vendor.VendorDtos.VendorCardDto;
@@ -41,13 +42,14 @@ public class VendorService {
     }
 
     public List<VendorCardDto> featured() {
-        return vendorProfiles.findTop8ByVerificationStatusAndFeaturedTrueOrderByBusinessNameAsc(VerificationStatus.APPROVED)
+        return vendorProfiles.findTop8ByVerificationStatusAndUserStatusAndFeaturedTrueOrderByBusinessNameAsc(
+                        VerificationStatus.APPROVED, UserStatus.ACTIVE)
                 .stream()
                 .map(VendorCardDto::from)
                 .toList();
     }
 
-    /** The cheapest fixed-price packages from approved vendors. */
+    /** The cheapest fixed-price packages from listed vendors. */
     public List<PackageCardDto> budgetPackages(int limit) {
         return packages.findCheapest(VerificationStatus.APPROVED, PriceUnit.FIXED, Limit.of(limit)).stream()
                 .map(PackageCardDto::from)
@@ -55,7 +57,8 @@ public class VendorService {
     }
 
     /**
-     * The public profile of an approved vendor. Pending, rejected and suspended vendors are "not found".
+     * The public profile of a listed vendor. Pending, rejected and suspended vendors, and vendors whose
+     * account is suspended, are "not found".
      * The location is left out while geocoding is off, even one looked up while it was on.
      */
     public VendorDetailDto detail(String slug) {
@@ -63,17 +66,17 @@ public class VendorService {
         return VendorDetailDto.from(vendor, geocoding.enabled() ? VendorLocationDto.shownFor(vendor) : null);
     }
 
-    /** An approved vendor by slug (ignoring case), or 404. */
+    /** A listed vendor by slug (ignoring case), or 404: approved, and its account not suspended. */
     public VendorProfile findApproved(String slug) {
         String normalised = slug == null ? "" : slug.trim().toLowerCase(Locale.ROOT);
         return vendorProfiles.findBySlug(normalised)
-                .filter(VendorProfile::isApproved)
+                .filter(VendorProfile::isListed)
                 .orElseThrow(() -> ApiException.notFound("Vendor"));
     }
 
     /**
      * Side-by-side data for 1 to {@value #MAX_COMPARE} packages, in the order asked for. Duplicate
-     * ids count once. Every package must be active and belong to an approved vendor.
+     * ids count once. Every package must be active and belong to a listed vendor.
      */
     public List<ComparedPackageDto> compare(List<Long> ids) {
         List<Long> distinct = ids.stream().filter(Objects::nonNull).distinct().toList();

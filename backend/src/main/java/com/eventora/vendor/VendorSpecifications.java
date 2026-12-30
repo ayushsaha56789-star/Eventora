@@ -2,6 +2,7 @@ package com.eventora.vendor;
 
 import com.eventora.catalog.SuggestedService;
 import com.eventora.catalog.VendorCategory;
+import com.eventora.user.UserStatus;
 import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.Predicate;
@@ -13,14 +14,17 @@ import java.util.List;
 import java.util.Locale;
 import org.springframework.data.jpa.domain.Specification;
 
-/** Composable search filters for {@link VendorProfile}. Only APPROVED vendors are ever returned. */
+/**
+ * Composable search filters for {@link VendorProfile}. Only listed vendors are ever returned:
+ * APPROVED, with an account that is not suspended.
+ */
 final class VendorSpecifications {
 
     private VendorSpecifications() {}
 
     static Specification<VendorProfile> forSearch(VendorSearchCriteria criteria) {
         List<Specification<VendorProfile>> specs = new ArrayList<>();
-        specs.add(approved());
+        specs.add(listed());
         if (criteria.category() != null) {
             specs.add(offersCategory(criteria.category()));
         }
@@ -42,8 +46,10 @@ final class VendorSpecifications {
         return Specification.allOf(specs);
     }
 
-    static Specification<VendorProfile> approved() {
-        return (root, query, cb) -> cb.equal(root.get("verificationStatus"), VerificationStatus.APPROVED);
+    static Specification<VendorProfile> listed() {
+        return (root, query, cb) -> cb.and(
+                cb.equal(root.get("verificationStatus"), VerificationStatus.APPROVED),
+                cb.equal(root.get("user").get("status"), UserStatus.ACTIVE));
     }
 
     /** The vendor offers this vendor category (primary or secondary). */

@@ -2,6 +2,7 @@ package com.eventora.notification;
 
 import com.eventora.common.api.PageResponse;
 import com.eventora.common.exception.ApiException;
+import com.eventora.common.text.TextCut;
 import com.eventora.config.EmailProperties;
 import com.eventora.user.UserService;
 import java.time.Clock;
@@ -133,9 +134,6 @@ public class NotificationService {
     }
 
     private static String cut(String value, int max) {
-        if (value == null || value.length() <= max) {
-            return value;
-        }
-        return value.substring(0, max - 1) + "…";
+        return TextCut.cut(value, max);
     }
 }

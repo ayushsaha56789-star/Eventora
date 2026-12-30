@@ -32,7 +32,12 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class PaymentService {
 
+    /** Payments waiting or confirmed; rejected ones and refunds don't count. */
     public static final int MAX_PAYMENTS_PER_BOOKING = 100;
+    /** Payments the customer recorded that wait for the vendor at one time. */
+    public static final int MAX_WAITING_PAYMENTS = 20;
+    /** Refunds of one payment (partial refunds add up to at most its amount). */
+    public static final int MAX_REFUNDS_PER_PAYMENT = 20;
 
     private final BookingSupport support;
     private final PaymentRepository payments;
@@ -50,11 +55,11 @@ public class PaymentService {
         if (request.kind() == PaymentKind.REFUND) {
             throw ApiException.invalidFields(Map.of("kind", "Refunds are recorded by the vendor, from a payment."));
         }
-        requireRoom(b);
+        boolean byVendor = actor.party() == Party.VENDOR;
+        requireRoom(b, byVendor);
         BigDecimal amount = request.amount().setScale(2);
         requireWithinAgreed(b, amount, null);
 
-        boolean byVendor = actor.party() == Party.VENDOR;
         Payment p = new Payment(b, amount, request.kind(), request.method(),
                 byVendor ? PaymentRecordStatus.CONFIRMED : PaymentRecordStatus.RECORDED, clock.instant(), actor.user());
         p.setReference(blankToNull(request.reference()));
@@ -121,7 +126,11 @@ public class PaymentService {
                     ? "This payment has already been refunded in full."
                     : "At most " + BookingSupport.rupees(remaining) + " of this payment can still be refunded.");
         }
-        requireRoom(b);
+        // Its own limit, not the booking's: payments that wait or were rejected never block a refund.
+        if (payments.countByRefundOfId(original.getId()) >= MAX_REFUNDS_PER_PAYMENT) {
+            throw ApiException.conflict("REFUND_LIMIT",
+                    "A payment can be refunded in up to " + MAX_REFUNDS_PER_PAYMENT + " parts.");
+        }
         Payment refund = new Payment(b, amount, PaymentKind.REFUND, request.method(), PaymentRecordStatus.CONFIRMED,
                 clock.instant(), actor.user());
         refund.setRefundOf(original);
@@ -149,10 +158,20 @@ public class PaymentService {
         return p;
     }
 
-    private void requireRoom(Booking b) {
-        if (payments.countByBookingId(b.getId()) >= MAX_PAYMENTS_PER_BOOKING) {
+    /**
+     * Rejected payments don't count, so a vendor rejecting a customer's records frees the room again.
+     * The customer can have only {@value #MAX_WAITING_PAYMENTS} waiting at once, so they can never
+     * fill the booking's room before the vendor has looked at them.
+     */
+    private void requireRoom(Booking b, boolean byVendor) {
+        if (payments.countCountedPayments(b.getId()) >= MAX_PAYMENTS_PER_BOOKING) {
             throw ApiException.conflict("PAYMENT_LIMIT",
                     "A booking can have up to " + MAX_PAYMENTS_PER_BOOKING + " payment records.");
+        }
+        if (!byVendor && payments.countByBookingIdAndStatus(b.getId(), PaymentRecordStatus.RECORDED)
+                >= MAX_WAITING_PAYMENTS) {
+            throw ApiException.conflict("PAYMENTS_WAITING", "Up to " + MAX_WAITING_PAYMENTS
+                    + " payments can wait for the vendor to confirm them. Wait until the vendor confirms or rejects one.");
         }
     }
 

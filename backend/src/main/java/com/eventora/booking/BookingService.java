@@ -93,6 +93,12 @@ public class BookingService {
             throw ApiException.conflict("EVENT_IN_PAST", "This event's date has passed. Change the date first.");
         }
         VendorProfile vendor = vendors.findApproved(request.vendorSlug());
+        // The demo accounts are shared and their passwords are public: they try booking on the demo
+        // vendors only, so a real vendor never gets requests or messages from them.
+        if (actor.user().isDemo() && !vendor.isDemo()) {
+            throw ApiException.forbidden("DEMO_BOOKING",
+                    "Demo accounts can book only the demo vendors. Create your own account to book this vendor.");
+        }
         ServicePackage pkg = request.packageId() == null ? null : activePackageOf(vendor, request.packageId());
         Integer guests = request.guestCount() != null ? request.guestCount() : event.getGuestCount();
         checkGuests(pkg, guests);

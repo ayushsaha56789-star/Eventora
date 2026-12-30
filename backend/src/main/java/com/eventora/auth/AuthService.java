@@ -31,7 +31,8 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * <p>Signing in gives a short access token (the response body) and a refresh token (a cookie, set
  * by AuthController). {@link #refresh} trades the refresh token for a new pair and re-reads the
- * user, so a changed role or a suspension takes effect within one access-token lifetime.
+ * user. A changed role, a suspension or a new password applies to the next request anyway: every
+ * signed-in request reads the account again (AccountCheckFilter).
  */
 @Service
 public class AuthService {
@@ -204,6 +205,9 @@ public class AuthService {
         }
         // Before revokeAll: its bulk update flushes this change and then clears the persistence context.
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        // Access tokens issued before this are refused from now on (AccountCheckFilter). Rounded down
+        // to the second like a token's iat, and taken before the new token, so that token is not before it.
+        user.setPasswordChangedAt(AccountCheckFilter.passwordChangeTime(clock.instant()));
         refreshTokens.revokeAll(user.getId());
         return signIn(user, Boolean.TRUE.equals(request.rememberMe()));
     }

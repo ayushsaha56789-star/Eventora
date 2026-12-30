@@ -6,6 +6,7 @@ import com.eventora.catalog.CatalogService;
 import com.eventora.catalog.EventCategoryRepository;
 import com.eventora.catalog.VendorCategoryRepository;
 import com.eventora.user.UserRepository;
+import com.eventora.user.UserStatus;
 import com.eventora.vendor.ServicePackageRepository;
 import com.eventora.vendor.VendorDtos.PackageCardDto;
 import com.eventora.vendor.VendorDtos.VendorCardDto;
@@ -35,7 +36,7 @@ public class HomeService {
 
     public HomeFeedDto feed() {
         Stats stats = new Stats(
-                vendorProfiles.countByVerificationStatus(VerificationStatus.APPROVED),
+                vendorProfiles.countByVerificationStatusAndUserStatus(VerificationStatus.APPROVED, UserStatus.ACTIVE),
                 vendorProfiles.countServedCities(VerificationStatus.APPROVED),
                 eventCategories.countByActiveTrue(),
                 vendorCategories.countByActiveTrue(),

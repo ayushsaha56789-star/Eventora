@@ -59,7 +59,7 @@ public class ShortlistItem extends BaseEntity {
 
     /** False once the vendor is no longer listed, or the package or its service is paused. */
     public boolean isAvailable() {
-        if (!vendorProfile.isApproved()) {
+        if (!vendorProfile.isListed()) {
             return false;
         }
         return servicePackage == null || (servicePackage.isActive() && servicePackage.getService().isActive());

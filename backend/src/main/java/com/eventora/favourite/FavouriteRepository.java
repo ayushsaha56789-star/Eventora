@@ -14,12 +14,12 @@ public interface FavouriteRepository extends JpaRepository<Favourite, Long> {
      */
     int USER_LOCK_SPACE = 7002;
 
-    /** The user's favourites whose vendor has the given status, newest first. */
+    /** The user's favourites whose vendor has the given status and an active account, newest first. */
     @Query("""
             select f from Favourite f
               join fetch f.vendorProfile v
               join fetch v.primaryCategory
-            where f.userId = :userId and v.verificationStatus = :status
+            where f.userId = :userId and v.verificationStatus = :status and v.user.status = com.eventora.user.UserStatus.ACTIVE
             order by f.createdAt desc, f.id desc
             """)
     List<Favourite> findByUserWithVendorStatus(Long userId, VerificationStatus status);

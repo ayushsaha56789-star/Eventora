@@ -9,19 +9,23 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface ServicePackageRepository extends JpaRepository<ServicePackage, Long> {
 
-    /** Active packages from vendors with the given status, cheapest first. */
+    /** Active packages from vendors with the given status and an active account, cheapest first. */
     @Query("""
             select p from ServicePackage p
               join fetch p.service s
               join fetch s.vendorProfile v
               join fetch v.primaryCategory
             where p.active = true and s.active = true
-              and v.verificationStatus = :status and p.priceUnit = :unit
+              and v.verificationStatus = :status and v.user.status = com.eventora.user.UserStatus.ACTIVE
+              and p.priceUnit = :unit
             order by p.price asc, p.id asc
             """)
     List<ServicePackage> findCheapest(VerificationStatus status, PriceUnit unit, Limit limit);
 
-    /** The given packages, if active, in an active service, from a vendor with the given status. */
+    /**
+     * The given packages, if active, in an active service, from a vendor with the given status and
+     * an active account.
+     */
     @Query("""
             select p from ServicePackage p
               join fetch p.service s
@@ -29,6 +33,7 @@ public interface ServicePackageRepository extends JpaRepository<ServicePackage, 
               join fetch s.vendorProfile v
               join fetch v.primaryCategory
             where p.id in :ids and p.active = true and s.active = true and v.verificationStatus = :status
+              and v.user.status = com.eventora.user.UserStatus.ACTIVE
             """)
     List<ServicePackage> findActiveByIds(Collection<Long> ids, VerificationStatus status);
 
@@ -36,6 +41,7 @@ public interface ServicePackageRepository extends JpaRepository<ServicePackage, 
             select count(p) from ServicePackage p
             where p.active = true and p.service.active = true
               and p.service.vendorProfile.verificationStatus = :status
+              and p.service.vendorProfile.user.status = com.eventora.user.UserStatus.ACTIVE
             """)
     long countActive(VerificationStatus status);
 

@@ -15,6 +15,11 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/eventora}
     username: ${DB_USERNAME:eventora}
     password: ${DB_PASSWORD:eventora}
+    hikari:
+      data-source-properties:
+        # Database errors then name the constraint but not the row's values (an email address,
+        # a phone number), so those stay out of the logs (B7 security review).
+        logServerErrorDetail: false
   jpa:
     open-in-view: false
     hibernate:

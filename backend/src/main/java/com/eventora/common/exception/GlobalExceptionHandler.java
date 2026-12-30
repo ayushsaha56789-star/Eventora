@@ -1,15 +1,19 @@
 package com.eventora.common.exception;
 
 import com.eventora.common.api.ApiErrorResponse;
+import com.eventora.common.web.RequestBodyLimitFilter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import java.sql.SQLException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -66,6 +70,12 @@ public class GlobalExceptionHandler {
             new KnownConstraint("ux_review_reports_reporter", "ALREADY_REPORTED",
                     "You have already reported this review. An admin will look at it."));
 
+    /**
+     * The constraint a PostgreSQL error names, as in {@code violates unique constraint "ux_x"}. The
+     * first one is the error's own: the row's values only come after it, in its detail.
+     */
+    private static final Pattern CONSTRAINT_NAME = Pattern.compile("constraint \"([^\"]+)\"");
+
     /** PostgreSQL's SQLSTATE for an exclusion constraint violation. Only bookings use one. */
     private static final String EXCLUSION_VIOLATION = "23P01";
 
@@ -109,8 +119,21 @@ public class GlobalExceptionHandler {
         return validationFailed(fields, request);
     }
 
+    /**
+     * A body that could not be read. A body sent without a length that went past the limit while it
+     * was read (common/web/RequestBodyLimitFilter) is 413, as when the length is declared; the rest
+     * of it is not read, so the connection is closed.
+     */
     @ExceptionHandler(HttpMessageNotReadableException.class)
     ResponseEntity<ApiErrorResponse> handleUnreadable(HttpMessageNotReadableException ex, HttpServletRequest request) {
+        for (Throwable t = ex; t != null; t = t.getCause() == t ? null : t.getCause()) {
+            if (t instanceof RequestBodyLimitFilter.BodyTooLargeException) {
+                return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
+                        .header(HttpHeaders.CONNECTION, "close")
+                        .body(ApiErrorResponse.of("PAYLOAD_TOO_LARGE", RequestBodyLimitFilter.TOO_LARGE_MESSAGE,
+                                Map.of(), request.getRequestURI()));
+            }
+        }
         return respond(HttpStatus.BAD_REQUEST, "MALFORMED_REQUEST",
                 "The request body is missing or is not valid JSON for this endpoint.", Map.of(), request);
     }
@@ -171,20 +194,34 @@ public class GlobalExceptionHandler {
         return respond(HttpStatus.CONFLICT, "CONCURRENT_UPDATE", CONCURRENT_UPDATE_MESSAGE, Map.of(), request);
     }
 
+    /**
+     * Logs only which constraint failed and the SQLSTATE: the database's message can quote the row
+     * (an email address, a phone number), which must not end up in the logs.
+     */
     @ExceptionHandler(DataIntegrityViolationException.class)
     ResponseEntity<ApiErrorResponse> handleDataIntegrity(DataIntegrityViolationException ex, HttpServletRequest request) {
-        String detail = String.valueOf(ex.getMostSpecificCause().getMessage());
-        log.warn("Data integrity violation on {}: {}", request.getRequestURI(), detail);
+        String constraint = constraintName(ex.getMostSpecificCause().getMessage());
+        String state = sqlState(ex);
+        log.warn("Data integrity violation on {}: constraint {}, SQLSTATE {}", request.getRequestURI(), constraint, state);
         for (KnownConstraint known : KNOWN_CONSTRAINTS) {
-            if (detail.contains("\"" + known.name() + "\"")) {
+            if (known.name().equals(constraint)) {
                 return respond(HttpStatus.CONFLICT, known.code(), known.message(), Map.of(), request);
             }
         }
-        if (EXCLUSION_VIOLATION.equals(sqlState(ex))) {
+        if (EXCLUSION_VIOLATION.equals(state)) {
             return respond(HttpStatus.CONFLICT, "BOOKING_CONFLICT", KNOWN_CONSTRAINTS.getFirst().message(), Map.of(), request);
         }
         return respond(HttpStatus.CONFLICT, "DATA_CONFLICT",
                 "The change conflicts with existing data.", Map.of(), request);
+    }
+
+    /** The first constraint named in a database message, or null (a NOT NULL violation names none). */
+    static String constraintName(String message) {
+        if (message == null) {
+            return null;
+        }
+        Matcher matcher = CONSTRAINT_NAME.matcher(message);
+        return matcher.find() ? matcher.group(1) : null;
     }
 
     /** The SQLSTATE of the first {@link SQLException} in the cause chain, if any. */

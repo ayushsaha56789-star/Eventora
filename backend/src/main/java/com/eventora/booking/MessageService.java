@@ -25,7 +25,11 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class MessageService {
 
-    public static final int MAX_MESSAGES_PER_BOOKING = 500;
+    /**
+     * Messages each side (the customer, the vendor) can send in one booking. Counted per side, so one
+     * side can't use up the other's.
+     */
+    public static final int MAX_MESSAGES_PER_SIDE = 500;
     /** The thread shows the latest messages, oldest first. */
     public static final int THREAD_SIZE = 200;
 
@@ -47,14 +51,15 @@ public class MessageService {
 
     public MessageDto send(AuthUser auth, Long bookingId, String text) {
         Actor actor = support.actor(auth);
-        Booking b = support.load(actor, bookingId);
+        // Locked, so two messages sent at once are counted one after the other.
+        Booking b = support.loadForUpdate(actor, bookingId);
         String body = text == null ? "" : text.strip();
         if (body.isEmpty()) {
             throw ApiException.invalidFields(Map.of("body", "Write a message first."));
         }
-        if (messages.countByBookingId(b.getId()) >= MAX_MESSAGES_PER_BOOKING) {
-            throw ApiException.conflict("MESSAGE_LIMIT",
-                    "This booking has reached " + MAX_MESSAGES_PER_BOOKING + " messages.");
+        if (messages.countByBookingIdAndSenderId(b.getId(), actor.user().getId()) >= MAX_MESSAGES_PER_SIDE) {
+            throw ApiException.conflict("MESSAGES_SENT_LIMIT", "You have sent " + MAX_MESSAGES_PER_SIDE
+                    + " messages in this booking, the most each side can send.");
         }
         Message m = messages.save(new Message(b, actor.user(), body));
         // One unread notification per booking at a time, so a burst of messages does not flood the bell.

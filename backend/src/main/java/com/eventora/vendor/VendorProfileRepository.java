@@ -1,5 +1,6 @@
 package com.eventora.vendor;
 
+import com.eventora.user.UserStatus;
 import jakarta.persistence.LockModeType;
 import java.math.BigDecimal;
 import java.util.List;
@@ -20,16 +21,28 @@ public interface VendorProfileRepository extends JpaRepository<VendorProfile, Lo
 
     boolean existsBySlug(String slug);
 
-    @EntityGraph(attributePaths = "primaryCategory")
+    @EntityGraph(attributePaths = {"primaryCategory", "user"})
     Optional<VendorProfile> findBySlug(String slug);
 
+    /** Every vendor with this status, whatever its account's (the admin figures). */
     long countByVerificationStatus(VerificationStatus status);
 
-    @EntityGraph(attributePaths = "primaryCategory")
-    List<VendorProfile> findTop8ByVerificationStatusAndFeaturedTrueOrderByBusinessNameAsc(VerificationStatus status);
+    /** Vendors with this status whose account has the given status (listed: APPROVED and ACTIVE). */
+    long countByVerificationStatusAndUserStatus(VerificationStatus status, UserStatus userStatus);
 
-    /** Distinct cities served by vendors with the given status (base cities are also service areas). */
-    @Query("select count(distinct lower(a.city)) from VendorServiceArea a where a.vendorProfile.verificationStatus = :status")
+    @EntityGraph(attributePaths = "primaryCategory")
+    List<VendorProfile> findTop8ByVerificationStatusAndUserStatusAndFeaturedTrueOrderByBusinessNameAsc(
+            VerificationStatus status, UserStatus userStatus);
+
+    /**
+     * Distinct cities served by vendors with the given status whose account is active (base cities
+     * are also service areas).
+     */
+    @Query("""
+            select count(distinct lower(a.city)) from VendorServiceArea a
+            where a.vendorProfile.verificationStatus = :status
+              and a.vendorProfile.user.status = com.eventora.user.UserStatus.ACTIVE
+            """)
     long countServedCities(VerificationStatus status);
 
     /**

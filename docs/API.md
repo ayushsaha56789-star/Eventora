@@ -3,6 +3,7 @@
 - Base path is `/api`.
 - Live documentation: Swagger UI at `http://localhost:8080/swagger-ui.html`.
 - Language: text the server writes for the reader (notifications) follows `Accept-Language`: Hindi for `hi`, English otherwise. The app sends the page's language with every call.
+- Free text: messages, reasons, notes, payment references, quotation terms and line items, reviews and complaints refuse control characters and the invisible or direction-changing ones (such as U+202E, which shows the text after it backwards): 400 `VALIDATION_FAILED` with the field. Hindi, emoji, tabs and line breaks are fine. One-line fields (line item labels, payment references, review titles, complaint subjects) refuse line breaks too.
 
 **Access column:** `public` · `auth` = any logged-in user · `C` customer · `V` vendor · `A` admin · `member` = OWNER/EDITOR/VIEWER of the event (writes need OWNER or EDITOR).
 
@@ -13,7 +14,7 @@ The response envelope and error format are described in [ARCHITECTURE.md](ARCHIT
 **Size of a request (B7).** A request body can be at most 512 KB, except the photo upload (5 MB a file). The largest real body, an import of 200 guests, is under 300 KB.
 
 - A body that declares a longer length gets 413 `PAYLOAD_TOO_LARGE` before anything reads it.
-- A body without a declared length (chunked, or HTTP/2) is counted as it is read and refused once it passes the limit.
+- A body without a declared length (chunked, or HTTP/2) is counted as it is read and gets the same 413 once it passes the limit. Either way the connection is closed, as the rest of the body isn't read.
 - A form or multipart body anywhere but the photo upload must declare its length, or it gets 411 `LENGTH_REQUIRED`.
 
 ## /api/auth
@@ -35,7 +36,10 @@ The limits per address (`eventora.security.address-limits.max-sign-ups`, `max-si
 - Sign-in also sets the refresh cookie `ev_refresh`: `HttpOnly`, `SameSite=Strict`, `Path=/api/auth`, and `Secure` outside the `dev` profile. Its value is never in a response body.
 - With `"rememberMe": true` the cookie is kept for 30 days, and every refresh starts the 30 days again. Without it, the cookie ends when the browser closes, and the server forgets it after 12 hours unused.
 - Each refresh token works once and is replaced. A token used again more than 30 seconds after it was replaced ends that sign-in: someone has a copy. Within the 30 seconds (two tabs refreshing at once), both get a new token.
-- Refresh answers 401 `SESSION_ENDED` when the cookie is missing, unknown, expired or ended, and removes the cookie. A suspended account gets 403 `ACCOUNT_SUSPENDED`, and all of its sign-ins end. Refresh reads the account again, so a new role applies from then on.
+- Refresh answers 401 `SESSION_ENDED` when the cookie is missing, unknown, expired or ended, and removes the cookie. A suspended account gets 403 `ACCOUNT_SUSPENDED`, and all of its sign-ins end. The new access token carries the account's role as it is now.
+- Every request with an access token reads the account again, so a change applies at once:
+  - a suspended account gets 403 `ACCOUNT_SUSPENDED` from every endpoint that needs sign-in. Public pages still answer, as they would for a guest;
+  - a token of a deleted account, a token whose role is no longer the account's, and a token issued before the account's last password change get 401 `TOKEN_INVALID` from every endpoint, public ones too, so the app renews it or signs out. A token's time is in whole seconds, so one issued in the same second as the change still works.
 - Refresh and logout answer 403 `FORBIDDEN` without the `X-Requested-With` header. Another site can't add that header, so it can't use the cookie.
 - The cookie works only when the frontend and the API are on the same site (the frontend calls `/api` on its own site).
 
@@ -44,7 +48,7 @@ The limits per address (`eventora.security.address-limits.max-sign-ups`, `max-si
 |---|---|---|---|---|
 | GET | `/api/users/me` | auth | Full profile (customer or vendor details included), with `emailNotifications` (the person's choice, on for new accounts) and `emailAvailable` (whether this server sends emails: `smtp` mode, see [EMAIL.md](EMAIL.md)). A vendor's details include `upiId` once they have added one | ✅ |
 | PATCH | `/api/users/me` | auth | Update name, phone, city, preferred language, `emailNotifications` and, for a vendor, `upiId` (each field optional; one left out keeps its value). `upiId` is `name@handle`, such as `asha.decor@okhdfcbank`, saved in lower case; `""` removes it. Customers, admins and demo vendors can't set one (400 `fields.upiId`) | ✅ |
-| PUT | `/api/users/me/password` | auth | Change the password: `currentPassword`, `newPassword` (the sign-up rules: 8 to 72 characters and at most 72 bytes, at least one letter and one number, different from the current one) and optional `rememberMe`. Ends every sign-in of the account and answers like login, with a new access token and refresh cookie for this device (`rememberMe` as this device had it). A wrong current password is 400 `WRONG_PASSWORD` with `fields.currentPassword`, never 401, so the app doesn't sign out; after 5 of them in 15 minutes it answers 429 `TOO_MANY_ATTEMPTS` with `Retry-After` (sign-in itself is not held back). Demo accounts get 403 `DEMO_ACCOUNT`, so their published password keeps working. Access tokens already issued stay valid until they expire (15 minutes at most) | ✅ |
+| PUT | `/api/users/me/password` | auth | Change the password: `currentPassword`, `newPassword` (the sign-up rules: 8 to 72 characters and at most 72 bytes, at least one letter and one number, different from the current one) and optional `rememberMe`. Ends every sign-in of the account and answers like login, with a new access token and refresh cookie for this device (`rememberMe` as this device had it). A wrong current password is 400 `WRONG_PASSWORD` with `fields.currentPassword`, never 401, so the app doesn't sign out; after 5 of them in 15 minutes it answers 429 `TOO_MANY_ATTEMPTS` with `Retry-After` (sign-in itself is not held back). Demo accounts get 403 `DEMO_ACCOUNT`, so their published password keeps working. Access tokens issued before the change stop working at once (401 `TOKEN_INVALID`), so other devices are signed out; the one in this answer works | ✅ |
 
 ## /api/categories
 | Method | Path | Access | Purpose | Status |
@@ -174,7 +178,7 @@ These power the **Team** tab of each event (`/app/events/:id/team`) and the invi
 
 | Method | Path | Access | Purpose | Status |
 |---|---|---|---|---|
-| POST | `/api/bookings` | C (event owner or editor) | `{eventId, vendorSlug, packageId?, startTime?, endTime?, guestCount?, note?}` → REQUESTED (201). An editor of the event can send one too. The booking's customer is whoever sent it, so an editor's request is in the editor's bookings, not the owner's, and stays theirs if they leave the team. Without times, the event's times are used, and with none at all the whole day. Refused for unapproved vendors (404), a blocked day (409 `VENDOR_UNAVAILABLE`), a slot that overlaps a confirmed booking (409 `BOOKING_CONFLICT`), a second open request to the same vendor and package for the event (409 `DUPLICATE_REQUEST`), or package guest limits (400 `fields.guestCount`). At most 30 open requests per event | ✅ |
+| POST | `/api/bookings` | C (event owner or editor) | `{eventId, vendorSlug, packageId?, startTime?, endTime?, guestCount?, note?}` → REQUESTED (201). An editor of the event can send one too. The booking's customer is whoever sent it, so an editor's request is in the editor's bookings, not the owner's, and stays theirs if they leave the team. Without times, the event's times are used, and with none at all the whole day. Refused for vendors that aren't listed (not approved, or their account is suspended: 404), a blocked day (409 `VENDOR_UNAVAILABLE`), a slot that overlaps a confirmed booking (409 `BOOKING_CONFLICT`), a second open request to the same vendor and package for the event (409 `DUPLICATE_REQUEST`), or package guest limits (400 `fields.guestCount`). At most 30 open requests per event. The demo customer accounts, whose passwords are public, can book only the demo vendors (403 `DEMO_BOOKING`) | ✅ |
 | GET | `/api/bookings` | C / V | My bookings: the customer sees their own, the vendor sees requests sent to them. `?status=`, `page`, `size`. Customers can add `?eventId=` for their bookings of one event (404 if they aren't a member of it); a vendor sending `eventId` gets 400 `fields.eventId` | ✅ |
 | GET | `/api/bookings/{id}` | party | `{booking, quotations, payments, upi?}`. `upi` is `{upiId, payeeName}`: only for the booking's customer while they can record a payment, and only when the vendor is approved, not a demo, and has a UPI ID ([Paying by UPI](BOOKING_WORKFLOW.md#paying-by-upi)). Every answer that returns the booking detail, such as accepting a quotation, carries it the same way | ✅ |
 | POST | `/api/bookings/{id}/accept` | V | REQUESTED → ACCEPTED at the package estimate. Without a package or price, a quotation is needed first (409 `QUOTATION_REQUIRED`) | ✅ |
@@ -197,14 +201,14 @@ Payments are **records**: they record what the two parties say happened, and no 
 
 | Method | Path | Access | Purpose | Status |
 |---|---|---|---|---|
-| GET/POST | `/api/bookings/{id}/payments` | party | List / record `{amount, kind, method, reference?, note?}` (201). A customer's record waits for the vendor (RECORDED); a vendor's is CONFIRMED at once. Overpayment is refused (409 `OVERPAYMENT`) | ✅ |
+| GET/POST | `/api/bookings/{id}/payments` | party | List / record `{amount, kind, method, reference?, note?}` (201). A customer's record waits for the vendor (RECORDED); a vendor's is CONFIRMED at once. Overpayment is refused (409 `OVERPAYMENT`). A booking can have up to 100 payment records that count (refunds and rejected records don't): one more gives 409 `PAYMENT_LIMIT`. A customer can have up to 20 records waiting for the vendor (409 `PAYMENTS_WAITING`), so they can't fill the booking before the vendor looks; the vendor's own records still go in | ✅ |
 | POST | `/api/payments/{id}/confirm` · `/reject` | V | Confirm a payment the customer recorded, or mark it as not received | ✅ |
-| POST | `/api/payments/{id}/refund` | V | Record a refund of a confirmed payment (201), never more than is left of it (409 `REFUND_TOO_LARGE`) | ✅ |
+| POST | `/api/payments/{id}/refund` | V | Record a refund of a confirmed payment (201), never more than is left of it (409 `REFUND_TOO_LARGE`). One payment can be refunded in up to 20 parts (409 `REFUND_LIMIT`); the booking's 100 doesn't hold a refund back | ✅ |
 
 ## /api/messages and /api/notifications
 | Method | Path | Access | Purpose | Status |
 |---|---|---|---|---|
-| GET/POST | `/api/bookings/{id}/messages` | party | The booking's message thread. Reading it marks the other party's messages as read | ✅ |
+| GET/POST | `/api/bookings/{id}/messages` | party | The booking's message thread. Reading it marks the other party's messages as read. `body` is up to 2000 characters. Each side can send up to 500 messages in a booking (409 `MESSAGES_SENT_LIMIT`), so one side can't fill the thread for the other | ✅ |
 | GET | `/api/notifications` | auth | My notifications, newest first (paged). `title` and `body` are written in the language of `Accept-Language` (Hindi for `hi`, else English). Notifications saved before message codes existed stay in English | ✅ |
 | GET | `/api/notifications/unread-count` | auth | Badge count | ✅ |
 | POST | `/api/notifications/{id}/read` · `/read-all` | auth | Mark one or all as read. Marking one returns it, in the language of `Accept-Language` | ✅ |
@@ -356,7 +360,7 @@ The pages are `/admin/*`, linked from the admin sidebar and the overview. On a s
   - Complaints: `TAKE`, `RESOLVE`, `CLOSE`, `REOPEN`.
 - Vendors: a pending vendor can be approved or rejected, a rejected one approved later, an approved one suspended and a suspended one reinstated. Any other move gives 409 `INVALID_VERIFICATION_TRANSITION`. Only approved vendors are in the marketplace. The vendor's notification carries the reason.
 - Complaints: `TAKE` assigns the complaint to the caller, also from another admin. `RESOLVE` needs a note, which becomes the resolution. `CLOSE` takes an optional one. `REOPEN` clears the assignment and the resolution, and makes it OPEN again.
-- Users: suspending ends all of the account's sign-ins at once; the access token it already has keeps working until it expires (at most 15 minutes). An admin can't change their own account (409 `CANNOT_CHANGE_SELF`). Setting the status an account already has changes nothing and isn't logged.
+- Users: suspending ends all of the account's sign-ins at once, and its access token is refused from the next request (403 `ACCOUNT_SUSPENDED`). A suspended vendor is hidden from customers like an unlisted one: the profile and its packages answer 404 and are left out of search, the home page, favourites and comparisons, shortlists show it as not available, and it can't get new requests. An admin can't change their own account (409 `CANNOT_CHANGE_SELF`). Setting the status an account already has changes nothing and isn't logged.
 - Categories: the code can't change once created (400 `fields.code`). A category in use (events of that type, or vendors offering that service) can't be deleted (409 `CATEGORY_IN_USE`); `active: false` hides it from the catalogue instead. Deleting a service category takes it out of the event types that suggested it.
 - Reports: `months` is 1–24 (default 6), counted in India time.
 - Reasons and notes are 3–500 characters.

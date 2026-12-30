@@ -39,7 +39,8 @@ import tools.jackson.databind.json.JsonMapper;
  * <ul>
  *   <li>A body that declares a length over the limit gets 413 {@code PAYLOAD_TOO_LARGE} at once.</li>
  *   <li>A body without a declared length (chunked, or HTTP/2) is counted as it is read. Reading
- *       fails after the limit, which the API answers with 400.</li>
+ *       fails after the limit, which the API answers with 413 {@code PAYLOAD_TOO_LARGE} too (and
+ *       closes the connection).</li>
  *   <li>Form and multipart bodies outside the upload paths must declare their length: the server
  *       parses those itself, without going through the count. Without one they get 411
  *       {@code LENGTH_REQUIRED}.</li>
@@ -50,6 +51,8 @@ import tools.jackson.databind.json.JsonMapper;
 public class RequestBodyLimitFilter extends OncePerRequestFilter {
 
     public static final int MAX_BODY_BYTES = 512 * 1024;
+    public static final String TOO_LARGE_MESSAGE =
+            "This request is too large. Requests can be up to " + (MAX_BODY_BYTES / 1024) + " KB.";
     static final Set<String> UPLOAD_PATHS = Set.of("/api/vendors/me/media");
 
     private final JsonMapper jsonMapper;
@@ -67,8 +70,7 @@ public class RequestBodyLimitFilter extends OncePerRequestFilter {
         }
         long length = request.getContentLengthLong();
         if (length > MAX_BODY_BYTES) {
-            refuse(request, response, HttpStatus.PAYLOAD_TOO_LARGE, "PAYLOAD_TOO_LARGE",
-                    "This request is too large. Requests can be up to " + (MAX_BODY_BYTES / 1024) + " KB.");
+            refuse(request, response, HttpStatus.PAYLOAD_TOO_LARGE, "PAYLOAD_TOO_LARGE", TOO_LARGE_MESSAGE);
             return;
         }
         if (length < 0) {
@@ -101,8 +103,11 @@ public class RequestBodyLimitFilter extends OncePerRequestFilter {
         jsonMapper.writeValue(response.getOutputStream(), ApiErrorResponse.of(code, message, Map.of(), request.getRequestURI()));
     }
 
-    /** Thrown while reading a body without a declared length once it passes the limit. */
-    static final class BodyTooLargeException extends IOException {
+    /**
+     * Thrown while reading a body without a declared length once it passes the limit. The API then
+     * answers 413 (common/exception/GlobalExceptionHandler).
+     */
+    public static final class BodyTooLargeException extends IOException {
         BodyTooLargeException() {
             super("The request body is larger than " + MAX_BODY_BYTES + " bytes.");
         }

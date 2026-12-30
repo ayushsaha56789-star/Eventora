@@ -7,6 +7,7 @@ import com.eventora.admin.AdminInputs;
 import com.eventora.auth.AuthUser;
 import com.eventora.common.api.PageResponse;
 import com.eventora.common.exception.ApiException;
+import com.eventora.common.validation.PlainText;
 import com.eventora.notification.NotificationMessage;
 import com.eventora.notification.NotificationService;
 import com.eventora.notification.NotificationType;
@@ -105,9 +106,13 @@ public class ComplaintService {
         String description = request.description() == null ? "" : request.description().strip();
         if (subject.isEmpty() || subject.length() > SUBJECT_MAX) {
             errors.put("subject", "Write a subject of at most 120 characters.");
+        } else if (!PlainText.Validator.isPlain(subject, false)) {
+            errors.put("subject", PlainText.MESSAGE);
         }
         if (description.length() < DESCRIPTION_MIN || description.length() > DESCRIPTION_MAX) {
             errors.put("description", "Describe the problem in 10 to 2000 characters.");
+        } else if (!PlainText.Validator.isPlain(description, true)) {
+            errors.put("description", PlainText.MESSAGE);
         }
         if (!errors.isEmpty()) {
             throw ApiException.invalidFields(errors);

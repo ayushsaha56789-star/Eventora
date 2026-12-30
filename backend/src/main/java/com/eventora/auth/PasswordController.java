@@ -32,7 +32,7 @@ public class PasswordController {
     @Operation(summary = "Change my password",
             description = "Needs the current password. Ends every sign-in of the account, on every device, and answers "
                     + "like sign-in: a new access token and a new refresh cookie for this device. Access tokens handed out "
-                    + "before keep working until they expire (15 minutes). 400 WRONG_PASSWORD (field currentPassword), "
+                    + "before stop working at once (401 TOKEN_INVALID). 400 WRONG_PASSWORD (field currentPassword), "
                     + "429 TOO_MANY_ATTEMPTS after repeated wrong passwords, 403 DEMO_ACCOUNT for the demo accounts.")
     public ApiResponse<AuthResponse> change(AuthUser user, @Valid @RequestBody ChangePasswordRequest request,
                                             HttpServletResponse response) {

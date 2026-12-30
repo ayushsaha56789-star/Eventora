@@ -46,7 +46,7 @@ stateDiagram-v2
 
 | From | To | Who | Guard conditions |
 |---|---|---|---|
-| — | REQUESTED | Customer (owner or editor of the event; the booking is then theirs) | The event is PLANNING and not in the past.<br>The vendor is APPROVED.<br>The package belongs to the vendor and is active, and the guest count fits it.<br>The slot is in the future, not BLOCKED in `vendor_availability` (409 `VENDOR_UNAVAILABLE`) and doesn't overlap a CONFIRMED booking (409 `BOOKING_CONFLICT`).<br>The event has no other open request to the same vendor for the same package (409 `DUPLICATE_REQUEST`, also a partial unique index). At most 30 open requests per event |
+| — | REQUESTED | Customer (owner or editor of the event; the booking is then theirs) | The event is PLANNING and not in the past.<br>The vendor is APPROVED and its account is not suspended.<br>A demo customer account books demo vendors only (403 `DEMO_BOOKING`).<br>The package belongs to the vendor and is active, and the guest count fits it.<br>The slot is in the future, not BLOCKED in `vendor_availability` (409 `VENDOR_UNAVAILABLE`) and doesn't overlap a CONFIRMED booking (409 `BOOKING_CONFLICT`).<br>The event has no other open request to the same vendor for the same package (409 `DUPLICATE_REQUEST`, also a partial unique index). At most 30 open requests per event |
 | REQUESTED | QUOTATION_SENT | Vendor (owner) | amount ≥ 0, advance ≤ amount, valid_until ≥ today. Line items, if given, add up to the amount. At most 20 versions |
 | QUOTATION_SENT | QUOTATION_SENT | Vendor | The new version supersedes the old one (only one SENT version at a time, also a partial unique index) |
 | REQUESTED | ACCEPTED | Vendor | Agreed amount = the package estimate (the price, or price × guests). With no package price a quotation is needed (409 `QUOTATION_REQUIRED`). While a quotation waits for the customer, the vendor can't accept (409 `QUOTATION_PENDING`). The slot has no CONFIRMED overlap |
@@ -66,6 +66,7 @@ The transition table is a single `EnumMap<BookingStatus, Set<BookingStatus>>` in
 - Payments open once the booking is ACCEPTED (409 `PAYMENTS_NOT_OPEN` before that).
 - A payment the **customer** records is RECORDED until the vendor confirms it (or marks it not received, FAILED). A payment the **vendor** records is CONFIRMED at once. Only CONFIRMED payments count.
 - A refund is a new CONFIRMED `REFUND` row that points at the payment it returns (`refund_of_id`), never more than is left of it.
+- Limits, so neither side can fill a booking for the other: up to 100 payment records that count (refunds and FAILED records don't, 409 `PAYMENT_LIMIT`); up to 20 of the customer's waiting for the vendor (409 `PAYMENTS_WAITING`); up to 20 refunds of one payment (409 `REFUND_LIMIT`). Each side can send up to 500 messages in a booking (409 `MESSAGES_SENT_LIMIT`).
 - `paid` = sum of confirmed payments that aren't refunds; `refunded` = sum of refunds; `net` = paid − refunded. A payment that takes `net` above the agreed amount is refused (409 `OVERPAYMENT`).
 
 Checked in this order:

@@ -8,6 +8,7 @@ import com.eventora.booking.BookingDtos.PaymentDto;
 import com.eventora.booking.BookingDtos.QuotationDto;
 import com.eventora.booking.BookingDtos.UpiPayeeDto;
 import com.eventora.common.exception.ApiException;
+import com.eventora.common.text.TextCut;
 import com.eventora.common.time.IndiaTime;
 import com.eventora.message.MessageRepository;
 import com.eventora.notification.NotificationMessage;
@@ -221,7 +222,7 @@ class BookingSupport {
     }
 
     static String truncate(String text, int max) {
-        return text == null || text.length() <= max ? text : text.substring(0, max - 1) + "…";
+        return TextCut.cut(text, max);
     }
 
     static String day(LocalDate date) {

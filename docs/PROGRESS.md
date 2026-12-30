@@ -339,7 +339,7 @@ The vendor sidebar now links every tool, and nothing is "Soon" any more. The con
 
 The endpoints are in [API.md](API.md#apiadmin) under `/api/admin` and `/api/complaints`, matching what the pages below already expected.
 
-- [x] **Users.** Every account with search and role and status filters. Suspending needs a reason and ends the account's sign-ins at once (a page already open keeps working until its access token expires, at most 15 minutes); an admin can't change their own account.
+- [x] **Users.** Every account with search and role and status filters. Suspending needs a reason and ends the account's sign-ins at once (since the B3 security follow-up, a page already open is refused from its next request); an admin can't change their own account.
 - [x] **Vendor verification.** The queue and the full vendor detail. Approve, reject (with a reason), suspend (with a reason) and reinstate, only in the allowed order. Only approved vendors are in the marketplace. The vendor gets a notification in their language.
 - [x] **Categories.** Add and edit event types and service categories. The code is fixed once created. A category in use can be switched off but not deleted.
 - [x] **Bookings and payments**, read only, with the payment totals. Admins still can't open bookings through `/api/bookings`.
@@ -479,7 +479,7 @@ Five optional follow-ups, done one at a time. Only these touch the backend; the 
   - The login page has a "Keep me signed in" box. Ticked, the sign-in lasts until the app has gone unused for 30 days. Not ticked, it ends when the browser closes.
   - Backend: the access token lasts 15 minutes. A refresh token in an `HttpOnly` cookie renews it (`POST /api/auth/refresh`), and `POST /api/auth/logout` ends the sign-in on the server. The database keeps only a hash of each refresh token (migration `V8__refresh_tokens.sql`). Each token works once, and a copy used again later ends that sign-in.
   - Frontend: an expired access token is renewed when a page or a request needs it, one renewal at a time across tabs. If the server can't be reached, the user stays signed in and the next request tries again. Signing out also tells the server.
-  - A suspended account is signed out everywhere at its next renewal. A role change applies within 15 minutes.
+  - A suspended account is signed out everywhere at its next renewal. A role change applies within 15 minutes. (Since the B3 security follow-up, both apply from the next request.)
   - Flyway now accepts a lower migration number after a higher one (`out-of-order`), because V8 is on GitHub before the parked V7.
   - Tests: 117 backend tests (11 new), 1,085 frontend unit tests, and 2 new browser tests (renewing after the access token runs out; closing the browser without "keep me signed in").
 - [x] **Server text in the reader's language.**
@@ -580,9 +580,10 @@ The plan for the rest of the backend is in [BACKEND_PLAN.md](BACKEND_PLAN.md): e
     - address lookups: no redirects, replies up to 64 KB, and at most 5 lookups a vendor in a day;
     - the AI assistant: the server waits for at most 3 answers at once and one per customer (`503 AI_BUSY`, `429 AI_IN_PROGRESS`), so the AI can't hold up the other pages. A call has 20 seconds in all (`504 AI_TIMEOUT`) and an answer at most 256 KB. An answer that came too late or couldn't be used counts toward the daily limit, and Google's own pause lasts at most 15 minutes. A customer keeps their 50 newest chats. A suspended customer is stopped at once, and someone who left an event no longer sees it in their chats. Phone numbers in any shape, email addresses and links are taken out of what goes to Google and of what comes back, vendors' names included. The Gemini address must be HTTPS, and the page says exactly what the AI gets;
     - smaller ones: tokens without an expiry are refused, a guest's calendar file no longer shows the event's id, and some errors no longer echo what was sent;
+    - the B3 security follow-up (findings 1 to 8): every request with an access token reads the account again, so a suspension (`403 ACCOUNT_SUSPENDED`), a role change or a new password (`401 TOKEN_INVALID`) applies at once instead of within 15 minutes (`users.password_changed_at`, migration V17). A suspended vendor is hidden like an unlisted one. Free text refuses control characters and the invisible or direction-changing ones. A booking takes up to 100 counted payments, 20 of them waiting for the vendor, 20 refunds of one payment and 500 messages from each side. The demo customers can book only the demo vendors (`403 DEMO_BOOKING`). A body without a length gets the same 413 past 512 KB, and database errors no longer carry the row's values;
   - the dependency audit found no known vulnerabilities: `npm audit` for the frontend and the browser tests, and the backend's 173 Maven packages checked against OSV. The Docker image's system packages weren't scanned;
   - memory: the Docker image now gives the heap 40% of the memory and keeps no photo-sized buffer per request thread. Under the heaviest uploads and load measured it stayed at 436 MB, with the 512 MB limit never reached;
-  - tests: 487 backend tests, 1,137 frontend unit tests and the whole browser suite against the real server (66 tests, on desktop and phone) pass.
+  - tests: 487 backend tests, 1,137 frontend unit tests and the whole browser suite against the real server (66 tests, on desktop and phone) pass. With the B3 follow-up: 542 backend tests and 1,138 frontend unit tests, and the browser suite again.
 
   Still open, and written up in [SECURITY.md](SECURITY.md#open): mainly that email addresses aren't confirmed, so an invitation link that someone else sees can be taken over, and some low findings. Deploying stays the user's call ([DEPLOYMENT.md](DEPLOYMENT.md)).
 
@@ -590,8 +591,6 @@ The plan for the rest of the backend is in [BACKEND_PLAN.md](BACKEND_PLAN.md): e
 
 ## Known limitations (current)
 
-- **A role change or suspension takes up to 15 minutes.** An access token keeps its role until it expires, after 15 minutes. Renewing it reads the account again. The account endpoints re-check suspension in the database on every call.
-- **A new password signs other devices out within 15 minutes.** Changing the password ends every other sign-in at once, so they can't renew. An access token they already have keeps working until it expires, 15 minutes at most.
 - **Staying signed in needs one site.** The refresh cookie is `SameSite=Strict` and goes only to `/api/auth` on the same site, so the frontend and the API must be served from one site (as [DEPLOYMENT.md](DEPLOYMENT.md) describes).
 - **The rate limiters are in memory.** The sign-in limits, the RSVP page's limit, the assistant's 10-minute limit, its 3 waiting places and its pause after a Gemini error, and the 5 address lookups a vendor a day reset when the backend restarts and are per instance, which is fine for a single server. The assistant's daily count is in the database.
 - **The AI assistant needs a free Gemini key for real answers.** Without `GEMINI_API_KEY`, the quick tools give built-in answers and free chat is off. The Gemini calls were tested against a stub server that answers as Google's API documents; a real key wasn't used in the tests.

@@ -32,12 +32,14 @@ public interface VendorGeocodingRepository extends Repository<VendorProfile, Lon
     }
 
     /**
-     * Approved, non-demo vendors whose address was never looked up, or changed since, oldest change
+     * Approved, non-demo vendors with an active account whose address was never looked up, or
+     * changed since, oldest change
      * first. {@code excluded} must not be empty (pass a -1 when there is nothing to leave out).
      */
     @Query(nativeQuery = true, value = """
             select v.id from vendor_profiles v
             where v.verification_status = 'APPROVED' and v.is_demo = false
+              and exists (select 1 from users u where u.id = v.user_id and u.status = 'ACTIVE')
               and v.address is not null and btrim(v.address) <> ''
               and v.geocode_query_hash is distinct from
                   encode(sha256(convert_to(v.address || chr(10) || v.city, 'UTF8')), 'hex')

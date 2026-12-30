@@ -3,6 +3,7 @@ package com.eventora.booking;
 import com.eventora.booking.BookingSupport.Actor;
 import com.eventora.catalog.CatalogDtos.VendorCategoryDto;
 import com.eventora.common.time.IndiaTime;
+import com.eventora.common.validation.PlainText;
 import com.eventora.event.Event;
 import com.eventora.message.Message;
 import com.eventora.payment.Payment;
@@ -53,14 +54,14 @@ public final class BookingDtos {
             LocalTime startTime,
             LocalTime endTime,
             @Min(1) @Max(100_000) Integer guestCount,
-            @Size(max = 1000) String note) {
+            @Size(max = 1000) @PlainText String note) {
     }
 
-    public record ReasonRequest(@NotBlank @Size(min = 3, max = 500) String reason) {
+    public record ReasonRequest(@NotBlank @Size(min = 3, max = 500) @PlainText String reason) {
     }
 
     public record LineItemRequest(
-            @NotBlank @Size(max = 120) String label,
+            @NotBlank @Size(max = 120) @PlainText(lines = false) String label,
             @NotNull @DecimalMin("0") @DecimalMax("100000000") @Digits(integer = 10, fraction = 2) BigDecimal amount) {
     }
 
@@ -69,7 +70,7 @@ public final class BookingDtos {
             @NotNull @DecimalMin("0") @DecimalMax("100000000") @Digits(integer = 10, fraction = 2) BigDecimal amount,
             @DecimalMin("0") @DecimalMax("100000000") @Digits(integer = 10, fraction = 2) BigDecimal advanceAmount,
             @NotNull LocalDate validUntil,
-            @Size(max = 2000) String terms,
+            @Size(max = 2000) @PlainText String terms,
             @Size(max = 20) List<@Valid @NotNull LineItemRequest> lineItems) {
     }
 
@@ -77,21 +78,21 @@ public final class BookingDtos {
             @NotNull @DecimalMin("0.01") @DecimalMax("100000000") @Digits(integer = 10, fraction = 2) BigDecimal amount,
             @NotNull PaymentKind kind,
             @NotNull PaymentMethod method,
-            @Size(max = 100) String reference,
-            @Size(max = 300) String note) {
+            @Size(max = 100) @PlainText(lines = false) String reference,
+            @Size(max = 300) @PlainText String note) {
     }
 
     public record RefundRequest(
             @NotNull @DecimalMin("0.01") @DecimalMax("100000000") @Digits(integer = 10, fraction = 2) BigDecimal amount,
             @NotNull PaymentMethod method,
-            @Size(max = 100) String reference,
-            @Size(max = 300) String note) {
+            @Size(max = 100) @PlainText(lines = false) String reference,
+            @Size(max = 300) @PlainText String note) {
     }
 
-    public record NoteRequest(@Size(max = 300) String note) {
+    public record NoteRequest(@Size(max = 300) @PlainText String note) {
     }
 
-    public record MessageRequest(@NotBlank @Size(max = 2000) String body) {
+    public record MessageRequest(@NotBlank @Size(max = 2000) @PlainText String body) {
     }
 
     // ----- Responses -----

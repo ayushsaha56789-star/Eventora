@@ -1,5 +1,7 @@
 package com.eventora.notification.email;
 
+import com.eventora.common.text.TextCut;
+
 /**
  * One plain-text email. The subject is kept to one line: line breaks and other control characters
  * become spaces, so a value written by a user can't add mail headers.
@@ -10,8 +12,6 @@ public record OutgoingEmail(String to, String subject, String text) {
 
     public OutgoingEmail {
         subject = subject == null ? "" : subject.replaceAll("\\p{Cntrl}+", " ").strip();
-        if (subject.length() > MAX_SUBJECT) {
-            subject = subject.substring(0, MAX_SUBJECT - 1) + "…";
-        }
+        subject = TextCut.cut(subject, MAX_SUBJECT);
     }
 }

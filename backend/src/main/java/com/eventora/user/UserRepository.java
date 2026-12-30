@@ -1,7 +1,9 @@
 package com.eventora.user;
 
+import java.time.Instant;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 public interface UserRepository extends JpaRepository<User, Long> {
 
@@ -13,4 +15,17 @@ public interface UserRepository extends JpaRepository<User, Long> {
     long countByRole(Role role);
 
     long countByDemoTrue();
+
+    /** What auth/AccountCheckFilter checks on every signed-in request: three columns by primary key. */
+    @Query("select u.status as status, u.role as role, u.passwordChangedAt as passwordChangedAt from User u where u.id = :id")
+    Optional<AccountState> findAccountState(Long id);
+
+    interface AccountState {
+
+        UserStatus getStatus();
+
+        Role getRole();
+
+        Instant getPasswordChangedAt();
+    }
 }

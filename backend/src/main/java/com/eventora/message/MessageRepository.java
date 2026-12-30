@@ -13,7 +13,8 @@ public interface MessageRepository extends JpaRepository<Message, Long> {
     @Query("select m from Message m join fetch m.sender where m.booking.id = :bookingId order by m.createdAt desc, m.id desc")
     List<Message> findLatest(Long bookingId, Limit limit);
 
-    long countByBookingId(Long bookingId);
+    /** Messages this user sent in the booking. */
+    long countByBookingIdAndSenderId(Long bookingId, Long senderId);
 
     /** Marks the other party's messages in a booking as read by {@code readerId}. */
     @Modifying(flushAutomatically = true, clearAutomatically = false)

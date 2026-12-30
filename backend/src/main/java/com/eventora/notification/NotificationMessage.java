@@ -1,5 +1,6 @@
 package com.eventora.notification;
 
+import com.eventora.common.text.TextCut;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -73,7 +74,7 @@ public final class NotificationMessage {
             throw new IllegalArgumentException("A value name has letters only: " + name);
         }
         if (value != null) {
-            String kept = value.length() <= MAX_VALUE ? value : value.substring(0, MAX_VALUE - 1) + "…";
+            String kept = TextCut.cut(value, MAX_VALUE);
             args.add(kind + ":" + name + "=" + kept);
         }
         return this;

@@ -201,6 +201,14 @@ public class VendorProfile extends BaseEntity {
         return verificationStatus == VerificationStatus.APPROVED;
     }
 
+    /**
+     * Shown to customers: approved, and the vendor's account is not suspended. Suspending the
+     * account hides the listing at once, without changing its approval.
+     */
+    public boolean isListed() {
+        return isApproved() && !user.isSuspended();
+    }
+
     /** Recalculates {@link #startingPrice} from the lowest active package price. */
     public void refreshStartingPrice() {
         services.stream()

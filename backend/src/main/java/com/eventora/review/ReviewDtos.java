@@ -4,6 +4,7 @@ import com.eventora.booking.Booking;
 import com.eventora.catalog.EventCategory;
 import com.eventora.common.api.PageResponse;
 import com.eventora.common.time.IndiaTime;
+import com.eventora.common.validation.PlainText;
 import com.eventora.event.Event;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -26,14 +27,14 @@ public final class ReviewDtos {
             @NotNull(message = "Choose the booking you are reviewing.") Long bookingId,
             @NotNull(message = "Choose 1 to 5 stars.") @Min(value = 1, message = "Choose 1 to 5 stars.")
             @Max(value = 5, message = "Choose 1 to 5 stars.") Integer rating,
-            @Size(max = 80, message = "Use at most 80 characters.") String title,
+            @Size(max = 80, message = "Use at most 80 characters.") @PlainText(lines = false) String title,
             @NotBlank(message = "Write your review.") @Size(max = 2000, message = "Use at most 2000 characters.")
-            String body) {
+            @PlainText String body) {
     }
 
     public record ReplyRequest(
             @NotBlank(message = "Write your reply.") @Size(max = 1000, message = "Use at most 1000 characters.")
-            String body) {
+            @PlainText String body) {
     }
 
     public record ReplyDto(String body, Instant createdAt, Instant updatedAt) {

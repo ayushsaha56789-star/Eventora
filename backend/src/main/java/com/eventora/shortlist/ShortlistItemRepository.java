@@ -14,6 +14,7 @@ public interface ShortlistItemRepository extends JpaRepository<ShortlistItem, Lo
             select i from ShortlistItem i
               join fetch i.vendorProfile v
               join fetch v.primaryCategory
+              join fetch v.user
               left join fetch i.servicePackage p
               left join fetch p.service
             where i.event.id = :eventId

@@ -2,6 +2,7 @@ package com.eventora.admin;
 
 import com.eventora.auth.AuthUser;
 import com.eventora.common.api.PageResponse;
+import com.eventora.common.text.TextCut;
 import com.eventora.user.User;
 import com.eventora.user.UserRepository;
 import jakarta.servlet.http.HttpServletRequest;
@@ -140,6 +141,6 @@ public class ActivityLogService {
             return null;
         }
         String trimmed = value.strip();
-        return trimmed.length() <= max ? trimmed : trimmed.substring(0, max - 1) + "…";
+        return TextCut.cut(trimmed, max);
     }
 }

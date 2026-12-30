@@ -181,7 +181,29 @@ describe('authInterceptor', () => {
     expect(auth.isAuthenticated()).toBe(true);
   });
 
-  it('keeps the session for errors other than 401', async () => {
+  it('ends the session when the account was suspended, as for a rejected token', async () => {
+    signIn();
+    setUp();
+    const result = firstValueFrom(http.get('/api/events')).catch((e: unknown) => e);
+
+    backend
+      .expectOne('/api/events')
+      .flush(fail('ACCOUNT_SUSPENDED', 'This account is suspended.'), { status: 403, statusText: 'Forbidden' });
+    backend
+      .expectOne('/api/auth/refresh')
+      .flush(fail('ACCOUNT_SUSPENDED', 'This account is suspended.'), { status: 403, statusText: 'Forbidden' });
+    await settle();
+
+    // Signed out now: the GET is tried once more as a guest, which a protected endpoint refuses.
+    const retry = backend.expectOne('/api/events');
+    expect(retry.request.headers.has('Authorization')).toBe(false);
+    retry.flush(fail('UNAUTHENTICATED', 'Sign in.'), sessionEnded);
+
+    expect((await result) as { status: number }).toMatchObject({ status: 401 });
+    expect(auth.isAuthenticated()).toBe(false);
+  });
+
+  it('keeps the session for other errors, such as a 403 for a page the role cannot open', async () => {
     signIn();
     setUp();
     const result = firstValueFrom(http.get('/api/admin/stats')).catch((e: unknown) => e);

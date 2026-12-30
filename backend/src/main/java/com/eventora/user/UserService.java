@@ -26,8 +26,9 @@ public class UserService {
     private final EmailProperties email;
 
     /**
-     * Loads the account behind a token. Rejects deleted and suspended accounts, so a token issued
-     * before a suspension stops working for account endpoints straight away.
+     * Loads the account behind a token. Rejects deleted and suspended accounts. auth/AccountCheckFilter
+     * already refuses those tokens on every request; this also covers a change made while the
+     * request runs.
      */
     @Transactional(readOnly = true)
     public User requireActive(Long userId) {

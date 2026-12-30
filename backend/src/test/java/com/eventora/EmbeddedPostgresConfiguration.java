@@ -22,6 +22,8 @@ public class EmbeddedPostgresConfiguration {
         dataSource.setJdbcUrl(Server.INSTANCE.getJdbcUrl("postgres", "postgres"));
         dataSource.setUsername("postgres");
         dataSource.setMaximumPoolSize(10);
+        // As in application.yml: errors leave the row's values out, and tests check it still works.
+        dataSource.addDataSourceProperty("logServerErrorDetail", "false");
         return dataSource;
     }
 

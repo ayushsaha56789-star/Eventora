@@ -1,6 +1,8 @@
 package com.eventora.config;
 
+import com.eventora.auth.AccountCheckFilter;
 import com.eventora.common.api.ApiErrorResponse;
+import com.eventora.user.UserRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -21,6 +23,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
@@ -43,7 +46,10 @@ import tools.jackson.databind.json.JsonMapper;
  *       caller is the booking's customer or vendor and that the action belongs to that side. Also
  *       {@code /api/complaints/**} and reporting a review.</li>
  * </ul>
- * Everything else needs a valid token. Spring's CSRF protection is off because the API reads bearer
+ * Everything else needs a valid token. Every request with a valid token then reads the account
+ * again ({@link AccountCheckFilter}): a suspended account is answered as a guest, and gets 403
+ * {@code ACCOUNT_SUSPENDED} where a sign-in is needed; a token from before a role or password
+ * change is 401 {@code TOKEN_INVALID}. Spring's CSRF protection is off because the API reads bearer
  * tokens, not cookies. The one cookie, the refresh token, is SameSite=Strict, is sent only to
  * {@code /api/auth}, and its two endpoints also need a header that other sites can't add
  * (see auth/RefreshCookies).
@@ -52,8 +58,14 @@ import tools.jackson.databind.json.JsonMapper;
 class SecurityConfig {
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, JsonMapper jsonMapper) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, JsonMapper jsonMapper, UserRepository users)
+            throws Exception {
         AuthenticationEntryPoint entryPoint = (request, response, ex) -> {
+            if (AccountCheckFilter.isSuspendedAccount(request)) {
+                write(jsonMapper, request, response, HttpStatus.FORBIDDEN, "ACCOUNT_SUSPENDED",
+                        "This account is suspended. Contact support.");
+                return;
+            }
             boolean badToken = ex instanceof InvalidBearerTokenException;
             response.setHeader(HttpHeaders.WWW_AUTHENTICATE, badToken ? "Bearer error=\"invalid_token\"" : "Bearer");
             write(jsonMapper, request, response, HttpStatus.UNAUTHORIZED,
@@ -112,6 +124,7 @@ class SecurityConfig {
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))
                         .authenticationEntryPoint(entryPoint)
                         .accessDeniedHandler(deniedHandler))
+                .addFilterAfter(new AccountCheckFilter(users, entryPoint), BearerTokenAuthenticationFilter.class)
                 .exceptionHandling(e -> e.authenticationEntryPoint(entryPoint).accessDeniedHandler(deniedHandler));
         return http.build();
     }

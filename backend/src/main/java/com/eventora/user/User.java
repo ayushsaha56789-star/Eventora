@@ -48,6 +48,13 @@ public class User extends BaseEntity {
     @Column(name = "last_login_at")
     private Instant lastLoginAt;
 
+    /**
+     * When the password last changed, to the second (a CHECK constraint holds it to that). Access
+     * tokens issued before it are refused (auth/AccountCheckFilter). Null: never changed.
+     */
+    @Column(name = "password_changed_at")
+    private Instant passwordChangedAt;
+
     @Column(name = "is_demo", nullable = false)
     private boolean demo;
 

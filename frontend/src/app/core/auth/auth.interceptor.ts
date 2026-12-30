@@ -21,6 +21,10 @@ const ANONYMOUS_PREFIXES = ['/rsvp/'];
  * An expired access token is renewed first (see AuthService.accessToken). When the API still
  * rejects the token, it is renewed once and the request retried; if that fails the session has
  * ended, and a GET is retried once without the token so public pages keep working.
+ *
+ * The API reads the account on every request, so a suspended account's token is refused at once
+ * with 403 `ACCOUNT_SUSPENDED`. That is handled like a rejected token: the renewal fails too (a
+ * suspension ends every sign-in), so the session ends instead of each page showing an error.
  */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const api = inject(ApiClient);
@@ -43,7 +47,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     }
     return next(withToken(req, token)).pipe(
       catchError((err: unknown) => {
-        if (!(err instanceof HttpErrorResponse) || err.status !== 401) {
+        if (!isRejectedToken(err)) {
           return throwError(() => err);
         }
         return defer(() => auth.renewAfterRejection(token)).pipe(
@@ -62,6 +66,22 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const token = auth.token();
   return token ? send(token) : defer(() => auth.accessToken()).pipe(switchMap(send));
 };
+
+function isRejectedToken(err: unknown): err is HttpErrorResponse {
+  if (!(err instanceof HttpErrorResponse)) {
+    return false;
+  }
+  return err.status === 401 || (err.status === 403 && errorCode(err) === 'ACCOUNT_SUSPENDED');
+}
+
+function errorCode(err: HttpErrorResponse): string | undefined {
+  const body: unknown = err.error;
+  if (typeof body !== 'object' || body === null) {
+    return undefined;
+  }
+  const code = (body as { error?: { code?: unknown } }).error?.code;
+  return typeof code === 'string' ? code : undefined;
+}
 
 function withToken<T>(req: HttpRequest<T>, token: string): HttpRequest<T> {
   return req.clone({ setHeaders: { Authorization: `Bearer ${token}` } });
