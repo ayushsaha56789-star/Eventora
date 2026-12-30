@@ -300,6 +300,34 @@ describe('StudioPhotosPage', () => {
     expect(cards(root)).toHaveLength(2);
   });
 
+  it('stops the queue when the server has no room left for photos', async () => {
+    const root = await load();
+    await choose(root, [photo('a.jpg'), photo('b.jpg')]);
+
+    uploads()[0].flush(fail('MEDIA_STORAGE_FULL', 'Storage full.'), { status: 409, statusText: 'Conflict' });
+    await render();
+    const items = queueItems(root);
+    expect(items.map((li) => li.dataset['state'])).toEqual(['failed', 'failed']);
+    expect(items[1].textContent).toContain('Photo storage on this server is full');
+    expect(root.querySelector('[aria-label="Try b.jpg again"]')).toBeNull();
+    expect(uploads()).toHaveLength(0);
+    http.expectOne((r) => r.method === 'GET' && r.url === MEDIA_URL).flush(ok([testMedia(1), testMedia(2)]));
+    await render();
+  });
+
+  it('refuses a photo with too many pixels without a retry and goes on with the next', async () => {
+    const root = await load();
+    await choose(root, [photo('huge.jpg'), photo('b.jpg')]);
+
+    uploads()[0].flush(fail('IMAGE_TOO_LARGE', 'Too many pixels.'), { status: 400, statusText: 'Bad Request' });
+    await render();
+    const first = queueItems(root)[0];
+    expect(first.dataset['state']).toBe('failed');
+    expect(first.textContent).toContain('That photo has too many pixels');
+    expect(root.querySelector('[aria-label="Try huge.jpg again"]')).toBeNull();
+    expect(uploads()).toHaveLength(1);
+  });
+
   it('says nothing was uploaded while the upload endpoint is pending', async () => {
     const root = await load();
     await choose(root, [photo('a.jpg'), photo('b.jpg')]);

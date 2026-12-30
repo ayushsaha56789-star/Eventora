@@ -2,6 +2,8 @@
 
 The Phase 5 frontend is built against this contract **before** the backend exists, as the user asked: frontend first, backend afterwards. Until the backend implements an endpoint, the page that needs it says so ("goes live with the next server update") instead of showing an error or pretending to work.
 
+**Status: live.** Backend phase B2 built every endpoint in this file, so the studio pages now save for real. The "not live yet" handling below stays in the frontend for servers that are older than B2.
+
 Conventions are the same as the rest of the API ([API.md](API.md)):
 - JSON responses use the `{ success, data }` envelope; errors use `{ success: false, error: { code, message, fields } }`;
 - money is in rupees as a JSON number with up to 2 decimals, and every money figure is worked out in Java, never in the browser or by AI;
@@ -74,10 +76,17 @@ Already live and used as they are:
 Rules:
 - JPEG, PNG or WebP only, checked on the server by the file's content, not by its name;
 - at most 5 MB a file and 24 photos a vendor;
-- the server strips EXIF/GPS data and stores files locally (no paid storage);
+- the server strips EXIF/GPS data and keeps the photo in the PostgreSQL database (table `media_blobs`), so no paid file storage is needed;
+- a photo can be at most 12,000 pixels a side and 64 megapixels;
+- all photos together are capped by `EVENTORA_MEDIA_MAX_TOTAL_MB` (300 MB by default), so a free database never fills up;
 - the first photo becomes the cover; deleting the cover promotes the next one.
 
-Errors: `413 FILE_TOO_LARGE`, `415 UNSUPPORTED_MEDIA_TYPE`, `409 MEDIA_LIMIT`.
+Errors:
+- `413 FILE_TOO_LARGE` and `415 UNSUPPORTED_MEDIA_TYPE`;
+- `400 IMAGE_TOO_LARGE` (too many pixels) and `400 UPLOAD_FAILED` (the file did not arrive whole or can't be read);
+- `409 MEDIA_LIMIT` (24 photos already) and `409 MEDIA_STORAGE_FULL` (the server-wide cap is reached).
+
+`GET /api/media/{id}` serves the photo file to anyone, with an `ETag` and a long cache.
 
 ## 3. Services and packages (vendor only)
 
@@ -138,7 +147,7 @@ The vendor's `startingPrice` and `startingPriceUnit` are recalculated from the a
 | `pipeline` | booking counts by status for bookings created in the year: `requested`, `quoted`, `accepted`, `confirmed`, `completed`, `cancelled`, `rejected` |
 | `conversionRate` | (confirmed + completed) ÷ (all requests that got an answer), 0–1, or null when there are none |
 | `averageBookingValue` | `bookedValue` ÷ number of confirmed and completed bookings, or null |
-| `rating` | `{ average, count }` from published reviews |
+| `rating` | `{ average, count }` from the reviews that are shown (not hidden) |
 | `demo` | true when any booking counted is DEMO DATA |
 
 Eventora takes no money: payments are records, and customers pay vendors directly (for example by UPI). The page says so.
@@ -166,4 +175,5 @@ Eventora takes no money: payments are records, and customers pay vendors directl
 - The booking's `actions` list includes `REVIEW` while the customer may still review. The booking page shows the review form only then.
 - The vendor's `ratingAvg` and `reviewCount` are updated in the same transaction as the review.
 - The reply is at most 1000 characters. Sending it again replaces the old reply.
-- Reporting a review to admins arrives in Phase 7.
+- A review's status is `PUBLISHED`, `FLAGGED` (reported to admins and still shown) or `HIDDEN` (by an admin, and not shown). Hidden reviews leave the rating and the count.
+- Reporting a review to admins, and hiding it, arrive in Phase 7.

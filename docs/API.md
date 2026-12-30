@@ -52,15 +52,20 @@ The response envelope and error format are described in [ARCHITECTURE.md](ARCHIT
 | Method | Path | Access | Purpose | Status |
 |---|---|---|---|---|
 | GET | `/api/vendors` | public | Search approved vendors.<br>Text filters: `q`, `category`, `eventType`, `city`.<br>Package filters: `minPrice`, `maxPrice` (0–100,000,000) and `guests` (1–100,000). A vendor matches when **one** active package fits all three. With `guests`, a per-guest price is compared as price × guests.<br>`rating` (0–5): vendors with no reviews never match a rating above 0.<br>`sort`: `recommended` (default) · `price_asc` · `price_desc` · `rating` · `newest`. Price sorts use the starting price, whose unit can differ, so treat them as a guide.<br>`page`, `size` | ✅ |
-| GET | `/api/vendors/{slug}` | public | Vendor detail: profile, categories, service areas, active services with packages (cheapest first), cancellation policy and rating summary. The slug ignores case. Phone, email and address are **not** returned; customers reach vendors through a booking request (P3). Gallery media arrive in P5 | ✅ |
-| GET | `/api/vendors/{slug}/reviews` | public | Paged reviews, with verified first | P5 |
+| GET | `/api/vendors/{slug}` | public | Vendor detail: profile, categories, service areas, active services with packages (cheapest first), cancellation policy and rating summary. The slug ignores case. Phone, email and address are **not** returned; customers reach vendors through a booking request (P3). The cover photo is `coverImageUrl`; the rest of the gallery is shown only in the vendor's studio for now | ✅ |
+| GET | `/api/vendors/{slug}/reviews?page&size` | public | `{summary, reviews}`: the rating summary (average, count, stars 5 to 1) and a page of reviews, newest first. Every review is verified (from a completed booking). Hidden reviews are left out. See [PHASE5_API.md](PHASE5_API.md#6-verified-reviews) | ✅ |
 | GET | `/api/vendors/{slug}/availability?from&to` | public | Busy days for the date picker: blocked days and confirmed booking times only, nothing about customers. Defaults to the next 60 days; at most 92 days at a time | ✅ |
 | GET | `/api/vendors/map?bbox=` | public | Vendor pins inside a map area: `{pins, truncated}`.<br>`bbox` is `west,south,east,north` in degrees: four plain decimals (no exponents), in range, west < east, south < north, at most 5° each way. Anything else is 400 `VALIDATION_FAILED` on `fields.bbox`.<br>Takes the same filters as `/api/vendors` (`q`, `category`, `eventType`, `city`, `minPrice`, `maxPrice`, `guests`, `rating`); no sort or paging.<br>Each pin: `slug`, `businessName`, `primaryCategory`, `city`, `location` (see below), `demo`. Vendors without a shown location are left out. At most 200 pins, recommended first; `truncated` is true when more matched. The area is compared with the **shown** point, so a small area can't find the stored point of an `AREA` location.<br>The results map asks for the areas around the cities on the current page and pins the vendors of that page | ✅ |
 | GET | `/api/vendors/me` | V | Own business profile and verification status | ✅ |
-| PUT | `/api/vendors/me` | V | Update the business profile | P5 |
-| PUT | `/api/vendors/me/categories` · `/service-areas` | V | Set categories and areas | P5 |
-| POST/DELETE | `/api/vendors/me/media` | V | Upload or remove photos (validated) | P5 |
-| GET | `/api/vendors/me/stats` | V | Bookings, earnings, rating trend | P5 |
+| GET/PUT | `/api/vendors/me/profile` | V | The studio profile form: business details, categories (up to 6) and service areas (up to 20) in one save, with `version` for optimistic locking (409 `CONCURRENT_UPDATE`). Phone, email and address stay private | ✅ |
+| GET/POST | `/api/vendors/me/media` | V | The gallery, and uploading a photo (multipart `file`, optional `caption`): JPEG, PNG or WebP by content, at most 5 MB and 24 photos, stored without EXIF/GPS in the database | ✅ |
+| PATCH/DELETE | `/api/vendors/me/media/{id}` · POST `/{id}/cover` | V (owner) | Change a caption, delete a photo, or make it the cover | ✅ |
+| GET | `/api/media/{id}` | public | A photo file, with an `ETag` and a long cache | ✅ |
+| GET | `/api/vendors/me/services` | V | Own services with their packages, active and paused | ✅ |
+| GET | `/api/vendors/me/calendar?from&to` | V | Blocked days (with private notes) and confirmed bookings | ✅ |
+| PUT/DELETE | `/api/vendors/me/calendar/{date}` | V | Block a day with an optional private note, or unblock it. Past days can't change | ✅ |
+| GET | `/api/vendors/me/stats?year` | V | Earnings and numbers for a year: booked value, received, still due, refunded, by month, plus conversion and rating. Worked out in Java | ✅ |
+| GET | `/api/vendors/me/reviews?page&size` | V | Own reviews, same shape as the public list | ✅ |
 
 **Vendor location (B5, ✅).** `GET /api/vendors/{slug}` and the map pins have an optional `location`:
 
@@ -77,10 +82,10 @@ The response envelope and error format are described in [ARCHITECTURE.md](ARCHIT
 ## /api/services and /api/packages
 | Method | Path | Access | Purpose | Status |
 |---|---|---|---|---|
-| GET/POST | `/api/services` | V | List or create own services | P5 |
-| PUT/DELETE | `/api/services/{id}` | V (owner) | Update or deactivate | P5 |
-| GET/POST | `/api/services/{id}/packages` | V (owner) | Packages for a service | P5 |
-| PUT/DELETE | `/api/packages/{id}` | V (owner) | Update or deactivate a package | P5 |
+| POST | `/api/services` | V | Create a service under one of the vendor's own categories (own services are listed at `/api/vendors/me/services`) | ✅ |
+| PUT/DELETE | `/api/services/{id}` | V (owner) | Update or pause (`active: false`), or delete one that no booking uses | ✅ |
+| POST | `/api/packages` | V (owner of `serviceId`) | Create a package. The vendor's starting price is worked out again in Java after every change | ✅ |
+| PUT/DELETE | `/api/packages/{id}` | V (owner) | Update or pause, or delete one that no booking uses. Bookings keep the price they were made at | ✅ |
 | GET | `/api/packages/compare?ids=1,2,3` | public | Side-by-side data for 1–3 distinct packages, in the order asked. Each item includes its vendor card, service and category. The cancellation policy falls back to the vendor's. Unknown packages, inactive packages and packages of unapproved vendors give 404 | ✅ |
 
 ## /api/favourites
@@ -242,8 +247,8 @@ Earlier drafts of this catalogue listed a public `/api/budgets/estimate`, a PDF 
 ## /api/reviews
 | Method | Path | Access | Purpose | Status |
 |---|---|---|---|---|
-| POST | `/api/bookings/{id}/review` | C | Only when the booking is COMPLETED. Saved as verified | P5 |
-| POST | `/api/reviews/{id}/reply` | V (owner) | Vendor reply | P5 |
+| POST | `/api/reviews` | C | `{bookingId, rating, title, body}`. Only the booking's customer, once, after it is COMPLETED (409 `REVIEW_NOT_ALLOWED`, 409 `ALREADY_REVIEWED`), so every review is verified. The vendor's rating is updated in the same transaction | ✅ |
+| PUT | `/api/reviews/{id}/reply` | V (owner) | Add or replace the vendor's public reply (at most 1000 characters) | ✅ |
 | POST | `/api/reviews/{id}/flag` | auth | Report a review | P7 |
 
 ## /api/ai

@@ -15,5 +15,7 @@ public enum BookingAction {
     DECLINE_QUOTATION,
     RECORD_PAYMENT,
     REFUND,
-    MESSAGE
+    MESSAGE,
+    /** The customer may review the completed booking (once). */
+    REVIEW
 }

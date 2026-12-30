@@ -2,7 +2,7 @@
 
 Eventora is an all-in-one event planning and booking platform. Customers plan events (birthdays, weddings, college fests, pujas, office parties and more), find vendors, compare them and book them. Vendors manage their services, packages, availability and bookings. Admins verify vendors and moderate the platform.
 
-> **Status:** the frontend is complete for every phase. The backend on GitHub covers Phases 0 to 4 and Phase 8 (planning together and vendor map pins); the server parts of Phases 5 to 7 are still to come, in the order of [docs/BACKEND_PLAN.md](docs/BACKEND_PLAN.md). A page whose server part isn't merged yet says so ("Next server update") and saves nothing, rather than pretending to work. Details are in [docs/PROGRESS.md](docs/PROGRESS.md) and its [known limitations](docs/PROGRESS.md#known-limitations-current).
+> **Status:** the frontend is complete for every phase. The backend on GitHub covers Phases 0 to 5 and Phase 8 (planning together and vendor map pins); the server parts of Phases 6 and 7 are still to come, in the order of [docs/BACKEND_PLAN.md](docs/BACKEND_PLAN.md). A page whose server part isn't merged yet says so ("Next server update") and saves nothing, rather than pretending to work. Details are in [docs/PROGRESS.md](docs/PROGRESS.md) and its [known limitations](docs/PROGRESS.md#known-limitations-current).
 
 **Works today, end to end:**
 - signing up and in as a customer, vendor or admin;
@@ -13,11 +13,11 @@ Eventora is an all-in-one event planning and booking platform. Customers plan ev
 - planning an event together: the organiser invites friends or family by a private link as editors or viewers, everyone votes on a shared shortlist of vendors and packages, and each expense can record who paid;
 - the booking workflow: a quotation request, the vendor's quote, acceptance, confirmation, and a recorded advance. Payments are records: the customer can pay a vendor by UPI link or QR code, straight to the vendor's bank, and Eventora never handles the money;
 - messages between customer and vendor, and in-app notifications;
+- the vendor studio: the business profile, photos (kept in the database, without their location data), services and packages, a calendar to block days off with private notes, earnings worked out on the server, and verified reviews with public replies. Only a customer whose booking is completed can review;
 - the vendor's bookings inbox and the admin overview;
 - English and Hindi, light and dark themes, and an installable app.
 
 **Built in the frontend, waiting for the server part:**
-- the vendor's profile, photo, service, calendar, earnings and review tools (Phase 5);
 - the AI assistant (Phase 6);
 - the admin tools and complaints (Phase 7).
 

@@ -54,6 +54,11 @@ public class Payment extends BaseEntity {
     @Column(name = "paid_at", nullable = false)
     private Instant paidAt;
 
+    /** When the payment counted as received: set on CONFIRMED, null otherwise (a CHECK keeps the two together). */
+    @Setter(AccessLevel.NONE)
+    @Column(name = "confirmed_at")
+    private Instant confirmedAt;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "refund_of_id")
     private Payment refundOf;
@@ -75,6 +80,13 @@ public class Payment extends BaseEntity {
         this.paidAt = paidAt;
         this.recordedBy = recordedBy;
         this.demo = booking.isDemo();
+        this.confirmedAt = status == PaymentRecordStatus.CONFIRMED ? paidAt : null;
+    }
+
+    /** The vendor confirms a payment the customer recorded. */
+    public void confirm(Instant when) {
+        this.status = PaymentRecordStatus.CONFIRMED;
+        this.confirmedAt = when;
     }
 
     public boolean isRefund() {

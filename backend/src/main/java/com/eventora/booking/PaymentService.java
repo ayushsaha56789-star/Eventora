@@ -80,7 +80,7 @@ public class PaymentService {
         Booking b = lockBookingOf(actor, paymentId);
         Payment p = pending(paymentId);
         requireWithinAgreed(b, p.getAmount(), p.getId());
-        p.setStatus(PaymentRecordStatus.CONFIRMED);
+        p.confirm(clock.instant());
         support.refreshPayments(b);
         support.notifyCustomer(b, NotificationType.PAYMENT_CONFIRMED, NotificationMessage.of("payment.confirmed")
                 .text("ref", b.getBookingRef()).text("business", b.getVendorProfile().getBusinessName())

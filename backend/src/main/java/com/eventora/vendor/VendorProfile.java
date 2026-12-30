@@ -28,11 +28,17 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.DynamicUpdate;
 
-/** A vendor's business profile (1:1 with a VENDOR user). */
+/**
+ * A vendor's business profile (1:1 with a VENDOR user). Updates write only the columns that
+ * changed: the cover, starting price and rating are kept up to date by bulk updates
+ * ({@link VendorProfileRepository}), and saving the profile form must not write back older copies.
+ */
 @Getter
 @Setter
 @Entity
+@DynamicUpdate
 @Table(name = "vendor_profiles")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class VendorProfile extends BaseEntity {

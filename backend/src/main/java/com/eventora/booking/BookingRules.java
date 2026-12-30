@@ -21,7 +21,8 @@ import java.util.Set;
  * once it has started), cancel (accepted or confirmed), refund a confirmed payment. Confirming,
  * accepting and quoting need an approved vendor profile.
  *
- * <p>Customer: cancel (any open status), accept the waiting quotation while it is valid, decline it.
+ * <p>Customer: cancel (any open status), accept the waiting quotation while it is valid, decline it,
+ * review the booking once it is completed (once).
  *
  * <p>Both: record a payment while accepted, confirmed or completed with an amount still due; message.
  */
@@ -30,8 +31,8 @@ final class BookingRules {
     private BookingRules() {
     }
 
-    static Set<BookingAction> actionsFor(Booking b, Party party, Quotation waitingQuotation, LocalDate today,
-                                         Instant now) {
+    static Set<BookingAction> actionsFor(Booking b, Party party, Quotation waitingQuotation, boolean reviewed,
+                                         LocalDate today, Instant now) {
         EnumSet<BookingAction> actions = EnumSet.of(BookingAction.MESSAGE);
         BookingStatus status = b.getStatus();
         boolean approved = b.getVendorProfile().isApproved();
@@ -69,6 +70,9 @@ final class BookingRules {
                     actions.add(BookingAction.ACCEPT_QUOTATION);
                 }
                 actions.add(BookingAction.DECLINE_QUOTATION);
+            }
+            if (status == BookingStatus.COMPLETED && !reviewed) {
+                actions.add(BookingAction.REVIEW);
             }
         }
         if (payable) {

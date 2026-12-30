@@ -20,6 +20,7 @@ import com.eventora.payment.PaymentStatusCalculator;
 import com.eventora.quotation.Quotation;
 import com.eventora.quotation.QuotationRepository;
 import com.eventora.quotation.QuotationStatus;
+import com.eventora.review.ReviewRepository;
 import com.eventora.user.User;
 import com.eventora.user.UserService;
 import com.eventora.vendor.VendorProfile;
@@ -60,6 +61,7 @@ class BookingSupport {
     private final PaymentRepository payments;
     private final MessageRepository messages;
     private final NotificationService notifications;
+    private final ReviewRepository reviews;
     private final Clock clock;
 
     Actor actor(AuthUser auth) {
@@ -241,7 +243,9 @@ class BookingSupport {
     }
 
     Set<BookingAction> actions(Booking b, Actor actor, Quotation waiting) {
-        return BookingRules.actionsFor(b, actor.party(), waiting, today(), clock.instant());
+        boolean reviewed = actor.party() == Party.CUSTOMER && b.getStatus() == BookingStatus.COMPLETED
+                && reviews.existsByBookingId(b.getId());
+        return BookingRules.actionsFor(b, actor.party(), waiting, reviewed, today(), clock.instant());
     }
 
     BookingDto summary(Booking b, Actor actor, Quotation waiting, long unread) {

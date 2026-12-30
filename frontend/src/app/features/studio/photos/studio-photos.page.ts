@@ -286,9 +286,10 @@ export class StudioPhotosPage {
       this.focusAfterRender('#ph-upload-pending');
       return;
     }
-    if (error.code === 'MEDIA_LIMIT') {
-      // The server's count is the truth: stop here and load the gallery again.
-      const full: FieldMessage = { key: 'errors.MEDIA_LIMIT' };
+    if (error.code === 'MEDIA_LIMIT' || error.code === 'MEDIA_STORAGE_FULL') {
+      // The server's count is the truth: stop here and load the gallery again. When the server's
+      // photo storage is full, the photos still waiting would fail the same way.
+      const full: FieldMessage = { key: `errors.${error.code}` };
       this.queue.update((q) =>
         q.map((i) => (i.state === 'failed' ? i : { ...i, state: 'failed', percent: 0, error: full, retryable: false })),
       );
@@ -303,7 +304,8 @@ export class StudioPhotosPage {
   private describe(error: ApiError): Pick<QueueItem, 'error' | 'retryable'> {
     switch (error.code) {
       case 'FILE_TOO_LARGE':
-        return { error: { key: 'errors.FILE_TOO_LARGE' }, retryable: false };
+      case 'IMAGE_TOO_LARGE':
+        return { error: { key: `errors.${error.code}` }, retryable: false };
       case 'UNSUPPORTED_MEDIA_TYPE':
         return { error: { key: 'studioPhotos.errors.UNSUPPORTED_MEDIA_TYPE' }, retryable: false };
       default:

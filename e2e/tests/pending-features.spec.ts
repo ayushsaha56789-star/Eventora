@@ -11,7 +11,7 @@ import {
 import { t } from './support/i18n';
 
 /**
- * The frontend is ahead of the committed backend: Phases 5 to 7 have pages whose server part
+ * The frontend is ahead of the committed backend: Phases 6 and 7 have pages whose server part
  * is not merged yet. These tests hold those pages to their promise: each one says plainly
  * that it is waiting for the server, sends nothing that would change data, and does not
  * show a made-up result or a misleading error such as "event not found".
@@ -29,14 +29,6 @@ function watchWrites(page: Page): string[] {
     }
   });
   return writes;
-}
-
-/** The shared "Next server update" panel, with the given heading if the page has its own. */
-async function expectPendingPanel(page: Page, heading?: string): Promise<void> {
-  const panel = page.locator('ev-pending-feature [role="status"]').first();
-  await expect(panel).toBeVisible();
-  await expect(panel).toContainText(t('pending.badge'));
-  await expect(panel).toContainText(heading ?? t('pending.title'));
 }
 
 /** The "this part isn't on this server yet" state the admin, assistant and complaints pages use. */
@@ -63,24 +55,11 @@ test.describe('pages waiting for their server part', () => {
     expect(writes).toEqual([]);
   });
 
-  test("the vendor studio's pending pages say so, and the rest of the studio works", async ({ page }) => {
+  test("a vendor's complaints page says it is not on this server, and the bookings inbox works", async ({ page }) => {
     await signIn(page, DEMO.vendor, DEMO_PASSWORD);
     const writes = watchWrites(page);
 
-    for (const [path, heading] of [
-      ['/vendor/profile', t('studioProfile.pendingTitle')],
-      ['/vendor/photos', t('studioPhotos.pendingTitle')],
-      ['/vendor/services', t('studioServices.pending.heading')],
-      ['/vendor/calendar', t('studioCalendar.pending.heading')],
-      ['/vendor/earnings', t('studioEarnings.pendingTitle')],
-      ['/vendor/reviews', t('reviews.studio.pendingTitle')],
-    ] as const) {
-      await test.step(path, async () => {
-        await page.goto(path);
-        await expectPendingPanel(page, heading);
-      });
-    }
-
+    // The rest of the studio is live: vendor-studio.spec.ts.
     await test.step('/vendor/complaints', async () => {
       await page.goto('/vendor/complaints');
       await expectNotOnServer(page, t('complaints.notOnServer.title'));

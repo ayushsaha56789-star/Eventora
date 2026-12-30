@@ -41,9 +41,10 @@
 | — | `vendor_service_areas` | vendor_profile_id, city | `UNIQUE(vendor_profile_id, lower(city))` | ✅ |
 | 8 | `services` (Service, Java `ServiceOffering`) | vendor_profile_id, vendor_category_id, title, description, active | index(vendor_profile_id) | ✅ |
 | 9 | `service_packages` (ServicePackage) | service_id, name, description, price, price_unit (FIXED/PER_GUEST/PER_HOUR/PER_DAY), min_guests, max_guests, duration_hours, inclusions TEXT[], extra_charges, cancellation_policy, active, is_demo | `CHECK price >= 0`, `CHECK min_guests <= max_guests`, index(price) | ✅ |
-| — | `vendor_media` | vendor_profile_id, url, kind (COVER/GALLERY/PORTFOLIO/LOGO), caption, sort_order | index(vendor_profile_id, kind) | P5 |
+| — | `vendor_media` (VendorMedia, V12) | vendor_profile_id, storage_key, content_type (image/jpeg, image/png or image/webp, read from the file's first bytes), size_bytes, width, height, sha256 (the ETag of `GET /api/media/{id}`), caption, is_cover | `UNIQUE(storage_key)`, `CHECK`s on the type, the size (up to 5 MB), the dimensions and sha256.<br>**`ux_vendor_media_cover`**: at most one cover a vendor; the cover is also copied to `vendor_profiles.cover_image_url`.<br>index(vendor_profile_id, created_at DESC). Photos are stored without their EXIF or GPS data | ✅ |
+| — | `media_blobs` (V12) | storage_key (PK), content BYTEA, created_at | The bytes of each photo, kept in PostgreSQL so no paid file storage is needed. Only `DatabaseMediaStorage` reads or writes it, behind the `MediaStorage` interface | ✅ |
 | — | `favourites` (Favourite, V5) | user_id, vendor_profile_id, created_at | `UNIQUE(user_id, vendor_profile_id)`, index(vendor_profile_id); rows are deleted with the user or the vendor profile | ✅ |
-| 10 | `vendor_availability` (VendorAvailability, V6) | vendor_profile_id, day, status (BLOCKED), note | `UNIQUE(vendor_profile_id, day)`. A blocked day refuses requests and confirmations. Read by the public busy-days endpoint; vendors edit it in P5 | ✅ |
+| 10 | `vendor_availability` (VendorAvailability, V6) | vendor_profile_id, day, status (BLOCKED), note | `UNIQUE(vendor_profile_id, day)`. A blocked day refuses requests and confirmations. Read by the public busy-days endpoint; vendors edit it in the studio calendar (since B2) | ✅ |
 
 ### Events & collaboration
 
@@ -62,7 +63,7 @@
 | — | `booking_status_history` (V6) | booking_id, from_status, to_status, changed_by, note, created_at | index(booking_id, id) | ✅ |
 | 12 | `quotations` (Quotation, V6) and `quotation_line_items` | booking_id, version_no, amount, advance_amount, terms, valid_until, status (SENT/ACCEPTED/DECLINED/SUPERSEDED/EXPIRED/WITHDRAWN); line items: quotation_id, position, label, amount | `UNIQUE(booking_id, version_no)`, `CHECK amount >= 0`, `CHECK 0 <= advance_amount <= amount`.<br>**`ux_quotations_one_sent`**: one SENT version per booking | ✅ |
 | 13 | `messages` (Message, V6) | booking_id, sender_id, body, read_at | `CHECK` non-blank body, index(booking_id, created_at, id) | ✅ |
-| 14 | `payments` (Payment, V6) | booking_id, amount, kind (ADVANCE/INSTALMENT/FINAL/REFUND), method (CASH/UPI/BANK_TRANSFER/CARD/SIMULATED), status (RECORDED/CONFIRMED/FAILED), refund_of_id → payments, reference, note, paid_at, recorded_by, is_demo | `CHECK amount > 0`, `CHECK (kind = 'REFUND') = (refund_of_id IS NOT NULL)`, index(booking_id, id). Records only: no money moves through Eventora | ✅ |
+| 14 | `payments` (Payment, V6) | booking_id, amount, kind (ADVANCE/INSTALMENT/FINAL/REFUND), method (CASH/UPI/BANK_TRANSFER/CARD/SIMULATED), status (RECORDED/CONFIRMED/FAILED), refund_of_id → payments, reference, note, paid_at, recorded_by, confirmed_at (V12), is_demo | `CHECK amount > 0`, `CHECK (kind = 'REFUND') = (refund_of_id IS NOT NULL)`, `ck_payments_confirmed_at`: a time exactly when CONFIRMED, index(booking_id, id), partial index on confirmed_at. Records only: no money moves through Eventora. The earnings page counts payments by the day they were confirmed | ✅ |
 
 ### Planning
 
@@ -87,7 +88,7 @@ Each guest's reply is kept on their own row, through their private RSVP link, so
 
 | # | Table | Key columns | Constraints / indexes | Phase |
 |---|---|---|---|---|
-| 22 | `reviews` (Review) | booking_id (nullable only for demo rows), vendor_profile_id, customer_id, rating, title, body, verified, vendor_reply, vendor_replied_at, status (PUBLISHED/HIDDEN/FLAGGED), is_demo | `UNIQUE(booking_id)`, `CHECK rating BETWEEN 1 AND 5`. `verified` is set only by the service when the booking is COMPLETED | P5 |
+| 22 | `reviews` (Review, V12) | booking_id (NOT NULL), vendor_profile_id, customer_id, rating, title, body, status (PUBLISHED/FLAGGED/HIDDEN), reply_body, reply_created_at, reply_updated_at, is_demo | `UNIQUE(booking_id)`, `CHECK rating BETWEEN 1 AND 5`, `CHECK` a body of 20 to 2000 characters, `CHECK` the status, `CHECK` that a reply has both times; index(vendor_profile_id, created_at DESC, id DESC), index(customer_id).<br>Verified by construction: only the booking's customer can write one, once the booking is COMPLETED. FLAGGED is still shown; HIDDEN is not shown and not counted in `vendor_profiles.rating_avg` and `review_count`, which are worked out in the same transaction as each change | ✅ |
 | 23 | `notifications` (Notification, V6) | user_id, type, title, body, link, booking_id, read_at; email_state (PENDING/SENT/SKIPPED/FAILED), email_attempts, email_next_at, emailed_at (V10, the email outbox: [EMAIL.md](EMAIL.md)) | index(user_id, created_at DESC, id DESC), partial index on unread rows, partial index on emails waiting (`email_state = 'PENDING'`); `CHECK` that a waiting email has a time and only a sent one has `emailed_at` | ✅ |
 | 24 | `ai_conversations` (AIConversation) | user_id, event_id, title | index(user_id) | P6 |
 | — | `ai_messages` | conversation_id, role (USER/ASSISTANT), content, structured_json JSONB, action, model, tokens_in, tokens_out, cached, created_at | index(conversation_id, created_at) | P6 |

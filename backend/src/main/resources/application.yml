@@ -31,6 +31,11 @@ spring:
     # V8 (sign-in tokens) was pushed before V7 (planning tools, parked with the Phase 4 backend).
     # This lets a database that already has V8 still take V7 when it arrives.
     out-of-order: true
+  servlet:
+    multipart:
+      # Vendor photos: 5 MB a file, one file a request (docs/PHASE5_API.md).
+      max-file-size: 5MB
+      max-request-size: 6MB
 
 server:
   port: ${SERVER_PORT:8080}
@@ -50,6 +55,10 @@ eventora:
     allowed-origins: ${EVENTORA_CORS_ORIGINS:http://localhost:4200}
   demo-data:
     enabled: ${EVENTORA_DEMO_DATA:false}
+  # Vendor photos are kept in the database (no paid file storage). Uploads stop, with a clear
+  # message, once all photos together reach this size, so the database never fills up.
+  media:
+    max-total-mb: ${EVENTORA_MEDIA_MAX_TOTAL_MB:300}
   # Notification emails, optional (docs/EMAIL.md). off: none are sent; log: written to the server
   # log instead (local runs); smtp: sent through the mail server below. The app works the same
   # without them: notifications always appear in the app.

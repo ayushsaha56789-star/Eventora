@@ -19,8 +19,8 @@ The designed version of this plan, and the architecture document it builds on, a
 
 | | |
 |---|---|
-| Live on `main` | Phases 0–4, follow-ups 1–5 and Phase 8: identity, catalog, vendors, favourites, events, bookings, quotations, payment records, booking chat, notifications, emails, UPI, deployment settings, the planning tools (budget, expenses, checklist, guests, RSVP, invitation, calendar files), planning together (B4) and map pins (B5). **93 endpoints**, migrations V1–V11, V14 and V15. 325 backend tests |
-| To build | Phases 5–7 and 9: **about 63 endpoints** in four backend phases (B2, B3, B6, B7) |
+| Live on `main` | Phases 0–5, follow-ups 1–5 and Phase 8: identity, catalog, vendors, favourites, events, bookings, quotations, payment records, booking chat, notifications, emails, UPI, deployment settings, the planning tools (budget, expenses, checklist, guests, RSVP, invitation, calendar files), the vendor studio and verified reviews (B2), planning together (B4) and map pins (B5). **116 endpoints**, migrations V1–V12, V14 and V15. 349 backend tests |
+| To build | Phases 6, 7 and 9: **about 40 endpoints** in three backend phases (B3, B6, B7) |
 
 ## The phases at a glance
 
@@ -28,7 +28,7 @@ The designed version of this plan, and the architecture document it builds on, a
 |---|---|---|---|---|
 | B0 | – | This plan and the architecture document | 0 | – |
 | B1 ✓ | 4 · Planning tools | Ship the parked budget, checklist, guest and RSVP work (done) | 29 | V7 |
-| B2 | 5 · Vendor studio | Profile, photos, services and packages, calendar, earnings, verified reviews | 23 | V12 |
+| B2 ✓ | 5 · Vendor studio | Profile, photos, services and packages, calendar, earnings, verified reviews (done) | 23 | V12 |
 | B3 | 7 · Admin and complaints | Users, vendor checks, categories, monitoring, moderation, complaints, reports, settings, activity log | 33 | V13 |
 | B4 ✓ | 8 · Planning together | Event team and invitations, shortlist with votes, who paid (done) | 13 | V14 |
 | B5 ✓ | 8 · Maps | Vendor location from the address, map pins (done) | 1 (+1 field) | V15 |
@@ -105,7 +105,7 @@ The order follows the dependencies:
 
 ---
 
-## B2 · Vendor studio (product phase 5)
+## B2 · Vendor studio (product phase 5) · done
 
 **Goal.** A vendor runs their business page from the studio: profile, photos, services and packages, calendar, earnings and reviews. Customers can review a completed booking. The full contract is in [PHASE5_API.md](PHASE5_API.md).
 
@@ -122,15 +122,17 @@ The order follows the dependencies:
 | Reviews | `GET /api/vendors/{slug}/reviews`, `GET /api/vendors/me/reviews`, `POST /api/reviews`, `PUT /api/reviews/{id}/reply` |
 
 **Database.** `V12__vendor_studio.sql`:
-- `vendor_media`: the image bytes (`bytea`), type, size, width, height, caption, cover flag and SHA-256.
-- `reviews`: one per booking, rating 1–5, status `PUBLISHED`/`HIDDEN`, and the reply.
+- `media_blobs`: the image bytes (`bytea`), read and written only through `MediaStorage`.
+- `vendor_media`: type, size, width, height, caption, cover flag and SHA-256 of each photo, with at most one cover a vendor.
+- `reviews`: one per booking, rating 1–5, status `PUBLISHED`, `FLAGGED` (reported, still shown) or `HIDDEN`, and the reply.
+- `payments.confirmed_at`: when a payment was confirmed, so "Received" counts it on that day.
 - `vendor_profiles` already has the profile columns and `vendor_availability` already has `note`, so they only gain checks where needed.
 
 **Photos, free and safe.**
 - **Stored in PostgreSQL**, behind a `MediaStorage` interface. Why:
   - the free web service loses its own files on every restart or sleep;
   - free object storage needs a card on file.
-  - PHASE5_API.md says "stores files locally"; it is changed to say "in the database" in this phase.
+  - PHASE5_API.md said "stores files locally"; it now says "in the database".
 - **The type is checked by the file's first bytes**, not its name: JPEG, PNG or WebP only.
   - At most 5 MB a file and 24 photos a vendor.
   - A platform-wide cap (setting `eventora.media.max-total-mb`, default 300) keeps the free 1 GB database safe. When the cap is reached, the answer is `409 MEDIA_STORAGE_FULL`.
@@ -144,7 +146,7 @@ The order follows the dependencies:
 - The first photo becomes the cover, and deleting the cover promotes the next one. `cover_image_url` follows.
 
 **Other rules.**
-- Profile: optimistic locking with `version` (`409 CONCURRENT_UPDATE`); at most 6 categories and 20 service areas. Phone, email and address stay private. The form also carries B5's optional `locationPrecision` (`AREA` or `EXACT`), ignored when missing; a changed address is looked up again, as [MAPS.md](MAPS.md) describes.
+- Profile: optimistic locking with `version` (`409 CONCURRENT_UPDATE`); at most 6 categories and 20 service areas. Phone, email and address stay private. A changed address is looked up again, as [MAPS.md](MAPS.md) describes. B5's optional `locationPrecision` (`AREA` or `EXACT`) is not on the form yet; it follows in a small maps follow-up.
 - Services and packages:
   - at most 20 services and 12 packages a service;
   - a package or service that a booking uses can be paused, not deleted (`409 PACKAGE_IN_USE`, `SERVICE_IN_USE`);
@@ -165,6 +167,11 @@ The order follows the dependencies:
 - The review rules, including two customers and a vendor trying someone else's review.
 
 **Done when** every studio page and the review form work against the server, and PHASE5_API.md matches.
+
+**What was built.** All 23 endpoints, as PHASE5_API.md describes. Tests:
+- 24 new backend tests (349 in total pass): the type read from the bytes, metadata removed from JPEG, PNG and WebP, the pixel limits, the 24-photo limit, the storage cap, cover moves, the profile's stale-save refusal, service and package limits, what bookings use, the starting price, blocked days with notes, the earnings sums against stored bookings and payments, and the review rules (once, only after COMPLETED, only the vendor replies; hidden reviews leave the list and the rating, flagged ones stay).
+- A browser test of the main path: a new vendor saves a tagline, adds a service and a package, uploads a photo, blocks a day, and opens earnings and reviews, each checked after a reload. A review needs a completed booking in the past, so the backend tests cover it.
+- 1,122 frontend unit tests pass.
 
 ---
 

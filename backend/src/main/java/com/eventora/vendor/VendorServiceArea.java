@@ -29,4 +29,9 @@ public class VendorServiceArea extends BaseEntity {
         this.vendorProfile = vendorProfile;
         this.city = city;
     }
+
+    /** Fixes the spelling or capitals of the same city (the profile form). */
+    void setCity(String city) {
+        this.city = city;
+    }
 }

@@ -30,14 +30,15 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Stateless JWT security. Public (GET only): catalog, home feed, vendor search, vendor profiles and
- * busy days, package comparison; plus login, registration, API docs and health.
+ * Stateless JWT security. Public (GET only): catalog, home feed, vendor search, vendor profiles,
+ * busy days, reviews and photos, package comparison; plus login, registration, API docs and health.
  * <ul>
  *   <li>ADMIN: {@code /api/admin/**}</li>
- *   <li>VENDOR: {@code /api/vendors/me/**} and {@code /api/payments/**} (confirming, rejecting and
- *       refunding payment records)</li>
- *   <li>CUSTOMER: {@code /api/favourites/**}, {@code /api/events/**}, sending a booking request and
- *       answering a quotation ({@code /api/quotations/**})</li>
+ *   <li>VENDOR: {@code /api/vendors/me/**}, {@code /api/payments/**} (confirming, rejecting and
+ *       refunding payment records), {@code /api/services/**}, changing packages and replying to a
+ *       review</li>
+ *   <li>CUSTOMER: {@code /api/favourites/**}, {@code /api/events/**}, sending a booking request,
+ *       answering a quotation ({@code /api/quotations/**}) and writing a review</li>
  *   <li>CUSTOMER or VENDOR: the rest of {@code /api/bookings/**}. The services then check that the
  *       caller is the booking's customer or vendor and that the action belongs to that side.</li>
  * </ul>
@@ -75,6 +76,14 @@ class SecurityConfig {
                                 "/api/auth/refresh", "/api/auth/logout").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/vendors/me", "/api/vendors/me/**").hasRole("VENDOR")
+                        // Vendor studio (Phase 5): photos and reviews are public; the rest is the vendor's.
+                        .requestMatchers(HttpMethod.GET, "/api/vendors/*/reviews", "/api/media/*").permitAll()
+                        .requestMatchers("/api/services", "/api/services/**").hasRole("VENDOR")
+                        .requestMatchers(HttpMethod.POST, "/api/packages").hasRole("VENDOR")
+                        .requestMatchers(HttpMethod.PUT, "/api/packages/*").hasRole("VENDOR")
+                        .requestMatchers(HttpMethod.DELETE, "/api/packages/*").hasRole("VENDOR")
+                        .requestMatchers(HttpMethod.POST, "/api/reviews").hasRole("CUSTOMER")
+                        .requestMatchers(HttpMethod.PUT, "/api/reviews/*/reply").hasRole("VENDOR")
                         .requestMatchers("/api/favourites", "/api/favourites/**").hasRole("CUSTOMER")
                         // An invitation to plan an event can be seen and declined without an account
                         // (rate-limited); accepting it needs a customer account (the rule below).

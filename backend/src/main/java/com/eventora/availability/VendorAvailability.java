@@ -38,4 +38,9 @@ public class VendorAvailability extends BaseEntity {
         this.day = day;
         this.note = note;
     }
+
+    /** Blocking a day that is already blocked just changes its note. */
+    public void setNote(String note) {
+        this.note = note;
+    }
 }

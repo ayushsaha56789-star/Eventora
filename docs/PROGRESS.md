@@ -289,9 +289,9 @@ Each event has four planning tabs, linked from the event overview: Budget, Check
 
 ## Phase 5: Vendor dashboard
 
-### Frontend (built and unit-tested; most pages wait for their backend)
+### Frontend (built and unit-tested; works against the server since B2)
 
-The vendor sidebar now links every tool, and nothing is "Soon" any more. The contract the pages are built against is in [PHASE5_API.md](PHASE5_API.md). When an endpoint is not on the server yet, the page says "Built and waiting for its server part", shows what is real today, and never pretends to save.
+The vendor sidebar now links every tool, and nothing is "Soon" any more. The contract the pages are built against is in [PHASE5_API.md](PHASE5_API.md). On a server older than B2, where an endpoint is missing, the page says "Built and waiting for its server part", shows what is real today, and never pretends to save.
 
 - [x] **Messages inbox**, `/vendor/messages` and `/app/messages` (customers too). **Works today** with the live booking and message endpoints:
   - conversations sorted unread first, then newest, with a search by name, event or booking ref;
@@ -300,25 +300,23 @@ The vendor sidebar now links every tool, and nothing is "Soon" any more. The con
   - closed bookings are read-only.
 - [x] **Calendar**, `/vendor/calendar`. A month grid (Monday first, India dates) that works with the keyboard and shows booked, blocked and past days with icons and text, not colour alone, plus the month's upcoming confirmed bookings.
   - Works today: it shows the public busy days and the confirmed bookings.
-  - Waits for the backend: blocking and unblocking days with a private note.
+  - Since B2: blocking and unblocking days with a private note.
 - [x] **Business profile**, `/vendor/profile`. Sections for basics, categories (up to 6), cities served (up to 20), private contact details, links, experience and cancellation policy, with validation in the browser (Indian mobile number, https links, Instagram handle). It also has a verification banner, a "changed elsewhere, load the latest" alert, discard and an unsaved-changes warning.
-  - Works today: a read-only summary from the live dashboard endpoint.
-  - Waits for the backend: editing.
+  - Since B2: editing, saved on the server, with the stale-save check.
 - [x] **Photos**, `/vendor/photos`. Drag-and-drop or choose files, with checks before upload (JPEG, PNG or WebP, up to 5 MB, 24 photos). Files upload one at a time from a queue with progress, cancel and retry. Each photo has a caption, can be made the cover, and can be deleted after a confirm. There are also photo tips.
-  - Waits for the backend: everything except the tips. Until then the drop zone is hidden, so nothing pretends to upload.
+  - Since B2: uploads, captions, cover and delete, with the photo kept in the database without its EXIF or GPS data. On an older server the drop zone is hidden, so nothing pretends to upload.
 - [x] **Services and packages**, `/vendor/services`. Service cards with their packages; add, edit, pause and delete; price unit, guests range, duration, inclusions and extra charges. Deleting something still in use offers "Pause instead". The limits are 20 services and 12 packages each.
-  - Works today: the summary, and a read-only copy of what customers see.
-  - Waits for the backend: editing.
+  - Since B2: adding, editing, pausing and deleting, with the starting price worked out on the server.
 - [x] **Earnings**, `/vendor/earnings`. KPI tiles, a 12-month chart of booked value against received (hatched bars, a legend, arrow keys, a table view), the booking pipeline, and a year switcher. A note says Eventora takes no money and customers pay vendors directly. Every figure comes from the server.
-  - Waits for the backend: the stats themselves. Until then the page links to the bookings, where real amounts are visible.
+  - Since B2: the stats themselves, worked out in Java from the bookings and payment records.
 - [x] **Verified reviews**, built for three places:
   - `/vendor/reviews` shows the summary and 5-to-1 bars, with a reply or edit-reply on each review;
   - the customer's booking page gets a review form, but only when the server offers `REVIEW` on a completed booking;
   - the public vendor page gets a reviews section when the vendor has reviews.
 
-  All three wait for the backend. No rating or review is ever invented.
+  All three work since B2. No rating or review is ever invented: the demo data has none, and every review comes from a completed booking.
 - [x] Tests: 739 frontend unit tests pass in total, of which about 255 are new for Phase 5. The production build is clean, the first load is 513 kB (budget 600 kB), and English and Hindi have the same keys.
-- [ ] **Backend:** the profile, media, services, calendar, stats and review endpoints in PHASE5_API.md. They will be built when the user moves on to the backend.
+- [x] **Backend:** the profile, media, services, calendar, stats and review endpoints in PHASE5_API.md, built in B2. See [Backend phases](#backend-phases-b0-to-b7).
 
 ## Phase 6: AI assistant (optional Gemini)
 
@@ -506,7 +504,15 @@ The plan for the rest of the backend is in [BACKEND_PLAN.md](BACKEND_PLAN.md): e
 
 - [x] **B0: the plan.** BACKEND_PLAN.md, with the phases in the order their dependencies need.
 - [x] **B1: planning tools (product phase 4).** The parked Phase 4 backend, checked and pushed. See [Phase 4](#phase-4-planning-tools).
-- [ ] B2: vendor studio (product phase 5), migration V12.
+- [x] **B2: vendor studio (product phase 5), migration V12** (2026-12-30). See [PHASE5_API.md](PHASE5_API.md), which now matches the server:
+  - the business profile in one save, with categories, service areas and a stale-save check (409 `CONCURRENT_UPDATE`);
+  - photos kept in PostgreSQL behind a `MediaStorage` interface, so no paid storage is needed: the type is read from the file's bytes, EXIF, GPS and text metadata are removed without re-encoding, at most 5 MB, 24 photos a vendor and a server-wide cap (`EVENTORA_MEDIA_MAX_TOTAL_MB`, 300 by default). `GET /api/media/{id}` serves them with an ETag and a long cache;
+  - services and packages: add, edit, pause and delete, with what bookings use kept (pause instead), and the starting price worked out again after every change;
+  - the calendar: block a day with a private note, unblock it; past days can't change;
+  - earnings: booked value, received, still due, refunded, by month, conversion and rating, all worked out in Java from bookings and payment records. Payments gain `confirmed_at`, so "received" counts a payment on the day it was confirmed;
+  - verified reviews: only the booking's customer, once, after it is COMPLETED; the vendor replies publicly; the rating changes in the same transaction. `FLAGGED` reviews stay shown and `HIDDEN` ones don't count; reporting and hiding are B3's;
+  - not yet: the vendor's choice of an `EXACT` map pin (`locationPrecision`) follows in a small maps follow-up;
+  - tests: 24 new backend tests (349 in total pass); a browser test in which a new vendor saves a tagline, adds a service and a package, uploads a photo, blocks a day, and opens earnings and reviews, each checked after a reload. The 1,122 frontend unit tests pass.
 - [ ] B3: admin and complaints (product phase 7), migration V13.
 - [x] **B4: planning together (product phase 8), migration V14** (2026-12-28). See [API.md, "Planning together"](API.md#planning-together-phase-8):
   - the event team: the organiser invites someone by email as an editor or a viewer, changes roles, removes people and makes new links; members can leave. At most 20 people an event, the organiser included;
@@ -520,7 +526,7 @@ The plan for the rest of the backend is in [BACKEND_PLAN.md](BACKEND_PLAN.md): e
   - `GET /api/vendors/{slug}` has `location` and the new `GET /api/vendors/map?bbox=` returns up to 200 pins with the search filters. The results map pins the vendors of the current page, and a pin opens their page; the vendor page draws its own pin;
   - the server looks up addresses with OpenStreetMap Nominatim, only when `EVENTORA_GEOCODING_ENABLED=true`: one queue, at most one request a second, an identifying User-Agent, only the address and city sent, once per address change, with backoff and pauses on errors;
   - privacy: `AREA` (the default) is rounded to about 1 km on the server, and the map search compares the rounded point. A location is shown only for the address it was looked up for. Demo vendors have none;
-  - not yet: vendors can't save an address or choose `EXACT` in the app until B2's profile form;
+  - not yet: vendors can't choose `EXACT` in the app. Saving an address arrived with B2's profile form;
   - tests: 52 new backend tests (298 in total pass), with a stub Nominatim server and a fake clock for the one-a-second queue; 5 new frontend unit tests (1,120 in total pass), and the results page test now covers the pin requests.
 - [ ] B6: the AI assistant (product phase 6), migration V16.
 - [ ] B7: final checks against the real server.
@@ -538,12 +544,12 @@ The plan for the rest of the backend is in [BACKEND_PLAN.md](BACKEND_PLAN.md): e
 - **Payments are records.** No money moves through Eventora and no gateway is connected. A customer can pay a vendor by UPI from the booking page, but that goes from bank to bank outside the app: Eventora can't check it, so it counts once the vendor confirms it.
 - **The UPI panel needs an approved vendor.** Vendors are approved by an admin, and the admin approval endpoints aren't built yet (Phase 7), so new vendors stay pending. Until then the panel appears only for a vendor approved in the database by hand, and never for the demo vendors.
 - **Completing a booking.** A vendor can mark a booking complete only once it has started. There is no automatic completion yet.
-- **The rating filter finds no vendors yet.** No vendor has verified reviews until the Phase 5 review endpoints are built, and the page says so instead of showing invented ratings.
-- **Most Phase 5 vendor tools wait for their backend.** The messages inbox works today, and the calendar and services pages show real read-only data. Editing the profile, photos, services, blocked days, earnings and reviews goes live when the Phase 5 endpoints are built.
+- **The rating filter finds no demo vendors.** Ratings come only from verified reviews of completed bookings, and the demo data has none, so the page says so instead of showing invented ratings.
+- **Reviews need a completed booking.** A customer can review only after the vendor marks the booking complete, which is possible once it has started. Reporting a review to admins arrives with B3.
 - **The server parts of Phases 6 and 7 aren't built yet.** The AI assistant, the admin tools (apart from the overview's counts) and complaints say they aren't available on this server, and change nothing.
 - **Invitation links are shared by hand.** The server sends no invitation email. The organiser copies the link, shown once, and shares it, for example on WhatsApp. A lost link is replaced with a new one.
 - **Joining needs the invited address.** Only the customer account with the email the invitation was sent to can accept it, so a forwarded link is no use to anyone else.
-- **Maps mostly place vendors by city.** Vendor pins need geocoding turned on (off by default), and an approved vendor with an address. Vendors can't save an address in the app until B2, and the demo vendors have none, so the demo shows approximate city areas only. See [MAPS.md](MAPS.md#limits).
+- **Maps mostly place vendors by city.** Vendor pins need geocoding turned on (off by default), and an approved vendor with an address. Vendors save an address in the studio profile (since B2), and the demo vendors have none, so the demo shows approximate city areas only. See [MAPS.md](MAPS.md#limits).
 - **Compare picks stay on one device.** They are kept in the browser (`localStorage`), not in the account. Favourites are saved in the database.
 - **Offline means the app itself, not your data.** Without a connection the app opens and pages load, but nothing can be viewed or saved until the connection is back. This is on purpose, so old bookings or payments are never shown as current. The background videos aren't stored for offline use.
 - **Installing on iPhone and iPad** is done from Safari's Share menu with "Add to Home Screen". iOS shows no install prompt of its own.
