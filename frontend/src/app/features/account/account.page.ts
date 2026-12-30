@@ -25,6 +25,7 @@ import { LanguageService } from '../../core/i18n/language.service';
 import { notBlank, PHONE_OR_EMPTY_PATTERN, UPI_ID_OR_EMPTY_PATTERN } from '../../shared/forms/validators';
 import { ErrorState, FormAlert } from '../../shared/ui/status-blocks';
 import { DashboardHeading } from '../dashboard/dashboard-heading';
+import { PasswordForm } from './password-form';
 
 type Field = 'fullName' | 'phone' | 'city' | 'upiId';
 
@@ -35,7 +36,7 @@ function upiId(control: AbstractControl<string>): ValidationErrors | null {
 
 @Component({
   selector: 'ev-account-page',
-  imports: [ReactiveFormsModule, TranslatePipe, LucideDynamicIcon, ErrorState, FormAlert, DashboardHeading],
+  imports: [ReactiveFormsModule, TranslatePipe, LucideDynamicIcon, ErrorState, FormAlert, DashboardHeading, PasswordForm],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './account.page.html',
 })

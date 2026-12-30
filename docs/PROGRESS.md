@@ -567,7 +567,9 @@ The plan for the rest of the backend is in [BACKEND_PLAN.md](BACKEND_PLAN.md): e
     - the maps (`maps.spec.ts`): the results map and a vendor's page, on desktop and phone, with OpenStreetMap never called;
     - the invitation designer and the card a guest sees (`invitation.spec.ts`);
     - the calendar files for the event and for a guest (in `planning-tools.spec.ts`);
-  - tests: 4 new backend tests (407 in total pass), and the whole browser suite passes against the real server (65 tests, on desktop and phone).
+  - changing the password (`PUT /api/users/me/password`), the last endpoint in [API.md](API.md) that wasn't built yet, in the account page's Security section. It asks for the current password and follows the sign-up rules, and the new one must differ from the current one. It ends every other sign-in of the account and keeps this device signed in, as "keep me signed in" was set. 5 wrong current passwords in 15 minutes pause it (signing in is not affected). Demo accounts keep their published password;
+  - maps with geocoding off (the default): vendor pages show no location and the map no pins, even for points saved while it was on. With geocoding on, the public Nominatim server and the default User-Agent, the backend warns at startup to set `EVENTORA_GEOCODING_USER_AGENT`;
+  - tests: 16 new backend tests (419 in total pass), 7 new frontend unit tests (1,132 pass), and the whole browser suite passes against the real server (66 tests, on desktop and phone).
 
   Still to come: the security review, dependency audit and 512 MB check, then the final docs and both PDFs.
 
@@ -576,6 +578,7 @@ The plan for the rest of the backend is in [BACKEND_PLAN.md](BACKEND_PLAN.md): e
 ## Known limitations (current)
 
 - **A role change or suspension takes up to 15 minutes.** An access token keeps its role until it expires, after 15 minutes. Renewing it reads the account again. The account endpoints re-check suspension in the database on every call.
+- **A new password signs other devices out within 15 minutes.** Changing the password ends every other sign-in at once, so they can't renew. An access token they already have keeps working until it expires, 15 minutes at most.
 - **Staying signed in needs one site.** The refresh cookie is `SameSite=Strict` and goes only to `/api/auth` on the same site, so the frontend and the API must be served from one site (as [DEPLOYMENT.md](DEPLOYMENT.md) describes).
 - **The rate limiters are in memory.** The sign-in limit, the RSVP page's limit, the assistant's 10-minute limit and its pause after a Gemini error reset when the backend restarts and are per instance, which is fine for a single server. The assistant's daily count is in the database.
 - **The AI assistant needs a free Gemini key for real answers.** Without `GEMINI_API_KEY`, the quick tools give built-in answers and free chat is off. The Gemini calls were tested against a stub server that answers as Google's API documents; a real key wasn't used in the tests.

@@ -157,6 +157,20 @@ export class AuthService {
     );
   }
 
+  /**
+   * Changes the password. The server ends every sign-in of the account, on every device, and
+   * starts a new one for this device, kept as long as the current one ("keep me signed in" or not).
+   */
+  changePassword(currentPassword: string, newPassword: string): Observable<UserSummary> {
+    const remember = this._session()?.remember !== false;
+    return this.api
+      .put<AuthResponse>('/users/me/password', { currentPassword, newPassword, rememberMe: remember })
+      .pipe(
+        tap((res) => this.start(res, remember)),
+        map((res) => res.user),
+      );
+  }
+
   /** Re-reads the signed-in user from the server (for example after a profile change). */
   refreshUser(): Observable<UserSummary> {
     return this.api.get<UserSummary>('/auth/me').pipe(tap((user) => this.patchUser(user)));

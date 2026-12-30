@@ -170,6 +170,44 @@ public class AuthService {
         return new SignedIn(respond(user), refreshTokens.replace(current));
     }
 
+    /**
+     * Changes the signed-in user's password. The current password is checked first, with the same
+     * limit on failed attempts as sign-in, counted per account (the caller already has a token).
+     * Every sign-in of the account then ends, on every device, and a new one starts for this
+     * device. An access token handed out before keeps working until it expires (15 minutes).
+     *
+     * <p>400 {@code WRONG_PASSWORD} (field {@code currentPassword}) for a wrong current password,
+     * never 401, which would sign the app out; 400 {@code VALIDATION_FAILED} (field
+     * {@code newPassword}) when the new password is the current one; 403 {@code DEMO_ACCOUNT} for
+     * the demo accounts, whose password is published in the README so anyone can try them.
+     */
+    @Transactional
+    public SignedIn changePassword(Long userId, ChangePasswordRequest request) {
+        String limiterKey = "password|" + userId;
+        limiter.checkAllowed(limiterKey);
+        User user = users.findById(userId).orElseThrow(RefreshTokenService::sessionEnded);
+        if (user.isSuspended()) {
+            throw suspended();
+        }
+        if (user.isDemo()) {
+            throw ApiException.forbidden("DEMO_ACCOUNT",
+                    "Demo accounts can't change their password, so everyone can keep signing in to try them.");
+        }
+        if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
+            limiter.recordFailure(limiterKey);
+            throw new ApiException(HttpStatus.BAD_REQUEST, "WRONG_PASSWORD", "Your current password is not correct.",
+                    Map.of("currentPassword", "This is not your current password."));
+        }
+        limiter.reset(limiterKey);
+        if (passwordEncoder.matches(request.newPassword(), user.getPasswordHash())) {
+            throw ApiException.invalidFields(Map.of("newPassword", "Choose a password different from your current one."));
+        }
+        // Before revokeAll: its bulk update flushes this change and then clears the persistence context.
+        user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        refreshTokens.revokeAll(user.getId());
+        return signIn(user, Boolean.TRUE.equals(request.rememberMe()));
+    }
+
     /** Ends the sign-in the refresh token belongs to (on this device; others stay signed in). */
     @Transactional
     public void logout(String presentedToken) {

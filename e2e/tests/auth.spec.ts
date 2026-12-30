@@ -1,4 +1,4 @@
-import { DEMO, DEMO_PASSWORD, expect, newAccount, registerCustomer, test } from './support/fixtures';
+import { DEMO, DEMO_PASSWORD, apiLogin, expect, newAccount, registerCustomer, signIn, test } from './support/fixtures';
 import { exact, t } from './support/i18n';
 
 const firstName = (fullName: string) => fullName.split(' ')[0];
@@ -163,6 +163,46 @@ test.describe('accounts and signing in', () => {
     } finally {
       await reopened.close();
     }
+  });
+
+  test('changing the password signs out the other devices and keeps this one signed in', async ({ page, request }) => {
+    const account = await registerCustomer(page.request);
+    // Another device: its own cookies, signed in with "keep me signed in".
+    await request.post('/api/auth/login', { data: { email: account.email, password: account.password, rememberMe: true } });
+    const refreshOther = () => request.post('/api/auth/refresh', { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+    expect((await refreshOther()).status()).toBe(200);
+
+    await signIn(page, account.email, account.password);
+    await page.goto('/account');
+    const current = page.getByLabel(t('account.currentPassword'), { exact: true });
+    const next = page.getByLabel(t('account.newPassword'), { exact: true });
+    const submit = page.getByRole('button', { name: exact('account.changePassword') });
+
+    // A wrong current password is shown on its field, and nothing changes.
+    await current.fill('NotMine-123');
+    await next.fill('Brand-New-2026');
+    await submit.click();
+    await expect(page.getByText(t('errors.WRONG_PASSWORD'))).toBeVisible();
+    await expect(current).toHaveAttribute('aria-invalid', 'true');
+    await expect(current).toBeFocused();
+
+    await current.fill(account.password);
+    await submit.click();
+    await expect(page.getByText(t('account.passwordChanged'))).toBeVisible();
+    await expect(current).toHaveValue('');
+
+    // The other device is signed out; this one stays signed in after a reload.
+    const ended = await refreshOther();
+    expect(ended.status()).toBe(401);
+    expect((await ended.json()).error.code).toBe('SESSION_ENDED');
+    await page.reload();
+    await expect(page).toHaveURL(/\/account$/);
+    await expect(page.getByRole('heading', { name: exact('account.securityTitle') })).toBeVisible();
+
+    // Only the new password signs in now.
+    const old = await page.request.post('/api/auth/login', { data: { email: account.email, password: account.password } });
+    expect(old.status()).toBe(401);
+    await apiLogin(page.request, account.email, 'Brand-New-2026');
   });
 
   test('the API refuses a request with a forged token', async ({ request }) => {

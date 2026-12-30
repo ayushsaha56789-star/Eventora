@@ -6,7 +6,7 @@
 
 **Access column:** `public` · `auth` = any logged-in user · `C` customer · `V` vendor · `A` admin · `member` = OWNER/EDITOR/VIEWER of the event (writes need OWNER or EDITOR).
 
-**Status column:** ✅ = implemented · `P2`… = planned phase.
+**Status column:** ✅ = implemented. Every endpoint listed here is implemented.
 
 The response envelope and error format are described in [ARCHITECTURE.md](ARCHITECTURE.md#api-conventions).
 
@@ -34,7 +34,7 @@ The response envelope and error format are described in [ARCHITECTURE.md](ARCHIT
 |---|---|---|---|---|
 | GET | `/api/users/me` | auth | Full profile (customer or vendor details included), with `emailNotifications` (the person's choice, on for new accounts) and `emailAvailable` (whether this server sends emails: `smtp` mode, see [EMAIL.md](EMAIL.md)). A vendor's details include `upiId` once they have added one | ✅ |
 | PATCH | `/api/users/me` | auth | Update name, phone, city, preferred language, `emailNotifications` and, for a vendor, `upiId` (each field optional; one left out keeps its value). `upiId` is `name@handle`, such as `asha.decor@okhdfcbank`, saved in lower case; `""` removes it. Customers, admins and demo vendors can't set one (400 `fields.upiId`) | ✅ |
-| PUT | `/api/users/me/password` | auth | Change password | P9 |
+| PUT | `/api/users/me/password` | auth | Change the password: `currentPassword`, `newPassword` (the sign-up rules: 8 to 72 characters, at least one letter and one number, different from the current one) and optional `rememberMe`. Ends every sign-in of the account and answers like login, with a new access token and refresh cookie for this device (`rememberMe` as this device had it). A wrong current password is 400 `WRONG_PASSWORD` with `fields.currentPassword`, never 401, so the app doesn't sign out; after 5 of them in 15 minutes it answers 429 `TOO_MANY_ATTEMPTS` (sign-in itself is not held back). Demo accounts get 403 `DEMO_ACCOUNT`, so their published password keeps working. Access tokens already issued stay valid until they expire (15 minutes at most) | ✅ |
 
 ## /api/categories
 | Method | Path | Access | Purpose | Status |

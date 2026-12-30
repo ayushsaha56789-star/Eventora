@@ -203,10 +203,7 @@
         }
       </section>
       <section class="rounded-3xl border border-line bg-surface p-6" aria-labelledby="acc-security">
-        <h2 id="acc-security" class="flex items-center gap-2 font-bold text-ink">
-          <svg lucideIcon="lock" [size]="16"></svg>{{ 'account.securityTitle' | translate }}
-        </h2>
-        <p class="mt-2 text-sm text-ink-soft">{{ 'account.securitySoon' | translate }}</p>
+        <ev-password-form [demo]="p.demo" />
       </section>
     </aside>
   </div>
