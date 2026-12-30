@@ -87,8 +87,11 @@ With demo data enabled (the default in `dev`), these accounts exist. They are al
 |---|---|---|
 | Admin | `admin@eventora.test` | `Demo@12345` |
 | Customer | `customer@eventora.test` | `Demo@12345` |
+| Co-planner (a customer on the demo event's team, as an editor) | `coplanner@eventora.test` | `Demo@12345` |
 | Vendor (approved) | `vendor@eventora.test` | `Demo@12345` |
 | More vendors | `vendor2@eventora.test` … `vendor12@eventora.test` (`vendor12` is pending verification) | `Demo@12345` |
+
+The demo customer's event, "Ananya's birthday party (demo)", comes with three bookings at different stages (a new request, a quotation and a confirmed booking with a sample advance), a budget with expenses and who paid them, a checklist with some tasks done, a saved invitation, guests with a few replies, and a shortlist that the customer and the co-planner have voted on. The guests have no phone numbers or emails.
 
 Demo data is never loaded in the `prod` profile.
 

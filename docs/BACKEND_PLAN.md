@@ -296,7 +296,7 @@ The order follows the dependencies:
 
 ---
 
-## B6 · AI assistant (product phase 6) ✓
+## B6 · AI assistant (product phase 6) · done
 
 _Done on 2026-12-30. What was built is in [PROGRESS.md](PROGRESS.md#backend-phases-b0-to-b7); the contract is in [API.md](API.md#apiai)._
 

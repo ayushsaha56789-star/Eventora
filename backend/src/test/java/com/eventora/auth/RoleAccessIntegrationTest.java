@@ -27,7 +27,7 @@ class RoleAccessIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.data.vendorsByStatus.APPROVED").value(11))
                 .andExpect(jsonPath("$.data.eventCategories").value(35))
                 .andExpect(jsonPath("$.data.vendorCategories").value(16))
-                .andExpect(jsonPath("$.data.demoUsers").value(14));
+                .andExpect(jsonPath("$.data.demoUsers").value(15));
     }
 
     @Test

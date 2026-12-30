@@ -48,7 +48,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  * Everything goes through the real services, so the state machine, history, notifications and
  * payment totals are the same as for bookings made in the app. Runs after {@link DemoDataSeeder}
  * and only while the demo customer has no events. If a step fails (for example because a demo
- * vendor was suspended), nothing is saved and the app still starts.
+ * vendor was suspended), nothing is saved and the app still starts. {@link DemoPlanningSeeder}
+ * then fills the event's planning pages.
  */
 @Component
 @Order(2)
@@ -152,7 +153,7 @@ public class DemoBookingSeeder implements ApplicationRunner {
                 .orElseThrow(() -> new IllegalStateException("Missing vendor profile for " + email));
     }
 
-    private static Long packageId(VendorProfile vendor, String name) {
+    static Long packageId(VendorProfile vendor, String name) {
         return vendor.getServices().stream()
                 .flatMap(s -> s.getPackages().stream())
                 .filter(p -> p.getName().equals(name))

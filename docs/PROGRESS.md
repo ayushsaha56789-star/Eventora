@@ -553,7 +553,23 @@ The plan for the rest of the backend is in [BACKEND_PLAN.md](BACKEND_PLAN.md): e
   - a checklist answer is added once, by the organiser or an editor, skipping tasks already on the list, with due dates counted back from the event;
   - Hindi: quick tool answers and the model's replies follow the customer's language;
   - tests: 27 new backend tests (378 in total pass), including a stub Gemini server for good answers, broken ones, Google's 429 with its wait, an outage, the daily limit and what is sent; a browser test in which a customer, with AI off, gets a built-in checklist, adds it to the event once, finds the chat again after a reload and deletes it, plus the page on a phone. The 1,125 frontend unit tests pass.
-- [ ] B7: final checks against the real server.
+- [ ] **B7: final checks against the real server** (in progress, 2026-12-30). Done so far:
+  - demo data for the new modules, loaded once and only with demo data on (never in `prod`). The demo customer's event, "Ananya's birthday party (demo)", now also has:
+    - a co-planner on its team, a demo customer who joined as an editor (`coplanner@eventora.test`);
+    - a ₹60,000 budget in 7 categories, with 3 expenses and who paid them;
+    - the suggested checklist, with 4 tasks done;
+    - a saved invitation;
+    - 8 guest groups, with no phones or emails, so nothing is ever sent: 7 are invited, 4 are coming and 1 can't come;
+    - a shortlist of 2 options that both planners voted on.
+
+    The demo vendor has 2 blocked days. Everything goes through the real services. The new modules' tables have no `is_demo` column, so their rows count as demo through the demo event and the demo accounts, and every text says DEMO DATA. There are now 15 demo accounts;
+  - browser tests for the B1–B6 pages that had none, so every new page now has one for its main path:
+    - the maps (`maps.spec.ts`): the results map and a vendor's page, on desktop and phone, with OpenStreetMap never called;
+    - the invitation designer and the card a guest sees (`invitation.spec.ts`);
+    - the calendar files for the event and for a guest (in `planning-tools.spec.ts`);
+  - tests: 4 new backend tests (407 in total pass), and the whole browser suite passes against the real server (65 tests, on desktop and phone).
+
+  Still to come: the security review, dependency audit and 512 MB check, then the final docs and both PDFs.
 
 ---
 
