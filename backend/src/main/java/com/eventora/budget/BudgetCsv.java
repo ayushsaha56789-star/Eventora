@@ -18,13 +18,16 @@ import java.util.Map;
  * names correctly.
  *
  * <p>Text typed by users (category names, expense titles, notes, vendor names) could start with
- * {@code = + - @}, which a spreadsheet would run as a formula. Such cells get a leading apostrophe,
- * so they show as plain text.
+ * {@code = + - @}, their full-width forms (U+FF1D, U+FF0B, U+FF0D, U+FF20), a tab or a line break,
+ * which a spreadsheet could run as a formula. Such cells get a leading apostrophe, so they show as
+ * plain text.
  */
 public final class BudgetCsv {
 
     private static final String BOM = "﻿";
     private static final String CRLF = "\r\n";
+    /** First characters that make a spreadsheet read a cell as a formula, full-width forms included. */
+    private static final String FORMULA_STARTS = "=+-@\t\r\n\uFF1D\uFF0B\uFF0D\uFF20";
 
     private BudgetCsv() {
     }
@@ -91,11 +94,7 @@ public final class BudgetCsv {
         if (value == null || value.isEmpty()) {
             return "";
         }
-        String safe = value;
-        char first = value.charAt(0);
-        if (first == '=' || first == '+' || first == '-' || first == '@' || first == '\t' || first == '\r') {
-            safe = "'" + value;
-        }
+        String safe = FORMULA_STARTS.indexOf(value.charAt(0)) >= 0 ? "'" + value : value;
         return "\"" + safe.replace("\"", "\"\"") + "\"";
     }
 }

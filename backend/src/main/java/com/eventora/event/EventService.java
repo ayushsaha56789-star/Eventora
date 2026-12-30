@@ -66,6 +66,8 @@ public class EventService {
 
     public EventDto create(Long userId, EventRequest request) {
         User owner = users.requireActive(userId);
+        // One create at a time per owner, so parallel requests can't all pass the count at the cap.
+        events.lockOwner(userId);
         if (events.countByOwnerId(userId) >= MAX_EVENTS) {
             throw ApiException.conflict("EVENTS_LIMIT", "You can have up to " + MAX_EVENTS + " events.");
         }

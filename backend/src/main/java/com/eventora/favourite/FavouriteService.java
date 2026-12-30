@@ -46,6 +46,9 @@ public class FavouriteService {
     public FavouriteStatusDto add(Long userId, String slug) {
         users.requireActive(userId);
         VendorProfile vendor = vendorService.findApproved(slug);
+        // One add at a time per customer, so parallel requests can't all pass the count at the cap.
+        // Taken before the check below, so a request that waited sees what the other one saved.
+        favourites.lockUser(userId);
         if (!favourites.existsByUserIdAndVendorProfileId(userId, vendor.getId())) {
             if (favourites.countByUserId(userId) >= MAX_FAVOURITES) {
                 throw ApiException.conflict("FAVOURITES_LIMIT",

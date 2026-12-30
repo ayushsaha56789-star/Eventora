@@ -272,6 +272,48 @@ class GeocodingQueueIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void oneVendorGetsAtMostFiveLookupsADayHoweverOftenItsAddressChanges() {
+        int allowed = GeocodingQueue.LOOKUPS_PER_VENDOR;
+        assertThat(allowed).isEqualTo(5);
+        String[] tokens = new String[allowed + 1];
+        String[] addresses = new String[allowed + 1];
+        for (int i = 0; i < tokens.length; i++) {
+            tokens[i] = token();
+            addresses[i] = (i + 1) + " Budget Road " + tokens[i];
+        }
+        long id = vendor(addresses[0], "APPROVED", false);
+        GeocodingQueue queue = queue(true);
+        drain(queue);
+        for (int i = 1; i < addresses.length; i++) {
+            jdbc.update("update vendor_profiles set address = ?, updated_at = now() where id = ?", addresses[i], id);
+            drain(queue);
+        }
+
+        // Five addresses looked up, once each; the sixth waits.
+        for (int i = 0; i < allowed; i++) {
+            assertThat(asked(tokens[i])).as("address %d", i + 1).isEqualTo(1);
+        }
+        String newest = tokens[allowed];
+        assertThat(asked(newest)).isZero();
+        assertThat(vendors.findStale(List.of(-1L), 1_000)).contains(id);
+
+        // Other vendors are still looked up meanwhile.
+        String other = token();
+        vendor("7 Other Road " + other, "APPROVED", false);
+        clock.advance(Duration.ofHours(12));
+        drain(queue);
+        assertThat(asked(other)).isEqualTo(1);
+        assertThat(asked(newest)).isZero();
+
+        // A day after the earlier lookups, the newest address is looked up, once.
+        clock.advance(Duration.ofHours(12));
+        drain(queue);
+        drain(queue);
+        assertThat(asked(newest)).isEqualTo(1);
+        assertThat(row(id).get("geocode_query_hash")).isEqualTo(LocationQuery.hash(addresses[allowed], "Pune"));
+    }
+
+    @Test
     void onlyApprovedVendorsThatAreNotDemoAreLookedUp() {
         String pending = token();
         String demo = token();

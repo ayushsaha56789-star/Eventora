@@ -29,6 +29,10 @@ import org.springframework.stereotype.Service;
  *   <li>Each address once: the result, or the fact that nothing was found, is kept in the database
  *       with the address's fingerprint ({@link LocationQuery#hash}), and is asked again only when the
  *       address or city changes.</li>
+ *   <li>At most {@value #LOOKUPS_PER_VENDOR} lookups for one vendor in any 24 hours, however often
+ *       its address changes, so one account can't use up the service's goodwill for everyone. After
+ *       that, its newest address waits until the oldest of those lookups is a day old. The count is
+ *       kept in memory, like the waits below, so a restart starts it again.</li>
  *   <li>Only approved vendors, never demo ones. Only the address text is sent; the log names the
  *       vendor by id and never shows the address.</li>
  *   <li>When the service fails, the queue waits ({@value #PAUSE_MINUTES} minute, or
@@ -48,6 +52,9 @@ public class GeocodingQueue {
     static final long BLOCKED_PAUSE_MINUTES = 15;
     static final Duration RETRY_STEP = Duration.ofMinutes(10);
     static final Duration RETRY_MAX = Duration.ofDays(1);
+    /** Lookups one vendor may have in {@link #BUDGET_WINDOW}. */
+    static final int LOOKUPS_PER_VENDOR = 5;
+    static final Duration BUDGET_WINDOW = Duration.ofDays(1);
 
     private final VendorGeocodingRepository vendors;
     private final GeocodingProperties properties;
@@ -58,6 +65,8 @@ public class GeocodingQueue {
     private final Deque<Long> waiting = new ArrayDeque<>();
     /** Vendors left out for a while: this address failed, or must not be asked again. */
     private final Map<Long, Hold> holds = new HashMap<>();
+    /** When each vendor's lookups of the last day were sent, oldest first. */
+    private final Map<Long, Deque<Instant>> sent = new HashMap<>();
     private Instant nextRequestAt = Instant.MIN;
     private Instant nextScanAt = Instant.MIN;
     private Instant pausedUntil = Instant.MIN;
@@ -113,6 +122,9 @@ public class GeocodingQueue {
             if (hold != null && hold.hash().equals(hash) && now.isBefore(hold.until())) {
                 continue;
             }
+            if (budgetSpent(address.getId(), now)) {
+                continue;
+            }
             nextRequestAt = now.plus(properties.interval());
             return lookUp(address, hash, hold, now);
         }
@@ -121,6 +133,12 @@ public class GeocodingQueue {
 
     private Step lookUp(Address address, String hash, Hold hold, Instant now) {
         Long id = address.getId();
+        Deque<Instant> times = sent.computeIfAbsent(id, k -> new ArrayDeque<>());
+        times.addLast(now);
+        if (times.size() == LOOKUPS_PER_VENDOR) {
+            log.info("Vendor {}: {} lookups within a day; the next waits until {}", id, LOOKUPS_PER_VENDOR,
+                    times.peekFirst().plus(BUDGET_WINDOW));
+        }
         Optional<Coordinates> found;
         try {
             found = geocoder.find(LocationQuery.text(address.getAddress(), address.getCity()));
@@ -145,6 +163,28 @@ public class GeocodingQueue {
         return found.isPresent() ? Step.FOUND : Step.NOT_FOUND;
     }
 
+    /** True while this vendor has had {@value #LOOKUPS_PER_VENDOR} lookups in the last day. */
+    private boolean budgetSpent(Long id, Instant now) {
+        Deque<Instant> times = sent.get(id);
+        if (times == null) {
+            return false;
+        }
+        forgetOld(times, now);
+        if (times.isEmpty()) {
+            sent.remove(id);
+            return false;
+        }
+        return times.size() >= LOOKUPS_PER_VENDOR;
+    }
+
+    /** Drops the lookups that are a day old or more. */
+    private static void forgetOld(Deque<Instant> times, Instant now) {
+        Instant dayAgo = now.minus(BUDGET_WINDOW);
+        while (!times.isEmpty() && !times.peekFirst().isAfter(dayAgo)) {
+            times.pollFirst();
+        }
+    }
+
     /** 10 minutes, then 20, 40 ... up to a day. */
     static Duration retryAfter(int failures) {
         int doublings = Math.min(Math.max(failures - 1, 0), 20);
@@ -152,7 +192,7 @@ public class GeocodingQueue {
         return wait.compareTo(RETRY_MAX) > 0 ? RETRY_MAX : wait;
     }
 
-    /** Reads the next addresses to look up, leaving out those on hold. */
+    /** Reads the next addresses to look up, leaving out those on hold or out of lookups for the day. */
     private void scan(Instant now) {
         nextScanAt = now.plus(properties.scan());
         int cleared = vendors.clearRemoved();
@@ -160,7 +200,16 @@ public class GeocodingQueue {
             log.debug("Forgot the location of {} vendors whose address was taken away", cleared);
         }
         holds.entrySet().removeIf(e -> !now.isBefore(e.getValue().until()));
+        sent.entrySet().removeIf(e -> {
+            forgetOld(e.getValue(), now);
+            return e.getValue().isEmpty();
+        });
         List<Long> excluded = new ArrayList<>(holds.keySet());
+        sent.forEach((id, times) -> {
+            if (times.size() >= LOOKUPS_PER_VENDOR) {
+                excluded.add(id);
+            }
+        });
         excluded.add(-1L);
         waiting.addAll(vendors.findStale(excluded, SCAN_BATCH));
     }
