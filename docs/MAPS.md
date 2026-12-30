@@ -15,7 +15,7 @@ The server looks up the address saved in the vendor's profile with [Nominatim](h
 - **Off by default.** Turn it on with `EVENTORA_GEOCODING_ENABLED=true`. While it is off, no request is made and no location is shown: the vendor page has none and the map has no pins, also for vendors looked up while it was on. Their points stay in the database and show again when it is turned back on, unless the address has changed since.
 - **Who is looked up:** approved vendors with an address. Demo vendors never are (they have no address).
 - **What is sent:** only the address and city text, such as `12 MG Road, Pune`, and the countries to search. Never the vendor's name, phone, email or account.
-- **How often:** once per address change. The result is kept in the database, and so is "not found", so an address is asked for once while it stays the same (failed requests are retried, below). A fingerprint of the address and city (SHA-256) records which address the point belongs to.
+- **How often:** once per address change. At most 5 lookups for one vendor in any 24 hours, however often the address changes. After that, the newest address waits until the oldest of those lookups is a day old. The count is kept in memory, so it starts again when the backend restarts. The result is kept in the database, and so is "not found", so an address is asked for once while it stays the same (failed requests are retried, below). A fingerprint of the address and city (SHA-256) records which address the point belongs to.
 - **How fast:** at most one request a second, from one queue. Every 30 seconds the server checks for addresses to look up. A failed lookup is tried again after 10 minutes, then 20, and so on up to once a day. After a failure the whole queue pauses for a minute, or for 15 minutes when Nominatim answers 403 or 429 (refused or too many requests).
 
 ## Privacy
@@ -79,4 +79,5 @@ Turning it on sends real addresses to the public Nominatim server, so use a made
 - Vendors save their address and choose `AREA` or `EXACT` in the studio profile. With geocoding off (the default), a saved address is never looked up, so the choice changes nothing on the map until geocoding is turned on.
 - One result per address, the one Nominatim ranks first. A vague address gives a vague point, which is one reason `AREA` is the default.
 - A vendor waiting to retry after a failed lookup waits for it even if they change their address in the meantime (at most a day).
+- A vendor who changes their address more than 5 times in a day waits up to a day for the newest one to be looked up.
 - The results map pins only the vendors on the current page of results, around up to six groups of nearby cities.

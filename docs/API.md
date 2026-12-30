@@ -103,12 +103,12 @@ The limits per address (`eventora.security.address-limits.max-sign-ups`, `max-si
 | Method | Path | Access | Purpose | Status |
 |---|---|---|---|---|
 | GET | `/api/favourites` | C | My favourite vendors, newest first: `{vendor, savedAt}`. Vendors that are no longer approved are left out | ✅ |
-| PUT/DELETE | `/api/favourites/{slug}` | C | Add or remove a vendor, returning `{slug, favourite}`. Both are idempotent. Only approved vendors can be added. Removing always works. At most 200 favourites (409 `FAVOURITES_LIMIT`) | ✅ |
+| PUT/DELETE | `/api/favourites/{slug}` | C | Add or remove a vendor, returning `{slug, favourite}`. Both are idempotent. Only approved vendors can be added. Removing always works. At most 200 favourites (409 `FAVOURITES_LIMIT`), also when requests arrive at once | ✅ |
 
 ## /api/events
 | Method | Path | Access | Purpose | Status |
 |---|---|---|---|---|
-| GET/POST | `/api/events` | C | My events, soonest first / create an event (201). Rules: `eventType` is a code from `/api/categories/events` (`custom` needs `customCategoryName`); the date is today or later and within 3 years; `startTime` and `endTime` are both empty or both set, with the end after the start. At most 100 events (409 `EVENTS_LIMIT`) | ✅ |
+| GET/POST | `/api/events` | C | My events, soonest first / create an event (201). Rules: `eventType` is a code from `/api/categories/events` (`custom` needs `customCategoryName`); the date is today or later and within 3 years; `startTime` and `endTime` are both empty or both set, with the end after the start. At most 100 events (409 `EVENTS_LIMIT`), also when requests arrive at once | ✅ |
 | GET/PUT/DELETE | `/api/events/{id}` | member / OWNER,EDITOR / OWNER | Read, replace or delete. Another user's event gives 404. With open bookings the date and times can't change (409 `EVENT_HAS_ACTIVE_BOOKINGS`). An event with any booking can't be deleted (409 `EVENT_HAS_BOOKINGS`) | ✅ |
 | GET | `/api/events/{id}/overview` | member | `{event, bookingsByStatus, openBookings, agreedTotal, paidTotal, budgetRemaining, daysToGo}`. Tasks and RSVPs have their own endpoints ([planning tools](#planning-tools-budget-checklist-guests-and-rsvp)) | ✅ |
 | GET/POST | `/api/events/{id}/members` | member / OWNER | The team `{eventId, myRole, myMemberId, canManage, memberLimit, members}` / invite by email: `{email, role: EDITOR \| VIEWER}` → the new member row (201) with its link code, the only answer that has it. At most 20 people an event (409 `MEMBERS_LIMIT`) | ✅ |
@@ -218,7 +218,7 @@ All of these are under `/api/events/{id}` and open to customers only. Any accept
 |---|---|---|---|---|
 | GET/PUT | `/api/events/{id}/budget` | member / OWNER,EDITOR | `{eventId, canEdit, categories, uncategorised, totals, alerts, bookings, expenses}`. Every figure is worked out on the server in rupees with two decimals.<br>PUT replaces the plan: `{totalBudget \| null, categories: [{id?, name, serviceCode?, allocated}]}`, at most 30 categories. Names must differ, and each service type can be tracked by one category only (400 `fields.categories[i].…`). A category left out is removed, and its expenses become uncategorised.<br>A booking counts in the category tracking its service type. Once agreed, it commits the agreed amount, or what was paid if that is more. Before that, it commits only money paid and not refunded, and shows an `estimate` (`QUOTE` or `PACKAGE`). `bookingId` and `bookingRef` go only to the customer who made the booking.<br>Alerts: `NO_TOTAL`, `OVER_BUDGET`, `NEAR_LIMIT` (90%), `ALLOCATION_EXCEEDS_TOTAL`, `CATEGORY_OVER` | ✅ |
 | GET | `/api/events/{id}/budget/suggestion` | member | A sample split of the total by the usual shares for the event type: `{totalBudget, sample: true, rows}`. Nothing is saved, and it is not a quote. Amounts are rounded down to ₹100 and add up to the total exactly. They are null without a total | ✅ |
-| GET | `/api/events/{id}/budget/export.csv` | member | The budget as a CSV file (UTF-8 with BOM, CRLF line ends, RFC 4180). A cell that starts with `= + - @` gets a leading apostrophe, so a spreadsheet can't run it as a formula | ✅ |
+| GET | `/api/events/{id}/budget/export.csv` | member | The budget as a CSV file (UTF-8 with BOM, CRLF line ends, RFC 4180). A cell that starts with `= + - @`, their full-width forms (＝ ＋ － ＠), a tab or a line break gets a leading apostrophe, so a spreadsheet can't run it as a formula | ✅ |
 | GET/POST | `/api/events/{id}/expenses` | member / OWNER,EDITOR | Costs paid outside Eventora: `{title, amount, paidAmount?, dueDate?, note?, categoryId?}` → the expense (201). `paidAmount` defaults to 0 and can't be more than `amount`. At most 500 per event (409 `EXPENSES_LIMIT`) | ✅ |
 | PUT/DELETE | `/api/events/{id}/expenses/{expenseId}` | OWNER,EDITOR | Replace or delete an expense | ✅ |
 | PUT | `/api/events/{id}/expenses/{expenseId}/paid-by` | OWNER,EDITOR | Record who paid: `{memberId \| null}`, an accepted member of the event or null to clear. Returns the expense with `paidBy` | ✅ |
@@ -268,7 +268,7 @@ Earlier drafts of this catalogue listed a public `/api/budgets/estimate`, a PDF 
 | GET | `/api/ai/status` | auth | `{ state, chatEnabled, availableActions, dailyLimit, remainingToday, resetsAt }`: whether the model can answer now, and the customer's answers left today | ✅ |
 | POST | `/api/ai/chat` | C | `{ message (1 to 1000 characters), eventId?, conversationId?, language?: en \| hi }`. A free question. Only the model answers it, so it is 503 while the model is off | ✅ |
 | POST | `/api/ai/actions/{action}` | C (event member) | `plan-event`, `create-budget`, `find-vendors`, `suggest-themes`, `create-checklist` or `explain-budget`, with `{ eventId, conversationId?, note? (max 300), language? }`. Always answers: from the model when it can, otherwise from Eventora's own rules (`source: FALLBACK`) | ✅ |
-| GET | `/api/ai/conversations` · `/{id}` | C (owner) | The 50 latest chats, newest first; one chat with its messages, oldest first | ✅ |
+| GET | `/api/ai/conversations` · `/{id}` | C (owner) | The customer's chats, newest first (the 50 newest are kept); one chat with its messages, oldest first. A chat's `event` is `null` once the customer is no longer a member of that event | ✅ |
 | DELETE | `/api/ai/conversations/{id}` | C (owner) | Delete one of the customer's chats with its messages | ✅ |
 | POST | `/api/ai/messages/{id}/apply` | C (event OWNER or EDITOR) | Add a `CHECKLIST` answer's items to its event's checklist, once, skipping titles already on it. Returns `{ added, message }` with `result.appliedAt` set | ✅ |
 
@@ -277,19 +277,23 @@ The model is Google Gemini on its free tier, called from the server only ([gener
 - `state`:
   - `READY`: the model can answer;
   - `NOT_CONFIGURED`: no key is set on the server, or the daily limit is 0 (the admin setting `ai.dailyLimit`, or `EVENTORA_AI_DAILY_LIMIT=0` on the server);
-  - `QUOTA_USED`: the customer's answers for today are used up, or Google's free-tier limit was reached. `resetsAt` says when it's back: India midnight, or the wait Google asked for;
+  - `QUOTA_USED`: the customer's answers for today are used up, or Google's free-tier limit was reached. `resetsAt` says when it's back: India midnight, or the wait Google asked for (at most 15 minutes);
   - `UNAVAILABLE`: the last call to Google failed. The server leaves it alone for a minute (`cool-down`) and then tries again.
 
   `chatEnabled` is true only when `READY`. `availableActions` always lists all six quick tools, because each one has a built-in answer.
-- What the model is sent: the event's type and group, date, city, guest count and budget, the services suggested for that event type, the customer's question or note, and the chat so far. Never the event's title, and never a name, email, phone number or address. Email addresses and phone numbers typed into a question or note become `[email]` and `[phone]` first. The key goes in a header (`x-goog-api-key`), never in a URL or a log.
+- What the model is sent: the event's type and group, date, city, guest count and budget, the services suggested for that event type, the customer's question or note, and the last 10 messages of the chat. For vendor picks, the candidates' business names and taglines. Never the event's title, and never a person's name, email, phone number or address. Email addresses and phone numbers (any run of 10 or more digits, with spaces, dots, dashes, slashes, brackets, `+` or `00`, also in Devanagari digits) become `[email]` and `[phone]` first, in what the customer typed, the city and the vendors' names and taglines. The key goes in a header (`x-goog-api-key`), never in a URL or a log, and only over HTTPS: the server doesn't start with an `eventora.ai.base-url` that isn't `https` (plain `http` only to `localhost`).
 - What comes back is checked before it is kept:
-  - the model must answer in JSON that fits the tool's schema. A chat answer that doesn't is `502 AI_BAD_RESPONSE`, and isn't saved or counted; a quick tool uses its built-in answer instead;
-  - markdown is removed and lengths are capped;
+  - the model must answer in JSON that fits the tool's schema. A chat answer that doesn't is `502 AI_BAD_RESPONSE` and isn't saved; a quick tool uses its built-in answer instead;
+  - the whole call has 20 seconds (`eventora.ai.timeout`), then `504 AI_TIMEOUT`, and an answer over 256 KB is dropped unread (`502 AI_BAD_RESPONSE`);
+  - markdown, links, email addresses and phone numbers are removed, and lengths are capped. Customers reach vendors through Eventora;
   - Java owns the facts. Money in `BUDGET` and `BUDGET_EXPLANATION` comes from the budget service. `VENDORS` picks are real approved vendors in the event's city (`VendorCard`): the model only chooses among them and writes the reason. Service codes that aren't in the catalog are dropped, and plan and checklist timings are kept between today and the event.
 - Limits:
-  - only the model's answers count: the admin setting `ai.dailyLimit` a customer a day (20 to start, India time). A call that brings no answer is given back;
+  - the model's answers count: the admin setting `ai.dailyLimit` a customer a day (20 to start, India time). An answer that came too late or couldn't be used counts too, since Google did the work. A call Google refused or never got is given back;
+  - the server waits for at most 3 model answers at once, and one per customer: `503 AI_BUSY` (`Retry-After: 10`) when 3 are waiting, and `429 AI_IN_PROGRESS` (`Retry-After: 5`) while the customer's last question is still being answered. Nobody queues, and a quick tool gives its built-in answer instead;
   - 60 chat messages and quick tools a customer in 10 minutes, with or without the model (`429 TOO_MANY_REQUESTS` with `Retry-After`);
   - a chat holds up to 100 messages (`409 AI_CONVERSATION_FULL`). A new chat starts fresh;
+  - a customer keeps their 50 newest chats: starting another deletes the oldest;
+  - every endpoint reads the account again, so a suspended customer gets `403 ACCOUNT_SUSPENDED` at once;
   - a chat stays with the event it started with: another `eventId` is `400` with `fields.eventId`.
 - Chat and quick tools both return `{ conversation, question, answer, status }`. The `answer` is `{ id, role, content, action, result, source: AI | FALLBACK, createdAt }`, and `result.kind` is one of `PLAN`, `BUDGET`, `VENDORS`, `THEMES`, `CHECKLIST` or `BUDGET_EXPLANATION`.
 - Error codes:
@@ -297,11 +301,14 @@ The model is Google Gemini on its free tier, called from the server only ([gener
   - `AI_UNAVAILABLE` (503, with `Retry-After`);
   - `AI_QUOTA_EXCEEDED` (429, with `Retry-After`);
   - `AI_BAD_RESPONSE` (502);
+  - `AI_TIMEOUT` (504);
+  - `AI_BUSY` (503, with `Retry-After`);
+  - `AI_IN_PROGRESS` (429, with `Retry-After`);
   - `AI_CONVERSATION_FULL` (409);
   - `AI_ALREADY_APPLIED` (409);
   - `AI_ACTION_UNAVAILABLE` (503) is known to the page but never sent, since every quick tool has a built-in answer.
 
-  After a 429 or 503, the page asks for `/status` again.
+  After a 429 or any 5xx, the page asks for `/status` again, and keeps the question in the box.
 
 ## /api/complaints
 | Method | Path | Access | Purpose | Status |

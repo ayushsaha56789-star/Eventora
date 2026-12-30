@@ -19,6 +19,10 @@ cd backend
 
 The tests start a temporary PostgreSQL 17 inside the JVM (zonky embedded PostgreSQL), run the Flyway migrations and throw the database away afterwards. A local database is never touched.
 
+Some tests send requests at the same moment, to check that limits and once-only rules hold when people act at once: votes and the shortlist, the checklist's 300 tasks and its suggested plan (`ChecklistConcurrencyTest`), and events and saved vendors per account (`EventCapIntegrationTest`, `FavouriteCapIntegrationTest`).
+
+The AI tests never call Google. `AiModelIntegrationTest` starts a stub Gemini server on this machine that answers well, badly, late, too much or with Google's errors, and checks what is counted, what pauses the model and what is sent. `AiSanitizerTest` checks that email addresses, phone numbers in many shapes and links are taken out on both sides.
+
 ## Frontend unit tests and build
 
 ```bash

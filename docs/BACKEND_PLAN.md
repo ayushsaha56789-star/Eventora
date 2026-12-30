@@ -19,8 +19,8 @@ The designed version of this plan, and the architecture document it builds on, a
 
 | | |
 |---|---|
-| Live on `main` | Phases 0–8 and follow-ups 1–5: identity, catalog, vendors, favourites, events, bookings, quotations, payment records, booking chat, notifications, emails, UPI, deployment settings, the planning tools (budget, expenses, checklist, guests, RSVP, invitation, calendar files), the vendor studio and verified reviews (B2), the admin tools, review moderation and complaints (B3), planning together (B4), map pins (B5), the AI assistant (B6) and, from B7, changing the password. **157 endpoints**, migrations V1–V16. 419 backend tests |
-| In progress | Phase 9: the final checks (B7). Demo data, browser tests for every new page and the password change are done. The security review, dependency audit and 512 MB check are under way |
+| Live on `main` | Phases 0–8 and follow-ups 1–5: identity, catalog, vendors, favourites, events, bookings, quotations, payment records, booking chat, notifications, emails, UPI, deployment settings, the planning tools (budget, expenses, checklist, guests, RSVP, invitation, calendar files), the vendor studio and verified reviews (B2), the admin tools, review moderation and complaints (B3), planning together (B4), map pins (B5), the AI assistant (B6) and the final checks (B7): changing the password, the security review and its fixes, the dependency audit and the 512 MB check. **157 endpoints**, migrations V1–V16. 487 backend tests |
+| Next | Every backend phase is done. Deploying is the user's call ([DEPLOYMENT.md](DEPLOYMENT.md)), and the open findings are in [SECURITY.md](SECURITY.md#open), mainly confirming email addresses |
 
 ## The phases at a glance
 
@@ -33,7 +33,7 @@ The designed version of this plan, and the architecture document it builds on, a
 | B4 ✓ | 8 · Planning together | Event team and invitations, shortlist with votes, who paid (done) | 13 | V14 |
 | B5 ✓ | 8 · Maps | Vendor location from the address, map pins (done) | 1 (+1 field) | V15 |
 | B6 ✓ | 6 · AI assistant | Optional free AI with fallbacks, a daily quota, saved conversations (done) | 7 | V16 |
-| B7 | 9 · Final checks | Browser tests against the real server, security review, demo data, the password change, docs | 1 | – |
+| B7 ✓ | 9 · Final checks | Browser tests against the real server, security review, demo data, the password change, docs (done) | 1 | – |
 
 The order follows the dependencies:
 - B3's review moderation needs B2's reviews.
@@ -134,7 +134,7 @@ The order follows the dependencies:
   - free object storage needs a card on file.
   - PHASE5_API.md said "stores files locally"; it now says "in the database".
 - **The type is checked by the file's first bytes**, not its name: JPEG, PNG or WebP only.
-  - At most 5 MB a file and 24 photos a vendor.
+  - At most 5 MB a file and 24 photos a vendor (3 until an admin approves the business).
   - A platform-wide cap (setting `eventora.media.max-total-mb`, default 300) keeps the free 1 GB database safe. When the cap is reached, the answer is `409 MEDIA_STORAGE_FULL`.
 - **EXIF and GPS are stripped at byte level.** Java's ImageIO cannot write WebP, so the server removes:
   - JPEG `APP1`/`APP13` segments;
@@ -338,7 +338,9 @@ _Done on 2026-12-30. What was built is in [PROGRESS.md](PROGRESS.md#backend-phas
 
 ---
 
-## B7 · Final checks (product phase 9)
+## B7 · Final checks (product phase 9) · done
+
+_Done on 2026-12-30. What was found and fixed is in [SECURITY.md](SECURITY.md#the-b7-review) and [PROGRESS.md](PROGRESS.md#backend-phases-b0-to-b7)._
 
 **Goal.** Prove the whole product works together and is safe to put online for free.
 
@@ -350,11 +352,11 @@ _Done on 2026-12-30. What was built is in [PROGRESS.md](PROGRESS.md#backend-phas
   - headers;
   - dependency audit (`./mvnw dependency-check` is free).
 
-  The findings and fixes go in [SECURITY.md](SECURITY.md).
+  The findings and fixes go in [SECURITY.md](SECURITY.md) (done: request bodies, sign-ups and sign-ins per address, uploads, photo space, caps under parallel requests, and the AI assistant's waiting places, timeout, counting and privacy were fixed, with tests. No frontend or backend dependency has a known vulnerability).
 - **Demo data** for the new modules, shown as DEMO DATA (done). Their tables have no `is_demo` column, so their rows count as demo through the demo event and the demo accounts.
 - **Changing the password** (`PUT /api/users/me/password`, done): the one API.md row still marked planned. It needs the current password, ends every other sign-in and keeps this device signed in.
-- **Memory on 512 MB.** Check the container under the free plan's limits: heap settings, connection pool size and the CDS archive.
-- **Docs.** API.md has every row ✅. PROGRESS.md, README and DEPLOYMENT.md are final, and both PDFs are updated.
+- **Memory on 512 MB.** Check the container under the free plan's limits: heap settings, connection pool size and the CDS archive (done: the heap is 40% and no photo-sized buffer is kept per thread, so the heaviest case measured stayed at 436 MB).
+- **Docs.** API.md has every row ✅. PROGRESS.md, README and DEPLOYMENT.md are final, and both PDFs are updated (done).
 - **Deployment stays the user's call.** Everything is prepared, and nothing is deployed without the user asking.
 
 **Done when** CI is green on all four jobs, every page works against the real server, and the docs match.

@@ -233,7 +233,8 @@ Run the jar with the `prod` profile and real environment variables. Without `SPR
 | `EVENTORA_COOKIE_SECURE` | Leave it unset: the refresh cookie is then HTTPS-only. `false` only to try the `prod` profile over plain HTTP on your own machine |
 | `EVENTORA_SECURITY_ADDRESSLIMITS_MAXSIGNUPS`, `_MAXSIGNINS`, `_WINDOW` | Optional. Sign-ups (30) and sign-ins (100) per client address in a window (`15m`), whatever the email; then 429 with `Retry-After`. Raise them if many people sign in from one address, such as a school network. Behind a proxy, set `SERVER_FORWARDHEADERSSTRATEGY` too, or every visitor shares the proxy's address |
 | `EVENTORA_MAIL`, `MAIL_*`, `EVENTORA_APP_URL` | Optional notification emails, off by default. See [EMAIL.md](EMAIL.md) |
-| `GEMINI_API_KEY` | Optional. A free key from Google AI Studio for the AI assistant's model; without it, the quick tools give built-in answers. Keep it on the server only. `GEMINI_MODEL` is optional too. The daily limit of answers is the admin setting `ai.dailyLimit` (20 to start); `EVENTORA_AI_DAILY_LIMIT=0` keeps the model off whatever it says |
+| `EVENTORA_MEDIA_MAX_TOTAL_MB`, `EVENTORA_MEDIA_WAITING_MAX_TOTAL_MB` | Optional. All vendor photos together may take 300 MB of the database. Of that, the photos of vendors still waiting for approval may take at most 50 MB (never more than the total), so new accounts can't use up approved vendors' space. Keep the total well inside a free database's size |
+| `GEMINI_API_KEY` | Optional. A free key from Google AI Studio for the AI assistant's model; without it, the quick tools give built-in answers. Keep it on the server only. `GEMINI_MODEL` is optional too. The daily limit of answers is the admin setting `ai.dailyLimit` (20 to start); `EVENTORA_AI_DAILY_LIMIT=0` keeps the model off whatever it says. The server waits for at most 3 answers at once, 20 seconds each, so the AI can't hold up the other pages |
 
 ```bash
 java -Xmx512m -jar target/*.jar

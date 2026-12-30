@@ -2,7 +2,7 @@
 
 Eventora is an all-in-one event planning and booking platform. Customers plan events (birthdays, weddings, college fests, pujas, office parties and more), find vendors, compare them and book them. Vendors manage their services, packages, availability and bookings. Admins verify vendors and moderate the platform.
 
-> **Status:** the frontend is complete for every phase, and the backend on GitHub covers Phases 0 to 8, so every page works against the server. Phase 9, the final checks, is under way, as [docs/BACKEND_PLAN.md](docs/BACKEND_PLAN.md) describes: the demo data, the browser tests against the real server and changing the password are done, and the security review, dependency audit and 512 MB check come next. Details are in [docs/PROGRESS.md](docs/PROGRESS.md) and its [known limitations](docs/PROGRESS.md#known-limitations-current).
+> **Status:** every phase is done, frontend and backend, so every page works against the server. Phase 9, the final checks in [docs/BACKEND_PLAN.md](docs/BACKEND_PLAN.md), added the demo data, browser tests against the real server, changing the password, a security review with its fixes ([docs/SECURITY.md](docs/SECURITY.md)), a dependency audit and a check that the server fits in 512 MB. 487 backend tests, 1,137 frontend unit tests and 66 browser tests pass. Nothing is deployed yet: that needs your own free accounts ([docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)). Details are in [docs/PROGRESS.md](docs/PROGRESS.md) and its [known limitations](docs/PROGRESS.md#known-limitations-current).
 
 **Works today, end to end:**
 - signing up and in as a customer, vendor or admin;
@@ -128,7 +128,7 @@ Key documents:
 
 - [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md): requirements, architecture and the phase plan
 - [docs/PROGRESS.md](docs/PROGRESS.md): development progress checklist
-- [docs/BACKEND_PLAN.md](docs/BACKEND_PLAN.md): the backend phases B0 to B7 (B0 to B6 done, B7 under way), with each phase's endpoints, tables, rules and tests
+- [docs/BACKEND_PLAN.md](docs/BACKEND_PLAN.md): the backend phases B0 to B7 (all done), with each phase's endpoints, tables, rules and tests
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): components, security and external services with their free-tier limits
 - [docs/DATABASE.md](docs/DATABASE.md): entities and relationships
 - [docs/API.md](docs/API.md): REST endpoints

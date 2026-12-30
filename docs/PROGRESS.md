@@ -521,7 +521,7 @@ The plan for the rest of the backend is in [BACKEND_PLAN.md](BACKEND_PLAN.md): e
 - [x] **B1: planning tools (product phase 4).** The parked Phase 4 backend, checked and pushed. See [Phase 4](#phase-4-planning-tools).
 - [x] **B2: vendor studio (product phase 5), migration V12** (2026-12-30). See [PHASE5_API.md](PHASE5_API.md), which now matches the server:
   - the business profile in one save, with categories, service areas and a stale-save check (409 `CONCURRENT_UPDATE`);
-  - photos kept in PostgreSQL behind a `MediaStorage` interface, so no paid storage is needed: the type is read from the file's bytes, EXIF, GPS and text metadata are removed without re-encoding, at most 5 MB, 24 photos a vendor and a server-wide cap (`EVENTORA_MEDIA_MAX_TOTAL_MB`, 300 by default). `GET /api/media/{id}` serves them with an ETag and a long cache;
+  - photos kept in PostgreSQL behind a `MediaStorage` interface, so no paid storage is needed: the type is read from the file's bytes, EXIF, GPS and text metadata are removed without re-encoding, at most 5 MB, 24 photos a vendor (3 until an admin approves the business) and a server-wide cap (`EVENTORA_MEDIA_MAX_TOTAL_MB`, 300 by default). `GET /api/media/{id}` serves them with an ETag and a long cache;
   - services and packages: add, edit, pause and delete, with what bookings use kept (pause instead), and the starting price worked out again after every change;
   - the calendar: block a day with a private note, unblock it; past days can't change;
   - earnings: booked value, received, still due, refunded, by month, conversion and rating, all worked out in Java from bookings and payment records. Payments gain `confirmed_at`, so "received" counts a payment on the day it was confirmed;
@@ -553,7 +553,7 @@ The plan for the rest of the backend is in [BACKEND_PLAN.md](BACKEND_PLAN.md): e
   - a checklist answer is added once, by the organiser or an editor, skipping tasks already on the list, with due dates counted back from the event;
   - Hindi: quick tool answers and the model's replies follow the customer's language;
   - tests: 27 new backend tests (378 in total pass), including a stub Gemini server for good answers, broken ones, Google's 429 with its wait, an outage, the daily limit and what is sent; a browser test in which a customer, with AI off, gets a built-in checklist, adds it to the event once, finds the chat again after a reload and deletes it, plus the page on a phone. The 1,125 frontend unit tests pass.
-- [ ] **B7: final checks against the real server** (in progress, 2026-12-30). Done so far:
+- [x] **B7: final checks against the real server** (2026-12-30):
   - demo data for the new modules, loaded once and only with demo data on (never in `prod`). The demo customer's event, "Ananya's birthday party (demo)", now also has:
     - a co-planner on its team, a demo customer who joined as an editor (`coplanner@eventora.test`);
     - a ₹60,000 budget in 7 categories, with 3 expenses and who paid them;
@@ -569,9 +569,22 @@ The plan for the rest of the backend is in [BACKEND_PLAN.md](BACKEND_PLAN.md): e
     - the calendar files for the event and for a guest (in `planning-tools.spec.ts`);
   - changing the password (`PUT /api/users/me/password`), the last endpoint in [API.md](API.md) that wasn't built yet, in the account page's Security section. It asks for the current password and follows the sign-up rules, and the new one must differ from the current one. It ends every other sign-in of the account and keeps this device signed in, as "keep me signed in" was set. 5 wrong current passwords in 15 minutes pause it (signing in is not affected). Demo accounts keep their published password;
   - maps with geocoding off (the default): vendor pages show no location and the map no pins, even for points saved while it was on. With geocoding on, the public Nominatim server and the default User-Agent, the backend warns at startup to set `EVENTORA_GEOCODING_USER_AGENT`;
-  - tests: 16 new backend tests (419 in total pass), 7 new frontend unit tests (1,132 pass), and the whole browser suite passes against the real server (66 tests, on desktop and phone).
+  - tests at that point: 16 new backend tests (419 in total pass), 7 new frontend unit tests (1,132 pass), and the whole browser suite against the real server (66 tests, on desktop and phone);
+  - a security review of every server module, a dependency audit and a memory check within 512 MB. The findings, the fixes and the measurements are in [SECURITY.md](SECURITY.md#the-b7-review). Fixed, with tests:
+    - request bodies are limited to 512 KB before anything reads them (photo uploads keep 5 MB): `413 PAYLOAD_TOO_LARGE`, `411 LENGTH_REQUIRED`;
+    - sign-ups (30) and sign-ins (100) per client address in 15 minutes, with `Retry-After`. A password over 72 bytes is a field error instead of a server error;
+    - photo uploads: three at once on the server and one at a time per vendor (`503 UPLOADS_BUSY`, `429 UPLOAD_IN_PROGRESS`);
+    - photo space for vendors waiting for approval (4083f6f): until an admin approves a business it may have 3 photos, from a shared 50 MB pool inside the 300 MB cap (`EVENTORA_MEDIA_WAITING_MAX_TOTAL_MB`). Rejected and suspended vendors can't add photos but can still change and delete theirs, and their photos don't count toward the pool. New 409 codes: `MEDIA_LIMIT_UNTIL_APPROVED`, `MEDIA_WAITING_STORAGE_FULL`, `MEDIA_NOT_ALLOWED`. The photos page shows the limit that applies;
+    - caps that hold when requests arrive at once: guests, expenses and checklist tasks are counted under the event's lock, and events (100) and saved vendors (200) under a lock per account. Asking for the suggested checklist twice at once adds it once;
+    - the budget spreadsheet also guards the full-width formula signs, tabs and line breaks;
+    - address lookups: no redirects, replies up to 64 KB, and at most 5 lookups a vendor in a day;
+    - the AI assistant: the server waits for at most 3 answers at once and one per customer (`503 AI_BUSY`, `429 AI_IN_PROGRESS`), so the AI can't hold up the other pages. A call has 20 seconds in all (`504 AI_TIMEOUT`) and an answer at most 256 KB. An answer that came too late or couldn't be used counts toward the daily limit, and Google's own pause lasts at most 15 minutes. A customer keeps their 50 newest chats. A suspended customer is stopped at once, and someone who left an event no longer sees it in their chats. Phone numbers in any shape, email addresses and links are taken out of what goes to Google and of what comes back, vendors' names included. The Gemini address must be HTTPS, and the page says exactly what the AI gets;
+    - smaller ones: tokens without an expiry are refused, a guest's calendar file no longer shows the event's id, and some errors no longer echo what was sent;
+  - the dependency audit found no known vulnerabilities: `npm audit` for the frontend and the browser tests, and the backend's 173 Maven packages checked against OSV. The Docker image's system packages weren't scanned;
+  - memory: the Docker image now gives the heap 40% of the memory and keeps no photo-sized buffer per request thread. Under the heaviest uploads and load measured it stayed at 436 MB, with the 512 MB limit never reached;
+  - tests: 487 backend tests, 1,137 frontend unit tests and the whole browser suite against the real server (66 tests, on desktop and phone) pass.
 
-  Still to come: the security review, dependency audit and 512 MB check, then the final docs and both PDFs.
+  Still open, and written up in [SECURITY.md](SECURITY.md#open): mainly that email addresses aren't confirmed, so an invitation link that someone else sees can be taken over, and some low findings. Deploying stays the user's call ([DEPLOYMENT.md](DEPLOYMENT.md)).
 
 ---
 
@@ -580,7 +593,7 @@ The plan for the rest of the backend is in [BACKEND_PLAN.md](BACKEND_PLAN.md): e
 - **A role change or suspension takes up to 15 minutes.** An access token keeps its role until it expires, after 15 minutes. Renewing it reads the account again. The account endpoints re-check suspension in the database on every call.
 - **A new password signs other devices out within 15 minutes.** Changing the password ends every other sign-in at once, so they can't renew. An access token they already have keeps working until it expires, 15 minutes at most.
 - **Staying signed in needs one site.** The refresh cookie is `SameSite=Strict` and goes only to `/api/auth` on the same site, so the frontend and the API must be served from one site (as [DEPLOYMENT.md](DEPLOYMENT.md) describes).
-- **The rate limiters are in memory.** The sign-in limit, the RSVP page's limit, the assistant's 10-minute limit and its pause after a Gemini error reset when the backend restarts and are per instance, which is fine for a single server. The assistant's daily count is in the database.
+- **The rate limiters are in memory.** The sign-in limits, the RSVP page's limit, the assistant's 10-minute limit, its 3 waiting places and its pause after a Gemini error, and the 5 address lookups a vendor a day reset when the backend restarts and are per instance, which is fine for a single server. The assistant's daily count is in the database.
 - **The AI assistant needs a free Gemini key for real answers.** Without `GEMINI_API_KEY`, the quick tools give built-in answers and free chat is off. The Gemini calls were tested against a stub server that answers as Google's API documents; a real key wasn't used in the tests.
 - **Temporary signing key in `dev`.** In the `dev` profile without `EVENTORA_JWT_SECRET`, a temporary key is generated, so logins end when the backend restarts.
 - **Demo vendor images.** Demo vendor cover images are category photos, not photos of real businesses.
