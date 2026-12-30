@@ -7,14 +7,17 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 /**
  * Slows down password guessing: after {@code max-failures} failed logins for the same
  * client address and email within {@code window}, further attempts get 429 until the window
- * ends. In-memory, so it resets on restart and is per instance, which is enough for one
- * backend instance.
+ * ends, with {@code Retry-After}. In-memory, so it resets on restart and is per instance, which is
+ * enough for one backend instance.
  */
 @Component
 public class LoginAttemptLimiter {
@@ -34,9 +37,22 @@ public class LoginAttemptLimiter {
         Attempts current = attempts.get(key);
         Instant now = clock.instant();
         if (current != null && !current.expired(now, properties.window()) && current.failures() >= properties.maxFailures()) {
-            long minutes = Math.max(1, Duration.between(now, current.windowStart().plus(properties.window())).toMinutes());
+            Duration left = Duration.between(now, current.windowStart().plus(properties.window()));
+            setRetryAfter(Math.max(1, left.toSeconds() + (left.toNanosPart() > 0 ? 1 : 0)));
+            long minutes = Math.max(1, left.toMinutes());
             throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "TOO_MANY_ATTEMPTS",
                     "Too many failed login attempts. Try again in about " + minutes + " minute(s).");
+        }
+    }
+
+    /**
+     * The callers (sign-in and the password change in AuthService) don't see the response, so the
+     * header goes on the answer of the request being handled, when there is one.
+     */
+    private static void setRetryAfter(long seconds) {
+        if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attributes
+                && attributes.getResponse() != null) {
+            attributes.getResponse().setHeader(HttpHeaders.RETRY_AFTER, Long.toString(seconds));
         }
     }
 

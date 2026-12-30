@@ -1,5 +1,6 @@
 package com.eventora.auth;
 
+import com.eventora.common.validation.MaxUtf8Bytes;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -11,9 +12,11 @@ import jakarta.validation.constraints.Size;
  * made when it signed in.
  */
 public record ChangePasswordRequest(
-        @NotBlank(message = "Enter your current password.") @Size(max = 72) String currentPassword,
+        @NotBlank(message = "Enter your current password.") @Size(max = 72)
+        @MaxUtf8Bytes(value = 72, message = AuthDtos.PASSWORD_TOO_LONG) String currentPassword,
         @NotBlank(message = "Enter a new password.")
         @Size(min = 8, max = 72, message = "Use 8 to 72 characters.")
+        @MaxUtf8Bytes(value = 72, message = AuthDtos.PASSWORD_TOO_LONG)
         @Pattern(regexp = "^(?=.*[A-Za-z])(?=.*\\d).+$", message = "Use at least one letter and one number.")
         String newPassword,
         Boolean rememberMe) {}

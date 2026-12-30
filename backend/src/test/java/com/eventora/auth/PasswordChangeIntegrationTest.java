@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -70,6 +71,7 @@ class PasswordChangeIntegrationTest extends IntegrationTest {
         }
         change(token, OLD, NEW, false)
                 .andExpect(status().isTooManyRequests())
+                .andExpect(header().exists(HttpHeaders.RETRY_AFTER))
                 .andExpect(jsonPath("$.error.code").value("TOO_MANY_ATTEMPTS"));
 
         // Only changing the password is held back: signing in still works, with the old password.
@@ -86,6 +88,12 @@ class PasswordChangeIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.error.fields.newPassword").value("Use 8 to 72 characters."));
         change(token, OLD, "onlyletters", false).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.fields.newPassword").value("Use at least one letter and one number."));
+        // 27 characters, but 77 bytes: bcrypt would refuse it, so it is a field error, not a 500.
+        String longHindi = "क".repeat(25) + "a1";
+        change(token, OLD, longHindi, false).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.fields.newPassword").value(AuthDtos.PASSWORD_TOO_LONG));
+        change(token, longHindi, NEW, false).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.fields.currentPassword").value(AuthDtos.PASSWORD_TOO_LONG));
         change(token, OLD, OLD, false).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.fields.newPassword").value("Choose a password different from your current one."));
         change(token, "", NEW, false).andExpect(status().isBadRequest())

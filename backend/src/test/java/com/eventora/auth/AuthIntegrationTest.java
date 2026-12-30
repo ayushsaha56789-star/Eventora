@@ -184,6 +184,7 @@ class AuthIntegrationTest extends IntegrationTest {
         mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"%s\",\"password\":\"Passw0rd!\"}".formatted(email)))
                 .andExpect(status().isTooManyRequests())
+                .andExpect(header().exists(HttpHeaders.RETRY_AFTER))
                 .andExpect(jsonPath("$.error.code").value("TOO_MANY_ATTEMPTS"));
     }
 
