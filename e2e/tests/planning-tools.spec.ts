@@ -1,11 +1,13 @@
+import { readFile } from 'node:fs/promises';
 import { createEvent, data } from './support/api';
 import { expect, expectNoHorizontalOverflow, expectNoProblems, isoDateFromToday, registerCustomer, signIn, test, trackProblems } from './support/fixtures';
 import { t } from './support/i18n';
 
 /**
  * The planning tools (Phase 4) end to end, on the real server: a budget with an expense and its
- * CSV, the checklist, a guest list, and a guest answering their invitation on the public RSVP
- * page. Each step checks what the customer sees, and that it is still there after a reload.
+ * CSV, the checklist and the event's calendar file, a guest list, and a guest answering their
+ * invitation on the public RSVP page and taking the event into their own calendar. Each step
+ * checks what the customer sees, and that it is still there after a reload.
  */
 
 const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
@@ -77,6 +79,19 @@ test.describe('planning tools', () => {
       await expect(page.getByText(progress)).toBeVisible();
     });
 
+    await test.step("calendar: the event's calendar file downloads and is a real calendar file", async () => {
+      const download = page.waitForEvent('download');
+      await page.getByRole('button', { name: t('planning.checklist.calendar'), exact: true }).click();
+      const file = await download;
+      expect(file.suggestedFilename()).toBe(`eventora-event-${event.id}.ics`);
+      const ics = await readFile(await file.path(), 'utf8');
+      expect(ics).toMatch(/^BEGIN:VCALENDAR\r\n/);
+      expect(ics).toContain(`\r\nUID:event-${event.id}@eventora\r\n`);
+      expect(ics).toContain('\r\nSUMMARY:E2E planning tools\r\n');
+      expect(ics).toMatch(/END:VCALENDAR\r\n$/);
+      await expect(page.getByText(t('planning.checklist.calendarSaved', { name: file.suggestedFilename() }))).toBeVisible();
+    });
+
     let token = '';
     await test.step('guests: the host adds a guest, who gets a private reply link', async () => {
       await page.goto(`/app/events/${event.id}/guests`);
@@ -106,6 +121,20 @@ test.describe('planning tools', () => {
         await guestPage.getByText(t('rsvp.yes'), { exact: true }).click();
         await guestPage.getByRole('button', { name: t('rsvp.send') }).click();
         await expect(guestPage.getByText(t('rsvp.saved.ATTENDING'))).toBeVisible();
+
+        // "Add to calendar" gives the guest the event only: none of the host's tasks or bookings.
+        const link = guestPage.getByRole('link', { name: t('rsvp.addToCalendar') });
+        const href = await link.getAttribute('href');
+        expect(href).toBeTruthy();
+        const calendar = await guestPage.request.get(href!);
+        expect(calendar.status()).toBe(200);
+        expect(calendar.headers()['content-type']).toContain('text/calendar');
+        const ics = await calendar.text();
+        expect(ics).toMatch(/^BEGIN:VCALENDAR\r\n/);
+        expect(ics).toContain('\r\nSUMMARY:E2E planning tools\r\n');
+        expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(1);
+        expect(ics).not.toContain('UID:task-');
+        expect(ics).not.toContain('UID:booking-');
         expectNoProblems(problems, 'the RSVP page');
       } finally {
         await guest.close();
