@@ -19,7 +19,7 @@ The designed version of this plan, and the architecture document it builds on, a
 
 | | |
 |---|---|
-| Live on `main` | Phases 0–8 and follow-ups 1–5: identity, catalog, vendors, favourites, events, bookings, quotations, payment records, booking chat, notifications, emails, UPI, deployment settings, the planning tools (budget, expenses, checklist, guests, RSVP, invitation, calendar files), the vendor studio and verified reviews (B2), the admin tools, review moderation and complaints (B3), planning together (B4), map pins (B5), the AI assistant (B6) and the final checks (B7): changing the password, the security review and its fixes, the dependency audit and the 512 MB check. **157 endpoints**, migrations V1–V16. 487 backend tests |
+| Live on `main` | Phases 0–8 and follow-ups 1–5: identity, catalog, vendors, favourites, events, bookings, quotations, payment records, booking chat, notifications, emails, UPI, deployment settings, the planning tools (budget, expenses, checklist, guests, RSVP, invitation, calendar files), the vendor studio and verified reviews (B2), the admin tools, review moderation and complaints (B3), planning together (B4), map pins (B5), the AI assistant (B6) and the final checks (B7): changing the password, the security review and its fixes, the dependency audit and the 512 MB check. **157 endpoints**, migrations V1–V17. 542 backend tests |
 | Next | Every backend phase is done. Deploying is the user's call ([DEPLOYMENT.md](DEPLOYMENT.md)), and the open findings are in [SECURITY.md](SECURITY.md#open), mainly confirming email addresses |
 
 ## The phases at a glance
@@ -29,7 +29,7 @@ The designed version of this plan, and the architecture document it builds on, a
 | B0 | – | This plan and the architecture document | 0 | – |
 | B1 ✓ | 4 · Planning tools | Ship the parked budget, checklist, guest and RSVP work (done) | 29 | V7 |
 | B2 ✓ | 5 · Vendor studio | Profile, photos, services and packages, calendar, earnings, verified reviews (done) | 23 | V12 |
-| B3 ✓ | 7 · Admin and complaints | Users, vendor checks, categories, monitoring, moderation, complaints, reports, settings, activity log (done) | 33 | V13 |
+| B3 ✓ | 7 · Admin and complaints | Users, vendor checks, categories, monitoring, moderation, complaints, reports, settings, activity log (done) | 33 | V13, V17 (security follow-up) |
 | B4 ✓ | 8 · Planning together | Event team and invitations, shortlist with votes, who paid (done) | 13 | V14 |
 | B5 ✓ | 8 · Maps | Vendor location from the address, map pins (done) | 1 (+1 field) | V15 |
 | B6 ✓ | 6 · AI assistant | Optional free AI with fallbacks, a daily quota, saved conversations (done) | 7 | V16 |
@@ -198,7 +198,7 @@ The order follows the dependencies:
 - Vendor verification is its own small state machine: `PENDING → APPROVED · REJECTED`, `REJECTED → APPROVED`, `APPROVED → SUSPENDED`, `SUSPENDED → APPROVED` (reinstate). Any other move is `409 INVALID_VERIFICATION_TRANSITION`.
 - Every row carries `actions`, the moves allowed right now.
 - An admin can't suspend themselves (`409 CANNOT_CHANGE_SELF`).
-- A suspended user's refresh tokens are revoked, so they are signed out within 15 minutes.
+- A suspended user's refresh tokens are revoked, and every request reads the account again, so a suspended user is refused from the next request (`403 ACCOUNT_SUSPENDED`).
 - Reasons and notes are 3–500 characters, and are required where API.md says so.
 - Every admin change writes an activity-log row in the same transaction, with the action code, target and a flat `details` object. The IP address is the request's address, which behind a proxy such as Render's comes from its forwarded header (see [DEPLOYMENT.md](DEPLOYMENT.md)).
 - A category in use can't be deleted (`409 CATEGORY_IN_USE`), and codes are unique (`409 CATEGORY_CODE_TAKEN`).

@@ -2,7 +2,7 @@
 
 Eventora is an all-in-one event planning and booking platform. Customers plan events (birthdays, weddings, college fests, pujas, office parties and more), find vendors, compare them and book them. Vendors manage their services, packages, availability and bookings. Admins verify vendors and moderate the platform.
 
-> **Status:** every phase is done, frontend and backend, so every page works against the server. Phase 9, the final checks in [docs/BACKEND_PLAN.md](docs/BACKEND_PLAN.md), added the demo data, browser tests against the real server, changing the password, a security review with its fixes ([docs/SECURITY.md](docs/SECURITY.md)), a dependency audit and a check that the server fits in 512 MB. 487 backend tests, 1,137 frontend unit tests and 66 browser tests pass. Nothing is deployed yet: that needs your own free accounts ([docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)). Details are in [docs/PROGRESS.md](docs/PROGRESS.md) and its [known limitations](docs/PROGRESS.md#known-limitations-current).
+> **Status:** every phase is done, frontend and backend, so every page works against the server. Phase 9, the final checks in [docs/BACKEND_PLAN.md](docs/BACKEND_PLAN.md), added the demo data, browser tests against the real server, changing the password, a security review with its fixes ([docs/SECURITY.md](docs/SECURITY.md)), a dependency audit and a check that the server fits in 512 MB. 542 backend tests, 1,138 frontend unit tests and 66 browser tests pass. Nothing is deployed yet: that needs your own free accounts ([docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)). Details are in [docs/PROGRESS.md](docs/PROGRESS.md) and its [known limitations](docs/PROGRESS.md#known-limitations-current).
 
 **Works today, end to end:**
 - signing up and in as a customer, vendor or admin;
@@ -166,8 +166,8 @@ All settings live in `.env` (see [.env.example](.env.example)) or in environment
 - Secrets and API keys stay on the server, in `.env` or environment variables. The Gemini key is never sent to the browser.
 - Logins are rate-limited: 5 failures per email and IP address in 15 minutes.
 - "Keep me signed in" keeps a sign-in for 30 days after the app was last used; otherwise it ends when the browser closes. The refresh token is in an `HttpOnly` cookie, and the database stores only its hash.
-- A role change or suspension takes full effect within 15 minutes, when the access token is renewed. The account endpoints re-check suspension on every call.
-- Changing the password (Account, then Security) needs the current password. Other devices are signed out within 15 minutes, when their access token runs out, and this device stays signed in.
+- A role change or suspension applies from the next request, because every signed-in request reads the account again. A suspended account gets `403 ACCOUNT_SUSPENDED`, and a token with an old role gets `401 TOKEN_INVALID`.
+- Changing the password (Account, then Security) needs the current password. Other devices are signed out at once, because their access tokens are refused from then on, and this device stays signed in.
 
 More in [docs/SECURITY.md](docs/SECURITY.md). Please report security problems privately, as described there, not in a public issue.
 
