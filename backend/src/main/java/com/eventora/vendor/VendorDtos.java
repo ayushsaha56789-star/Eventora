@@ -78,7 +78,8 @@ public final class VendorDtos {
                                   boolean featured, BigDecimal ratingAvg, int reviewCount, String coverImageUrl,
                                   String logoUrl, String cancellationPolicy, List<ServiceDto> services, boolean demo,
                                   VendorLocationDto location) {
-        public static VendorDetailDto from(VendorProfile v) {
+        /** {@code location}: as {@link VendorLocationDto#shownFor}, or null to leave it out. */
+        public static VendorDetailDto from(VendorProfile v, VendorLocationDto location) {
             List<VendorCategoryDto> categories = v.getCategories().stream()
                     .sorted(Comparator.comparingInt(c -> c.getSortOrder()))
                     .map(VendorCategoryDto::from)
@@ -94,7 +95,7 @@ public final class VendorDtos {
                     v.getYearsInBusiness(), v.getWebsite(), v.getInstagram(), v.getStartingPrice(),
                     v.getStartingPriceUnit(), v.isFeatured(), v.getRatingAvg(), v.getReviewCount(),
                     v.getCoverImageUrl(), v.getLogoUrl(), v.getCancellationPolicy(), services, v.isDemo(),
-                    VendorLocationDto.shownFor(v));
+                    location);
         }
     }
 

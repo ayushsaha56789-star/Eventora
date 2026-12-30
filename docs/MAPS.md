@@ -12,7 +12,7 @@ Eventora's maps use [Leaflet](https://leafletjs.com/) with [OpenStreetMap](https
 
 The server looks up the address saved in the vendor's profile with [Nominatim](https://nominatim.org/), OpenStreetMap's search. The browser never calls Nominatim, and customers never type coordinates.
 
-- **Off by default.** Turn it on with `EVENTORA_GEOCODING_ENABLED=true`. While it is off, no request is made and no vendor has a location.
+- **Off by default.** Turn it on with `EVENTORA_GEOCODING_ENABLED=true`. While it is off, no request is made and no location is shown: the vendor page has none and the map has no pins, also for vendors looked up while it was on. Their points stay in the database and show again when it is turned back on, unless the address has changed since.
 - **Who is looked up:** approved vendors with an address. Demo vendors never are (they have no address).
 - **What is sent:** only the address and city text, such as `12 MG Road, Pune`, and the countries to search. Never the vendor's name, phone, email or account.
 - **How often:** once per address change. The result is kept in the database, and so is "not found", so an address is asked for once while it stays the same (failed requests are retried, below). A fingerprint of the address and city (SHA-256) records which address the point belongs to.
@@ -40,7 +40,7 @@ Restart the backend. Within a minute, approved vendors with an address start get
 | Setting | Default | What it does |
 |---|---|---|
 | `EVENTORA_GEOCODING_ENABLED` | `false` | Looks up addresses when `true`. |
-| `EVENTORA_GEOCODING_USER_AGENT` | `Eventora/1.0 (self-hosted event planning app)` | Sent with every request. Nominatim asks each application to identify itself. |
+| `EVENTORA_GEOCODING_USER_AGENT` | `Eventora/1.0 (self-hosted event planning app)` | Sent with every request. Nominatim asks each application to identify itself, so set your own: left at the default with the public server, the backend logs a warning when it starts. |
 | `EVENTORA_GEOCODING_URL` | `https://nominatim.openstreetmap.org/search` | Another Nominatim server, such as your own. `http` or `https` only. |
 | `EVENTORA_GEOCODING_COUNTRIES` | `in` | Countries to search, as ISO 3166-1 codes separated by commas (`in,np`). Empty: anywhere. |
 
@@ -48,7 +48,7 @@ The time between requests is never under one second, whatever is set in `applica
 
 ## Nominatim's usage policy
 
-The public Nominatim server is free, but run by volunteers. Its [usage policy](https://operations.osmfoundation.org/policies/nominatim/) asks for at most one request a second, an identifying User-Agent, cached results and no bulk lookups. Eventora keeps to the first three by design. For a large site, or to import many vendors at once, run your own Nominatim server and point `EVENTORA_GEOCODING_URL` at it.
+The public Nominatim server is free, but run by volunteers. Its [usage policy](https://operations.osmfoundation.org/policies/nominatim/) asks for at most one request a second, an identifying User-Agent, cached results and no bulk lookups. Eventora keeps to the first three by design, but the User-Agent has to come from you: the default is the same for every installation, so with the public server and no `EVENTORA_GEOCODING_USER_AGENT` the backend logs a warning when it starts. For a large site, or to import many vendors at once, run your own Nominatim server and point `EVENTORA_GEOCODING_URL` at it.
 
 **Run the lookup on one backend only.** Each backend that has it turned on runs its own queue, so two backends would together send two requests a second. Turn it on for one of them.
 

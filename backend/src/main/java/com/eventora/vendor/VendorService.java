@@ -3,6 +3,7 @@ package com.eventora.vendor;
 import com.eventora.catalog.CatalogDtos.VendorCategoryDto;
 import com.eventora.common.api.PageResponse;
 import com.eventora.common.exception.ApiException;
+import com.eventora.config.GeocodingProperties;
 import com.eventora.vendor.VendorDtos.ComparedPackageDto;
 import com.eventora.vendor.VendorDtos.PackageCardDto;
 import com.eventora.vendor.VendorDtos.VendorCardDto;
@@ -32,6 +33,7 @@ public class VendorService {
 
     private final VendorProfileRepository vendorProfiles;
     private final ServicePackageRepository packages;
+    private final GeocodingProperties geocoding;
 
     public PageResponse<VendorCardDto> search(VendorSearchCriteria criteria, VendorSort sort, int page, int size) {
         var result = vendorProfiles.findAll(VendorSpecifications.forSearch(criteria), PageRequest.of(page, size, sort.toSort()));
@@ -52,9 +54,13 @@ public class VendorService {
                 .toList();
     }
 
-    /** The public profile of an approved vendor. Pending, rejected and suspended vendors are "not found". */
+    /**
+     * The public profile of an approved vendor. Pending, rejected and suspended vendors are "not found".
+     * The location is left out while geocoding is off, even one looked up while it was on.
+     */
     public VendorDetailDto detail(String slug) {
-        return VendorDetailDto.from(findApproved(slug));
+        VendorProfile vendor = findApproved(slug);
+        return VendorDetailDto.from(vendor, geocoding.enabled() ? VendorLocationDto.shownFor(vendor) : null);
     }
 
     /** An approved vendor by slug (ignoring case), or 404. */

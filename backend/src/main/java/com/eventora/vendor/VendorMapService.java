@@ -1,5 +1,6 @@
 package com.eventora.vendor;
 
+import com.eventora.config.GeocodingProperties;
 import com.eventora.vendor.VendorMapDtos.VendorMapDto;
 import com.eventora.vendor.VendorMapDtos.VendorPinDto;
 import jakarta.persistence.criteria.CriteriaBuilder;
@@ -13,7 +14,10 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Vendor pins for a map area (B5). Only approved vendors with a location to show. */
+/**
+ * Vendor pins for a map area (B5). Only approved vendors with a location to show, and none while
+ * geocoding is off.
+ */
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -23,13 +27,20 @@ public class VendorMapService {
     public static final int MAX_PINS = 200;
 
     private final VendorProfileRepository vendorProfiles;
+    private final GeocodingProperties geocoding;
 
     /**
      * Vendors matching the search filters whose shown location is inside the area, recommended
      * first. The area is compared with the location as it is shown (rounded for {@code AREA}), never
      * with the stored point, so a small area cannot be used to find where a home business is.
+     *
+     * <p>With geocoding off there are no pins, even for locations looked up while it was on: turning
+     * it off stops showing them, not only looking new ones up.
      */
     public VendorMapDto pins(VendorSearchCriteria criteria, BoundingBox box) {
+        if (!geocoding.enabled()) {
+            return new VendorMapDto(List.of(), false);
+        }
         Specification<VendorProfile> spec = VendorSpecifications.forSearch(criteria).and(shownInside(box));
         List<VendorProfile> found = vendorProfiles.findBy(spec,
                 q -> q.sortBy(VendorSort.RECOMMENDED.toSort()).limit(MAX_PINS + 1).all());

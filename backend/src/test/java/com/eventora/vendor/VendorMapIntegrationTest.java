@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.eventora.geocoding.GeocodingOn;
 import com.eventora.support.IntegrationTest;
 import java.util.UUID;
 import javax.sql.DataSource;
@@ -17,9 +18,11 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * B5: vendor locations on the vendor page and {@code GET /api/vendors/map}. Each test adds its own
- * vendors far from the demo ones and rolls them back afterwards.
+ * B5: vendor locations on the vendor page and {@code GET /api/vendors/map}, with geocoding on (with it
+ * off nothing is shown: {@link GeocodingOffIntegrationTest}). Each test adds its own vendors far from
+ * the demo ones and rolls them back afterwards.
  */
+@GeocodingOn
 @Transactional
 class VendorMapIntegrationTest extends IntegrationTest {
 

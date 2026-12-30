@@ -5,14 +5,17 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.eventora.geocoding.GeocodingOn;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.ResultActions;
 
 /**
  * The vendor chooses on the studio profile how the point looked up from their address is shown:
- * a rough area (the default) or the exact spot (docs/MAPS.md).
+ * a rough area (the default) or the exact spot (docs/MAPS.md). Geocoding is on here, or nothing
+ * would be shown.
  */
+@GeocodingOn
 class StudioLocationPrecisionIntegrationTest extends StudioTestSupport {
 
     private static final String ADDRESS = "12 Lake View Road, Koregaon Park";
@@ -20,7 +23,7 @@ class StudioLocationPrecisionIntegrationTest extends StudioTestSupport {
     @Test
     void theVendorChoosesBetweenARoughAreaAndTheExactSpot() throws Exception {
         NewVendor vendor = newVendor("caterers");
-        // As if the address had been looked up already (geocoding is off in tests).
+        // As if the address had been looked up already (no lookup runs in tests).
         jdbc().update("""
                 update vendor_profiles set address = ?, latitude = 18.536789, longitude = 73.893456,
                     geocode_query_hash = ?, geocoded_at = now() where id = ?""",

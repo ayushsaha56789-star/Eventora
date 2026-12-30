@@ -40,8 +40,10 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * B5: the geocoding queue against a stand-in for Nominatim on this machine, with a clock the test
- * moves. Each test adds its own vendors and rolls them back afterwards.
+ * moves. Each test adds its own vendors and rolls them back afterwards. The application has geocoding
+ * on too, so the vendor page shows what the queue found; the queue it runs itself is the test's own.
  */
+@GeocodingOn
 @Transactional
 class GeocodingQueueIntegrationTest extends IntegrationTest {
 
