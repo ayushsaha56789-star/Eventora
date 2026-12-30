@@ -74,7 +74,8 @@ The response envelope and error format are described in [ARCHITECTURE.md](ARCHIT
 ```
 
 - `precision` is `EXACT` or `AREA`. The frontend draws `EXACT` as a pin and `AREA` as a circle about 1.5 km across.
-- `AREA` is the default. The server rounds it to 0.01° (about 1 km) before sending it, so a home business never shows its street; the stored point never leaves the server. `EXACT` (the point as looked up) only when the vendor picks it. Vendors can't pick it yet: the choice arrives with the studio profile (B2).
+- `AREA` is the default. The server rounds it to 0.01° (about 1 km) before sending it, so a home business never shows its street; the stored point never leaves the server. `EXACT` (the point as looked up) only when the vendor picks it.
+- Vendors pick it with the optional `locationPrecision` on `PUT /api/vendors/me/profile`: `AREA` or `EXACT`, in any case. Left out or null, the current choice stays; anything else gives `400 VALIDATION_FAILED` with `fields.locationPrecision`. `GET /api/vendors/me/profile` returns it.
 - `location` is missing until the server has looked up the vendor's **current** address and city. It is missing for demo vendors, vendors without an address, when geocoding is off (the default), and after an address change until the new address is looked up.
 - The server looks up addresses itself with OpenStreetMap Nominatim, only when `EVENTORA_GEOCODING_ENABLED=true`: once per address change, cached in the database, at most 1 request per second, with an identifying User-Agent, as Nominatim's usage policy asks. Only the address and city are sent. The browser never calls Nominatim. See [MAPS.md](MAPS.md).
 - Without a location, maps show approximate city areas from a built-in list of public city centres, and say so.

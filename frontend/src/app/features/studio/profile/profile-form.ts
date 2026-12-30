@@ -1,4 +1,5 @@
 import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
+import { LocationPrecision } from '../../../core/api/api.models';
 import { VendorProfileForm, VendorProfileRequest } from '../../../core/api/studio.models';
 
 /** Same minimums as the API (`businessName` 2–120, `city` 2–80). */
@@ -17,6 +18,8 @@ export interface ProfileValues {
   city: string;
   serviceAreas: string[];
   address: string;
+  /** How the point looked up from the address shows on maps. */
+  locationPrecision: LocationPrecision;
   phone: string;
   email: string;
   website: string;
@@ -107,6 +110,7 @@ export function valuesOf(p: VendorProfileForm): ProfileValues {
     city: p.city,
     serviceAreas: [...p.serviceAreas],
     address: p.address ?? '',
+    locationPrecision: p.locationPrecision ?? 'AREA',
     phone: p.phone ?? '',
     email: p.email ?? '',
     website: p.website ?? '',
@@ -130,6 +134,7 @@ export function toRequest(v: ProfileValues, version: number): VendorProfileReque
     description: textOrNull(v.description),
     city: v.city.trim(),
     address: textOrNull(v.address),
+    locationPrecision: v.locationPrecision,
     phone: normalizePhone(v.phone),
     email: textOrNull(v.email),
     website: textOrNull(v.website),

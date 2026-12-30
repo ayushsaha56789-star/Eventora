@@ -1,4 +1,5 @@
 import { FormControl, FormGroup } from '@angular/forms';
+import { VendorProfileForm } from '../../../core/api/studio.models';
 import { testCategory } from '../../../../testing/fixtures';
 import { testProfileForm } from '../../../../testing/studio-fixtures';
 import {
@@ -83,6 +84,7 @@ describe('profile form helpers', () => {
       description: 'Test description.',
       city: 'Delhi',
       address: '12 Test Street, Delhi',
+      locationPrecision: 'AREA',
       phone: '9876543210',
       email: 'hello@beat-bazaar.test',
       website: 'https://beat-bazaar.test',
@@ -96,6 +98,12 @@ describe('profile form helpers', () => {
     });
   });
 
+  it('sends the map choice, and starts from a rough area when the server has none', () => {
+    expect(toRequest({ ...valuesOf(testProfileForm()), locationPrecision: 'EXACT' }, 1).locationPrecision).toBe('EXACT');
+    const older = { ...testProfileForm(), locationPrecision: undefined } as unknown as VendorProfileForm;
+    expect(valuesOf(older).locationPrecision).toBe('AREA');
+  });
+
   it('puts the main category into the list when the server left it out', () => {
     const values = valuesOf(testProfileForm({ categories: [testCategory('lighting')] }));
     expect(values.categories).toEqual(['djs', 'lighting']);
@@ -106,6 +114,7 @@ describe('profile form helpers', () => {
     expect(sameProfile({ ...loaded, tagline: `${loaded.tagline}  `, instagram: '@beatbazaar' }, loaded)).toBe(true);
     expect(sameProfile({ ...loaded, categories: ['lighting', 'djs'] }, loaded)).toBe(true);
     expect(sameProfile({ ...loaded, yearsInBusiness: 7 }, loaded)).toBe(false);
+    expect(sameProfile({ ...loaded, locationPrecision: 'EXACT' }, loaded)).toBe(false);
   });
 
   it('puts list item errors on the list', () => {

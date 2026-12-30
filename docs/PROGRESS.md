@@ -511,7 +511,7 @@ The plan for the rest of the backend is in [BACKEND_PLAN.md](BACKEND_PLAN.md): e
   - the calendar: block a day with a private note, unblock it; past days can't change;
   - earnings: booked value, received, still due, refunded, by month, conversion and rating, all worked out in Java from bookings and payment records. Payments gain `confirmed_at`, so "received" counts a payment on the day it was confirmed;
   - verified reviews: only the booking's customer, once, after it is COMPLETED; the vendor replies publicly; the rating changes in the same transaction. `FLAGGED` reviews stay shown and `HIDDEN` ones don't count; reporting and hiding are B3's;
-  - not yet: the vendor's choice of an `EXACT` map pin (`locationPrecision`) follows in a small maps follow-up;
+  - the vendor's choice of an `EXACT` map pin (`locationPrecision`) came in a small maps follow-up, under B5;
   - tests: 24 new backend tests (349 in total pass); a browser test in which a new vendor saves a tagline, adds a service and a package, uploads a photo, blocks a day, and opens earnings and reviews, each checked after a reload. The 1,122 frontend unit tests pass.
 - [ ] B3: admin and complaints (product phase 7), migration V13.
 - [x] **B4: planning together (product phase 8), migration V14** (2026-12-28). See [API.md, "Planning together"](API.md#planning-together-phase-8):
@@ -526,7 +526,7 @@ The plan for the rest of the backend is in [BACKEND_PLAN.md](BACKEND_PLAN.md): e
   - `GET /api/vendors/{slug}` has `location` and the new `GET /api/vendors/map?bbox=` returns up to 200 pins with the search filters. The results map pins the vendors of the current page, and a pin opens their page; the vendor page draws its own pin;
   - the server looks up addresses with OpenStreetMap Nominatim, only when `EVENTORA_GEOCODING_ENABLED=true`: one queue, at most one request a second, an identifying User-Agent, only the address and city sent, once per address change, with backoff and pauses on errors;
   - privacy: `AREA` (the default) is rounded to about 1 km on the server, and the map search compares the rounded point. A location is shown only for the address it was looked up for. Demo vendors have none;
-  - not yet: vendors can't choose `EXACT` in the app. Saving an address arrived with B2's profile form;
+  - vendors choose a rough area or the exact spot under "On the map" in the studio profile (a follow-up on top of B2, 2026-12-30): an optional `locationPrecision` on the profile save, kept when left out, with the form recommending a rough area and warning against a home address. 2 new backend tests (351 in total pass) and 3 new frontend unit tests (1,125 in total pass);
   - tests: 52 new backend tests (298 in total pass), with a stub Nominatim server and a fake clock for the one-a-second queue; 5 new frontend unit tests (1,120 in total pass), and the results page test now covers the pin requests.
 - [ ] B6: the AI assistant (product phase 6), migration V16.
 - [ ] B7: final checks against the real server.
@@ -549,7 +549,7 @@ The plan for the rest of the backend is in [BACKEND_PLAN.md](BACKEND_PLAN.md): e
 - **The server parts of Phases 6 and 7 aren't built yet.** The AI assistant, the admin tools (apart from the overview's counts) and complaints say they aren't available on this server, and change nothing.
 - **Invitation links are shared by hand.** The server sends no invitation email. The organiser copies the link, shown once, and shares it, for example on WhatsApp. A lost link is replaced with a new one.
 - **Joining needs the invited address.** Only the customer account with the email the invitation was sent to can accept it, so a forwarded link is no use to anyone else.
-- **Maps mostly place vendors by city.** Vendor pins need geocoding turned on (off by default), and an approved vendor with an address. Vendors save an address in the studio profile (since B2), and the demo vendors have none, so the demo shows approximate city areas only. See [MAPS.md](MAPS.md#limits).
+- **Maps mostly place vendors by city.** Vendor pins need geocoding turned on (off by default), and an approved vendor with an address. Vendors save an address in the studio profile (since B2) and choose there between a rough area and the exact spot, and the demo vendors have none, so the demo shows approximate city areas only. See [MAPS.md](MAPS.md#limits).
 - **Compare picks stay on one device.** They are kept in the browser (`localStorage`), not in the account. Favourites are saved in the database.
 - **Offline means the app itself, not your data.** Without a connection the app opens and pages load, but nothing can be viewed or saved until the connection is back. This is on purpose, so old bookings or payments are never shown as current. The background videos aren't stored for offline use.
 - **Installing on iPhone and iPad** is done from Safari's Share menu with "Add to Home Screen". iOS shows no install prompt of its own.

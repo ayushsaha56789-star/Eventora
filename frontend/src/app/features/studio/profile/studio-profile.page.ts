@@ -15,7 +15,7 @@ import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, Validator
 import { RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
-import { VendorCategory } from '../../../core/api/api.models';
+import { LocationPrecision, VendorCategory } from '../../../core/api/api.models';
 import { ApiError, isEndpointPending, toApiError } from '../../../core/api/api-error';
 import { CatalogApi, VendorApi } from '../../../core/api/eventora-api';
 import { StudioApi } from '../../../core/api/studio-api';
@@ -61,6 +61,7 @@ const EMPTY_VALUES: ProfileValues = {
   city: '',
   serviceAreas: [],
   address: '',
+  locationPrecision: 'AREA',
   phone: '',
   email: '',
   website: '',
@@ -117,6 +118,8 @@ export class StudioProfilePage {
   protected readonly limits = PROFILE_LIMITS;
   protected readonly cities = CITY_SUGGESTIONS;
   protected readonly goodDescription = DESCRIPTION_GOOD_LENGTH;
+  /** Rough area first: it is the default and the safe choice for a home business. */
+  protected readonly precisionOptions: readonly LocationPrecision[] = ['AREA', 'EXACT'];
   /** What the editor will cover once the server part is live (pending fallback). */
   protected readonly comingSoon = ['basics', 'categories', 'areas', 'contact', 'online', 'policy'] as const;
 
@@ -173,6 +176,7 @@ export class StudioProfilePage {
     city: ['', [Validators.required, notBlank, minTrimmed(PROFILE_MIN.city), Validators.maxLength(PROFILE_LIMITS.city)]],
     serviceAreas: this.fb.control<string[]>([], [maxItems(PROFILE_LIMITS.serviceAreas, 'areasMax'), areaNotBase]),
     address: ['', [Validators.maxLength(PROFILE_LIMITS.address)]],
+    locationPrecision: this.fb.control<LocationPrecision>('AREA'),
     phone: ['', [Validators.maxLength(PROFILE_LIMITS.phone), indianMobile]],
     email: ['', [Validators.maxLength(PROFILE_LIMITS.email), Validators.email]],
     website: ['', [Validators.maxLength(PROFILE_LIMITS.website), httpsUrl]],

@@ -44,6 +44,7 @@ export function testProfileForm(changes: Partial<VendorProfileForm> = {}): Vendo
     description: 'Test description.',
     city: 'Delhi',
     address: '12 Test Street, Delhi',
+    locationPrecision: 'AREA',
     phone: '9876500000',
     email: 'hello@beat-bazaar.test',
     website: 'https://beat-bazaar.test',

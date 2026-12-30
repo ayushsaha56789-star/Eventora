@@ -3,7 +3,15 @@
  * verified reviews. These shapes are the contract in docs/PHASE5_API.md; the frontend was built
  * first, so a page whose endpoint is not live yet says so (see `isEndpointPending`).
  */
-import { BusyDay, Page, PriceUnit, VendorCategory, VendorPackage, VerificationStatus } from './api.models';
+import {
+  BusyDay,
+  LocationPrecision,
+  Page,
+  PriceUnit,
+  VendorCategory,
+  VendorPackage,
+  VerificationStatus,
+} from './api.models';
 
 // ---- Business profile ----
 
@@ -32,6 +40,8 @@ export interface VendorProfileForm {
   description: string | null;
   city: string;
   address: string | null;
+  /** How the point looked up from `address` is shown on maps. */
+  locationPrecision: LocationPrecision;
   phone: string | null;
   email: string | null;
   website: string | null;
@@ -67,6 +77,8 @@ export interface VendorProfileRequest {
   serviceAreas: string[];
   cancellationPolicy: string | null;
   version: number;
+  /** Optional: left out, the current choice stays. */
+  locationPrecision?: LocationPrecision;
 }
 
 // ---- Photos ----

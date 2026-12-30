@@ -65,6 +65,7 @@ public class StudioProfileService {
         String website = website(request.website(), errors);
         String instagram = instagram(request.instagram(), errors);
         Set<VendorCategory> categories = categories(vendor, request, errors);
+        LocationPrecision precision = locationPrecision(request.locationPrecision(), errors);
         if (!errors.isEmpty()) {
             throw ApiException.invalidFields(errors);
         }
@@ -74,6 +75,9 @@ public class StudioProfileService {
         vendor.setDescription(blankToNull(request.description()));
         vendor.setCity(city);
         vendor.setAddress(blankToNull(request.address()));
+        if (precision != null) {
+            vendor.setLocationPrecision(precision);
+        }
         vendor.setPhone(phone);
         vendor.setEmail(blankToNull(request.email()));
         vendor.setWebsite(website);
@@ -221,6 +225,19 @@ public class StudioProfileService {
             return null;
         }
         return handle;
+    }
+
+    /** {@code AREA} or {@code EXACT}, in any case. Left out (or blank), the current choice stays. */
+    private static LocationPrecision locationPrecision(String value, Map<String, String> errors) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        try {
+            return LocationPrecision.valueOf(value.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            errors.put("locationPrecision", "Choose AREA (a rough area) or EXACT (the exact spot).");
+            return null;
+        }
     }
 
     private static String blankToNull(String value) {

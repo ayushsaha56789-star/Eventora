@@ -201,6 +201,48 @@ describe('StudioProfilePage', () => {
     expect(TestBed.inject(NoticeService).current()).toBeNull();
   });
 
+  it('starts on a rough area and saves the exact spot when the vendor picks it', async () => {
+    const root = await load();
+    const area = field(root, 'sp-loc-area');
+    const exact = field(root, 'sp-loc-exact');
+    expect(area.checked).toBe(true);
+    expect(root.textContent).toContain('Rough area (recommended)');
+    expect(root.textContent).toContain('never a home');
+    expect(field(root, 'sp-address').getAttribute('aria-describedby')).toBe('sp-address-hint sp-private-note');
+
+    exact.click();
+    await render();
+    expect(root.textContent).toContain('You have unsaved changes');
+    button(root, 'Save profile').click();
+    await render();
+    const req = expectSave();
+    expect(req.request.body).toMatchObject({ address: '12 Test Street, Delhi', locationPrecision: 'EXACT', version: 3 });
+
+    req.flush(ok(testProfileForm({ locationPrecision: 'EXACT', version: 4 })));
+    await render();
+    expect(exact.checked).toBe(true);
+    expect(button(root, 'Save profile').disabled).toBe(true);
+  });
+
+  it('asks for an address when the exact spot is picked without one, and shows a server error on the choice', async () => {
+    const root = await load(testProfileForm({ address: null }));
+    expect(root.querySelector('#sp-precision-address')).toBeNull();
+    field(root, 'sp-loc-exact').click();
+    await render();
+    expect(root.querySelector('#sp-precision-address')?.textContent).toContain('Add your business address');
+
+    button(root, 'Save profile').click();
+    await render();
+    expectSave().flush(
+      fail('VALIDATION_FAILED', 'Some fields are invalid.', { locationPrecision: 'Choose AREA (a rough area) or EXACT (the exact spot).' }),
+      { status: 400, statusText: 'Bad Request' },
+    );
+    await render();
+    expect(field(root, 'sp-loc-area').getAttribute('aria-invalid')).toBe('true');
+    expect(root.querySelector('#sp-precision-error')?.textContent).toContain('Choose AREA');
+    expect(field(root, 'sp-precision').getAttribute('aria-describedby')).toBe('sp-precision-error sp-precision-hint');
+  });
+
   it('asks to load the latest version when the profile changed elsewhere', async () => {
     let root = await load();
     type(root, 'sp-tagline', 'Mine');

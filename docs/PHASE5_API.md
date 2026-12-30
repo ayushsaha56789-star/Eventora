@@ -46,6 +46,7 @@ Already live and used as they are:
 | `description` | string ≤ 4000 or null | |
 | `city` | string, 2–80 | base city |
 | `address` | string ≤ 300 or null | **private**, never on the public profile |
+| `locationPrecision` | `AREA` or `EXACT` | how the point looked up from the address shows on maps; `AREA` (rounded) by default. See [MAPS.md](MAPS.md) |
 | `phone` | string ≤ 20 or null | **private**; Indian mobile, 10 digits, optional +91 |
 | `email` | string ≤ 254 or null | **private** business email |
 | `website` | `https://` URL ≤ 300 or null | |
@@ -59,7 +60,7 @@ Already live and used as they are:
 | `version` | number | optimistic locking |
 | `updatedAt` | instant | |
 
-`VendorProfileRequest` has the editable fields above, with `primaryCategory` and `categories` as category **codes**, plus `version`. A stale `version` gives `409 CONCURRENT_UPDATE`. Unknown category codes give `400 VALIDATION_FAILED` with field errors.
+`VendorProfileRequest` has the editable fields above, with `primaryCategory` and `categories` as category **codes**, plus `version`. `locationPrecision` is optional: left out or null, the current choice stays. A stale `version` gives `409 CONCURRENT_UPDATE`. Unknown category codes give `400 VALIDATION_FAILED` with field errors.
 
 ## 2. Photos (vendor only)
 

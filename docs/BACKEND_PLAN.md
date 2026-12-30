@@ -146,7 +146,7 @@ The order follows the dependencies:
 - The first photo becomes the cover, and deleting the cover promotes the next one. `cover_image_url` follows.
 
 **Other rules.**
-- Profile: optimistic locking with `version` (`409 CONCURRENT_UPDATE`); at most 6 categories and 20 service areas. Phone, email and address stay private. A changed address is looked up again, as [MAPS.md](MAPS.md) describes. B5's optional `locationPrecision` (`AREA` or `EXACT`) is not on the form yet; it follows in a small maps follow-up.
+- Profile: optimistic locking with `version` (`409 CONCURRENT_UPDATE`); at most 6 categories and 20 service areas. Phone, email and address stay private. A changed address is looked up again, as [MAPS.md](MAPS.md) describes. The same form sets B5's optional `locationPrecision` (`AREA` or `EXACT`); left out, the current choice stays.
 - Services and packages:
   - at most 20 services and 12 packages a service;
   - a package or service that a booking uses can be paused, not deleted (`409 PACKAGE_IN_USE`, `SERVICE_IN_USE`);
@@ -281,7 +281,7 @@ The order follows the dependencies:
   - an identifying User-Agent and no personal data;
   - once per address change, with the result cached in the database.
 - `AREA` is rounded to 0.01° (about 1 km). `EXACT` is shown only when the vendor picks it.
-- The choice is one optional field, `locationPrecision`, on the studio profile form. The column is built; the form arrives with B2, so until then only the database can set `EXACT` (see [MAPS.md](MAPS.md)).
+- The choice is one optional field, `locationPrecision`, on the studio profile form (added on top of B2; see [MAPS.md](MAPS.md)).
 - With geocoding off, `location` is null. The map shows the city area and says so, as it does today.
 - `bbox` is checked: four numbers in range, and at most 5° across. The result is at most 200 pins.
 

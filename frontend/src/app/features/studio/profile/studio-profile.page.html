@@ -339,6 +339,51 @@
             <p id="sp-areas-error" class="field-error">{{ areasMsg.key | translate: areasMsg.params }}</p>
           }
         </div>
+
+        @let precisionMsg = message(form.controls.locationPrecision);
+        <fieldset
+          id="sp-precision"
+          [attr.aria-describedby]="(precisionMsg ? 'sp-precision-error ' : '') + 'sp-precision-hint'"
+        >
+          <legend class="field-label">{{ 'studioProfile.location.title' | translate }}</legend>
+          <p id="sp-precision-hint" class="field-hint mt-0 mb-2">{{ 'studioProfile.location.hint' | translate }}</p>
+          <div class="grid gap-3 sm:grid-cols-2">
+            @for (option of precisionOptions; track option; let first = $first) {
+              @let key = option === 'EXACT' ? 'exact' : 'area';
+              <label
+                class="flex cursor-pointer items-start gap-3 rounded-2xl border border-line p-3 has-checked:border-brand-500 has-checked:bg-brand-50"
+              >
+                <input
+                  type="radio"
+                  class="mt-1 accent-brand-600"
+                  [id]="'sp-loc-' + key"
+                  formControlName="locationPrecision"
+                  [value]="option"
+                  [attr.aria-describedby]="'sp-precision-' + key"
+                  [attr.aria-invalid]="first && precisionMsg ? 'true' : null"
+                />
+                <span class="text-sm">
+                  <span class="flex items-center gap-1.5 font-bold text-ink">
+                    <svg [lucideIcon]="option === 'EXACT' ? 'map-pin' : 'circle-dashed'" [size]="16" class="shrink-0"></svg>
+                    {{ 'studioProfile.location.' + key + '.title' | translate }}
+                  </span>
+                  <span [id]="'sp-precision-' + key" class="block text-ink-soft">
+                    {{ 'studioProfile.location.' + key + '.body' | translate }}
+                  </span>
+                </span>
+              </label>
+            }
+          </div>
+          @if (precisionMsg) {
+            <p id="sp-precision-error" class="field-error">{{ precisionMsg.key | translate: precisionMsg.params }}</p>
+          }
+          @if (v.locationPrecision === 'EXACT' && v.address.trim() === '') {
+            <p id="sp-precision-address" class="mt-2 flex items-start gap-2 text-sm text-ink-soft">
+              <svg lucideIcon="info" [size]="16" class="mt-0.5 shrink-0"></svg>
+              {{ 'studioProfile.location.needsAddress' | translate }}
+            </p>
+          }
+        </fieldset>
       </ev-profile-section>
 
       <!-- Contact (private) -->
@@ -375,10 +420,12 @@
             autocomplete="street-address"
             [attr.maxlength]="limits.address"
             [attr.aria-invalid]="!!addressMsg"
-            [attr.aria-describedby]="(addressMsg ? 'sp-address-error ' : '') + 'sp-private-note'"
+            [attr.aria-describedby]="(addressMsg ? 'sp-address-error' : 'sp-address-hint') + ' sp-private-note'"
           ></textarea>
           @if (addressMsg) {
             <p id="sp-address-error" class="field-error">{{ addressMsg.key | translate: addressMsg.params }}</p>
+          } @else {
+            <p id="sp-address-hint" class="field-hint">{{ 'studioProfile.fields.addressHint' | translate }}</p>
           }
         </div>
 

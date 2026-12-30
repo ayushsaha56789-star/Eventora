@@ -27,10 +27,11 @@ public final class StudioDtos {
     /**
      * The full profile as its vendor edits it. {@code address}, {@code phone} and {@code email} are
      * private: they are never on the public profile. {@code serviceAreas} leaves out the base city.
+     * {@code locationPrecision} is how the point looked up from the address is shown on maps.
      */
     public record VendorProfileFormDto(String slug, VerificationStatus verificationStatus, String businessName,
                                        String tagline, String description, String city, String address,
-                                       String phone, String email, String website, String instagram,
+                                       LocationPrecision locationPrecision, String phone, String email, String website, String instagram,
                                        Integer yearsInBusiness, VendorCategoryDto primaryCategory,
                                        List<VendorCategoryDto> categories, List<String> serviceAreas,
                                        String cancellationPolicy, String coverImageUrl, boolean demo,
@@ -45,14 +46,18 @@ public final class StudioDtos {
                     .filter(city -> !city.equalsIgnoreCase(v.getCity()))
                     .toList();
             return new VendorProfileFormDto(v.getSlug(), v.getVerificationStatus(), v.getBusinessName(),
-                    v.getTagline(), v.getDescription(), v.getCity(), v.getAddress(), v.getPhone(), v.getEmail(),
+                    v.getTagline(), v.getDescription(), v.getCity(), v.getAddress(), v.getLocationPrecision(),
+                    v.getPhone(), v.getEmail(),
                     v.getWebsite(), v.getInstagram(), v.getYearsInBusiness(),
                     VendorCategoryDto.from(v.getPrimaryCategory()), categories, areas, v.getCancellationPolicy(),
                     v.getCoverImageUrl(), v.isDemo(), v.getVersion(), v.getUpdatedAt());
         }
     }
 
-    /** Categories are codes; {@code categories} includes {@code primaryCategory}. */
+    /**
+     * Categories are codes; {@code categories} includes {@code primaryCategory}. {@code locationPrecision}
+     * ({@code AREA} or {@code EXACT}) is optional: left out, the vendor's current choice stays.
+     */
     public record VendorProfileRequest(
             @NotBlank(message = "Enter your business name.") @Size(max = 120, message = "Use at most 120 characters.")
             String businessName,
@@ -74,7 +79,8 @@ public final class StudioDtos {
             @Size(max = 20, message = "List at most 20 cities.")
             List<@Size(max = 80, message = "Use at most 80 characters for a city.") String> serviceAreas,
             @Size(max = 2000, message = "Use at most 2000 characters.") String cancellationPolicy,
-            @NotNull(message = "Reload the profile and try again.") Long version) {
+            @NotNull(message = "Reload the profile and try again.") Long version,
+            String locationPrecision) {
     }
 
     // ---- Services and packages ----

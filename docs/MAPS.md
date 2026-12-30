@@ -21,7 +21,7 @@ The server looks up the address saved in the vendor's profile with [Nominatim](h
 ## Privacy
 
 - **`AREA` (the default)** is rounded on the server to 0.01°, about 1 km, before it is sent. The point as looked up never leaves the server. The map search compares the map area with the rounded point too, so a small area can't find the stored one.
-- **`EXACT`** is the point as looked up, for venues and studios that want customers to find them. It is shown only when the vendor picks it. Vendors can't pick it yet: the choice arrives with the vendor studio's profile form (backend phase B2).
+- **`EXACT`** is the point as looked up, for venues and studios that want customers to find them. It is shown only when the vendor picks it, under "On the map" in their studio profile (`locationPrecision` on `PUT /api/vendors/me/profile`). The form recommends `AREA` and says to pick `EXACT` only for a place customers visit, never a home.
 - When the address or city changes, the old location is hidden at once, until the new address is looked up. When the address is removed, the point is forgotten.
 - The server's log names vendors by number only, never by address.
 
@@ -76,7 +76,7 @@ Turning it on sends real addresses to the public Nominatim server, so use a made
 
 ## Limits
 
-- Vendors can't save an address or pick `EXACT` in the app yet. Both arrive with the vendor studio's profile form (B2). Until then only addresses set in the database are looked up.
+- Vendors save their address and choose `AREA` or `EXACT` in the studio profile. With geocoding off (the default), a saved address is never looked up, so the choice changes nothing on the map until geocoding is turned on.
 - One result per address, the one Nominatim ranks first. A vague address gives a vague point, which is one reason `AREA` is the default.
 - A vendor waiting to retry after a failed lookup waits for it even if they change their address in the meantime (at most a day).
 - The results map pins only the vendors on the current page of results, around up to six groups of nearby cities.

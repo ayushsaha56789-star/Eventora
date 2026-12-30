@@ -265,14 +265,16 @@ export interface VendorDetail {
 }
 
 /**
- * Coordinates worked out by the server from the vendor's saved address (never typed by customers).
- * `EXACT` only when the vendor chose to show their business location (venues, studios);
- * `AREA` is a rounded point for the neighbourhood, never a street address.
+ * How a vendor's point is shown: `EXACT` only when the vendor chose to show their business location
+ * (venues, studios); `AREA` (the default) is a rounded point for the neighbourhood, never a street.
  */
+export type LocationPrecision = 'EXACT' | 'AREA';
+
+/** Coordinates worked out by the server from the vendor's saved address (never typed by customers). */
 export interface VendorLocation {
   latitude: number;
   longitude: number;
-  precision: 'EXACT' | 'AREA';
+  precision: LocationPrecision;
 }
 
 /** A map area in degrees. The server takes at most 5 degrees each way. */

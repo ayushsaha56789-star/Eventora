@@ -2477,6 +2477,7 @@
       "serviceAreas": "Other cities you serve",
       "serviceAreasHint": "Press Enter after each city. Up to {{max}}.",
       "address": "Business address",
+      "addressHint": "Also places you on the map, the way you chose under “Where you work”. The address itself is never shown.",
       "phone": "Mobile number",
       "phonePlaceholder": "98765 43210",
       "phoneHint": "An Indian mobile number, 10 digits. +91 is fine.",
@@ -2577,6 +2578,19 @@
       "none": "Just your base city for now.",
       "added": "{{area}} added.",
       "removed": "{{area}} removed."
+    },
+    "location": {
+      "title": "On the map",
+      "hint": "Once your business address (under Contact details) is found on the map, customers see where you are. The address itself stays private.",
+      "area": {
+        "title": "Rough area (recommended)",
+        "body": "A circle around your neighbourhood, never your street or building. Best if you work from home."
+      },
+      "exact": {
+        "title": "Exact spot",
+        "body": "A pin on your address, so customers can find you. Choose this only for a venue, shop or studio that customers visit, never a home."
+      },
+      "needsAddress": "Add your business address under Contact details, so we can place your pin."
     }
   },
   "studioServices": {
