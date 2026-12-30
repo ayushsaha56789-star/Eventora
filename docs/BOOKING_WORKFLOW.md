@@ -46,7 +46,7 @@ stateDiagram-v2
 
 | From | To | Who | Guard conditions |
 |---|---|---|---|
-| — | REQUESTED | Customer (owner of the event) | The event is PLANNING and not in the past.<br>The vendor is APPROVED.<br>The package belongs to the vendor and is active, and the guest count fits it.<br>The slot is in the future, not BLOCKED in `vendor_availability` (409 `VENDOR_UNAVAILABLE`) and doesn't overlap a CONFIRMED booking (409 `BOOKING_CONFLICT`).<br>The event has no other open request to the same vendor for the same package (409 `DUPLICATE_REQUEST`, also a partial unique index). At most 30 open requests per event |
+| — | REQUESTED | Customer (owner or editor of the event; the booking is then theirs) | The event is PLANNING and not in the past.<br>The vendor is APPROVED.<br>The package belongs to the vendor and is active, and the guest count fits it.<br>The slot is in the future, not BLOCKED in `vendor_availability` (409 `VENDOR_UNAVAILABLE`) and doesn't overlap a CONFIRMED booking (409 `BOOKING_CONFLICT`).<br>The event has no other open request to the same vendor for the same package (409 `DUPLICATE_REQUEST`, also a partial unique index). At most 30 open requests per event |
 | REQUESTED | QUOTATION_SENT | Vendor (owner) | amount ≥ 0, advance ≤ amount, valid_until ≥ today. Line items, if given, add up to the amount. At most 20 versions |
 | QUOTATION_SENT | QUOTATION_SENT | Vendor | The new version supersedes the old one (only one SENT version at a time, also a partial unique index) |
 | REQUESTED | ACCEPTED | Vendor | Agreed amount = the package estimate (the price, or price × guests). With no package price a quotation is needed (409 `QUOTATION_REQUIRED`). While a quotation waits for the customer, the vendor can't accept (409 `QUOTATION_PENDING`). The slot has no CONFIRMED overlap |
@@ -104,7 +104,7 @@ Several layers protect against double-booking:
 3. **Database guarantee:** the exclusion constraint
    `EXCLUDE USING gist (vendor_profile_id WITH =, tstzrange(start_at, end_at, '[)') WITH &&) WHERE (status = 'CONFIRMED')` (needs the `btree_gist` extension).
    Two overlapping CONFIRMED rows can't exist even if someone bypasses the application code. A violation (SQLSTATE `23P01`) is mapped to 409 `BOOKING_CONFLICT`.
-4. **Optimistic locking:** `bookings.version` (`@Version`). If two people change the same booking at the same moment, one of them gets 409 `CONCURRENT_UPDATE` and must refresh.
+4. **One change to a booking at a time:** every change first locks the booking's row (`SELECT … FOR UPDATE`) and then reads it, so it always works on the latest committed state, and a second change waits for the first. `bookings.version` (`@Version`) stays as a backstop: if a change ever got past the lock, it would get 409 `CONCURRENT_UPDATE` and the person would refresh.
 5. **All-day bookings:** when no times are given, a booking covers 00:00 to 24:00 (IST) on its date.
 
 **Integration tests (embedded PostgreSQL 17, `BookingConflictIntegrationTest`):**

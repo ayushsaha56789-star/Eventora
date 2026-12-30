@@ -10,14 +10,24 @@
 
 The response envelope and error format are described in [ARCHITECTURE.md](ARCHITECTURE.md#api-conventions).
 
+**Size of a request (B7).** A request body can be at most 512 KB, except the photo upload (5 MB a file). The largest real body, an import of 200 guests, is under 300 KB.
+
+- A body that declares a longer length gets 413 `PAYLOAD_TOO_LARGE` before anything reads it.
+- A body without a declared length (chunked, or HTTP/2) is counted as it is read and refused once it passes the limit.
+- A form or multipart body anywhere but the photo upload must declare its length, or it gets 411 `LENGTH_REQUIRED`.
+
 ## /api/auth
 | Method | Path | Access | Purpose | Status |
 |---|---|---|---|---|
-| POST | `/api/auth/register` | public | Register a customer, or a vendor with a business name, city and primary category. Signs in like login. While an admin has closed sign-ups of that kind (settings `registration.customersOpen` and `registration.vendorsOpen`), answers 403 `REGISTRATION_CLOSED`; existing accounts still sign in | ✅ |
-| POST | `/api/auth/login` | public | Email + password (+ optional `rememberMe`) → access token and user summary, plus the refresh cookie | ✅ |
+| POST | `/api/auth/register` | public | Register a customer, or a vendor with a business name, city and primary category. Signs in like login. While an admin has closed sign-ups of that kind (settings `registration.customersOpen` and `registration.vendorsOpen`), answers 403 `REGISTRATION_CLOSED`; existing accounts still sign in.<br>30 sign-ups per client address in 15 minutes, then 429 `TOO_MANY_REQUESTS` with `Retry-After` | ✅ |
+| POST | `/api/auth/login` | public | Email + password (+ optional `rememberMe`) → access token and user summary, plus the refresh cookie.<br>5 failed attempts for one email from one address in 15 minutes give 429 `TOO_MANY_ATTEMPTS`. 100 sign-ins of any email from one address in 15 minutes give 429 `TOO_MANY_REQUESTS`. Both come with `Retry-After` | ✅ |
 | POST | `/api/auth/refresh` | refresh cookie | A new access token and a new refresh cookie. Needs the `X-Requested-With` header | ✅ |
 | POST | `/api/auth/logout` | refresh cookie | Ends this sign-in and removes the cookie. Needs the `X-Requested-With` header. Always answers 200 | ✅ |
 | GET | `/api/auth/me` | auth | Current user from the token | ✅ |
+
+**Passwords and names.** A password has 8 to 72 characters and at most 72 bytes in UTF-8 (bcrypt reads no further). A Hindi letter takes 3 bytes and an emoji 4, so such passwords must be shorter: a longer one is a field error on the password field, not a server error. The name at sign-up must be on one line.
+
+The limits per address (`eventora.security.address-limits.max-sign-ups`, `max-sign-ins` and `window`) leave room for a classroom or an office behind one address. Local runs raise them.
 
 **Staying signed in.**
 
@@ -34,7 +44,7 @@ The response envelope and error format are described in [ARCHITECTURE.md](ARCHIT
 |---|---|---|---|---|
 | GET | `/api/users/me` | auth | Full profile (customer or vendor details included), with `emailNotifications` (the person's choice, on for new accounts) and `emailAvailable` (whether this server sends emails: `smtp` mode, see [EMAIL.md](EMAIL.md)). A vendor's details include `upiId` once they have added one | ✅ |
 | PATCH | `/api/users/me` | auth | Update name, phone, city, preferred language, `emailNotifications` and, for a vendor, `upiId` (each field optional; one left out keeps its value). `upiId` is `name@handle`, such as `asha.decor@okhdfcbank`, saved in lower case; `""` removes it. Customers, admins and demo vendors can't set one (400 `fields.upiId`) | ✅ |
-| PUT | `/api/users/me/password` | auth | Change the password: `currentPassword`, `newPassword` (the sign-up rules: 8 to 72 characters, at least one letter and one number, different from the current one) and optional `rememberMe`. Ends every sign-in of the account and answers like login, with a new access token and refresh cookie for this device (`rememberMe` as this device had it). A wrong current password is 400 `WRONG_PASSWORD` with `fields.currentPassword`, never 401, so the app doesn't sign out; after 5 of them in 15 minutes it answers 429 `TOO_MANY_ATTEMPTS` (sign-in itself is not held back). Demo accounts get 403 `DEMO_ACCOUNT`, so their published password keeps working. Access tokens already issued stay valid until they expire (15 minutes at most) | ✅ |
+| PUT | `/api/users/me/password` | auth | Change the password: `currentPassword`, `newPassword` (the sign-up rules: 8 to 72 characters and at most 72 bytes, at least one letter and one number, different from the current one) and optional `rememberMe`. Ends every sign-in of the account and answers like login, with a new access token and refresh cookie for this device (`rememberMe` as this device had it). A wrong current password is 400 `WRONG_PASSWORD` with `fields.currentPassword`, never 401, so the app doesn't sign out; after 5 of them in 15 minutes it answers 429 `TOO_MANY_ATTEMPTS` with `Retry-After` (sign-in itself is not held back). Demo accounts get 403 `DEMO_ACCOUNT`, so their published password keeps working. Access tokens already issued stay valid until they expire (15 minutes at most) | ✅ |
 
 ## /api/categories
 | Method | Path | Access | Purpose | Status |
@@ -58,7 +68,7 @@ The response envelope and error format are described in [ARCHITECTURE.md](ARCHIT
 | GET | `/api/vendors/map?bbox=` | public | Vendor pins inside a map area: `{pins, truncated}`.<br>`bbox` is `west,south,east,north` in degrees: four plain decimals (no exponents), in range, west < east, south < north, at most 5° each way. Anything else is 400 `VALIDATION_FAILED` on `fields.bbox`.<br>Takes the same filters as `/api/vendors` (`q`, `category`, `eventType`, `city`, `minPrice`, `maxPrice`, `guests`, `rating`); no sort or paging.<br>Each pin: `slug`, `businessName`, `primaryCategory`, `city`, `location` (see below), `demo`. Vendors without a shown location are left out. At most 200 pins, recommended first; `truncated` is true when more matched. The area is compared with the **shown** point, so a small area can't find the stored point of an `AREA` location.<br>The results map asks for the areas around the cities on the current page and pins the vendors of that page | ✅ |
 | GET | `/api/vendors/me` | V | Own business profile and verification status | ✅ |
 | GET/PUT | `/api/vendors/me/profile` | V | The studio profile form: business details, categories (up to 6) and service areas (up to 20) in one save, with `version` for optimistic locking (409 `CONCURRENT_UPDATE`). Phone, email and address stay private | ✅ |
-| GET/POST | `/api/vendors/me/media` | V | The gallery, and uploading a photo (multipart `file`, optional `caption`): JPEG, PNG or WebP by content, at most 5 MB and 24 photos, stored without EXIF/GPS in the database | ✅ |
+| GET/POST | `/api/vendors/me/media` | V | The gallery, and uploading a photo (multipart `file`, optional `caption`): JPEG, PNG or WebP by content, at most 5 MB and 24 photos, stored without EXIF/GPS in the database.<br>A vendor sends one photo at a time (429 `UPLOAD_IN_PROGRESS` while another is uploading), and the server takes three at once (503 `UPLOADS_BUSY` after a second's wait). Both come with `Retry-After: 5` | ✅ |
 | PATCH/DELETE | `/api/vendors/me/media/{id}` · POST `/{id}/cover` | V (owner) | Change a caption, delete a photo, or make it the cover | ✅ |
 | GET | `/api/media/{id}` | public | A photo file, with an `ETag` and a long cache | ✅ |
 | GET | `/api/vendors/me/services` | V | Own services with their packages, active and paused | ✅ |
@@ -129,7 +139,7 @@ These power the **Team** tab of each event (`/app/events/:id/team`) and the invi
 - **Invitation preview.** `{ event: { title, eventType, customCategoryName, eventDate, city, demo }, invitedBy, role, inviteEmail, status, open, closedReason: ACCEPTED | DECLINED | EXPIRED | EVENT_CLOSED | null, expiresAt }`.
   - `inviteEmail` is masked (`as***@example.com`), so the link doesn't reveal the address.
   - A code that is unknown, or not 43 link characters, is 404 `NOT_FOUND`, the same as one that never existed.
-  - Accepting needs a CUSTOMER account whose email matches the invitation, case ignored (403 `INVITE_EMAIL_MISMATCH` otherwise).
+  - Accepting needs a CUSTOMER account whose email matches the invitation, case ignored (403 `INVITE_EMAIL_MISMATCH` otherwise). Email addresses aren't confirmed, so this protects an address only once it has an account: whoever registers the invited address first can accept. Send a link only to the person invited (open in [SECURITY.md](SECURITY.md)).
   - The preview, accepting and declining are limited per client address, like RSVP links: 120 previews and 30 answers every 10 minutes (429 `TOO_MANY_REQUESTS`).
   - The owner gets a notification when someone joins (`MEMBER_JOINED`, linking to the Team tab) or declines (`INVITE_DECLINED`).
 - **Shortlist items.** `{ id, vendor: { slug, businessName, city, primaryCategory, ratingAvg, reviewCount, coverImageUrl, demo }, package: { id, name, price, priceUnit, demo } | null, note, addedBy: { memberId, name }, addedAt, up, down, myVote, votes: [{ memberId, name, vote, you }], available, canRemove }`.
@@ -164,7 +174,7 @@ These power the **Team** tab of each event (`/app/events/:id/team`) and the invi
 
 | Method | Path | Access | Purpose | Status |
 |---|---|---|---|---|
-| POST | `/api/bookings` | C (event owner) | `{eventId, vendorSlug, packageId?, startTime?, endTime?, guestCount?, note?}` → REQUESTED (201). Without times, the event's times are used, and with none at all the whole day. Refused for unapproved vendors (404), a blocked day (409 `VENDOR_UNAVAILABLE`), a slot that overlaps a confirmed booking (409 `BOOKING_CONFLICT`), a second open request to the same vendor and package for the event (409 `DUPLICATE_REQUEST`), or package guest limits (400 `fields.guestCount`). At most 30 open requests per event | ✅ |
+| POST | `/api/bookings` | C (event owner or editor) | `{eventId, vendorSlug, packageId?, startTime?, endTime?, guestCount?, note?}` → REQUESTED (201). An editor of the event can send one too. The booking's customer is whoever sent it, so an editor's request is in the editor's bookings, not the owner's, and stays theirs if they leave the team. Without times, the event's times are used, and with none at all the whole day. Refused for unapproved vendors (404), a blocked day (409 `VENDOR_UNAVAILABLE`), a slot that overlaps a confirmed booking (409 `BOOKING_CONFLICT`), a second open request to the same vendor and package for the event (409 `DUPLICATE_REQUEST`), or package guest limits (400 `fields.guestCount`). At most 30 open requests per event | ✅ |
 | GET | `/api/bookings` | C / V | My bookings: the customer sees their own, the vendor sees requests sent to them. `?status=`, `page`, `size`. Customers can add `?eventId=` for their bookings of one event (404 if they aren't a member of it); a vendor sending `eventId` gets 400 `fields.eventId` | ✅ |
 | GET | `/api/bookings/{id}` | party | `{booking, quotations, payments, upi?}`. `upi` is `{upiId, payeeName}`: only for the booking's customer while they can record a payment, and only when the vendor is approved, not a demo, and has a UPI ID ([Paying by UPI](BOOKING_WORKFLOW.md#paying-by-upi)). Every answer that returns the booking detail, such as accepting a quotation, carries it the same way | ✅ |
 | POST | `/api/bookings/{id}/accept` | V | REQUESTED → ACCEPTED at the package estimate. Without a package or price, a quotation is needed first (409 `QUOTATION_REQUIRED`) | ✅ |
@@ -239,7 +249,7 @@ All of these are under `/api/events/{id}` and open to customers only. Any accept
 |---|---|---|---|---|
 | GET | `/api/rsvp/{token}` | public | What a guest sees through their private link: their name and party, their reply, the invitation, and the event's type, date, times and city. Never ids, the budget, bookings, other guests or the host's contact details. A malformed, unknown or replaced link gives 404 | ✅ |
 | POST | `/api/rsvp/{token}` | public | Reply or change the reply: `{response: ATTENDING \| DECLINED, attendeeCount?, dietary?, note?}`. `attendeeCount` defaults to the party size. `dietary` is kept only if the invitation asks for it. Closed replies give 409 `RSVP_CLOSED` with `closedReason` on the page: `EVENT_CANCELLED`, `EVENT_COMPLETED`, `EVENT_PAST` or `DEADLINE_PASSED` (the deadline day itself is still open). The host gets one unread notification for new replies | ✅ |
-| GET | `/api/rsvp/{token}/calendar.ics?lang=` | public | The event as a calendar file, described only by the invitation, with no bookings or tasks | ✅ |
+| GET | `/api/rsvp/{token}/calendar.ics?lang=` | public | The event as a calendar file, described only by the invitation, with no bookings or tasks. The entry's UID is `rsvp-<32 hex characters>@eventora`, made from the link, so downloading it again updates the same entry. It shows neither the link nor the event's id | ✅ |
 
 Each client address gets 120 views and 30 replies per 10 minutes (`eventora.rsvp.*`). After that comes 429 `TOO_MANY_REQUESTS` with `Retry-After`, so links can't practically be guessed. A link is 32 random bytes, base64url without padding (43 characters). It is kept as is, so the host can copy it again later.
 

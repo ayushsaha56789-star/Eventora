@@ -46,18 +46,20 @@ Without `EVENTORA_WEB_DIR`, none of this is switched on, and the backend is only
 
 Free hosts give little memory and CPU (Render: 512 MB and a tenth of a CPU). The image:
 
-- starts Java with half of the container's memory for the heap, the serial garbage collector and the quick compiler;
-- limits the server to 20 request threads and 5 database connections;
+- starts Java with 40% of the container's memory for the heap (about 200 MB of 512), the serial garbage collector and the quick compiler;
+- limits the server to 20 request threads and 5 database connections, and handles at most 3 photo uploads at once;
 - comes with a class data sharing archive: while the image is built, one trial start records the classes Spring loads, and each real start reads them ready-made. That makes starting about a third faster. The trial start needs no database, and the throwaway signing key it uses isn't kept.
 
 The settings are environment variables you can change (`JAVA_OPTS`, `SERVER_TOMCAT_THREADS_MAX`, `SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE`).
 
-Measured on Docker Desktop with a 512 MB limit:
+Setting `JAVA_OPTS` replaces all of the image's Java settings, so a changed value must keep `-XX:+ExitOnOutOfMemoryError` and `-Djdk.nio.maxCachedBufferSize=262144`. Without the second one, photo uploads left 40 to 60 MB of buffers behind on the request threads, and with the heap full the server came within 17 MB of the 512 MB limit.
+
+Measured on Docker Desktop with a 512 MB limit and no swap, in the B7 check ([SECURITY.md](SECURITY.md#memory) has every case):
 
 | | |
 |---|---|
-| Memory | About 210 MB after starting, and at most 266 MB while the 52 browser tests ran against it |
-| Start, one CPU | 12 to 14 seconds (18 to 20 without the archive) |
+| Memory | About 260 MB after starting. 15,600 requests from 600 new customers (sign-up, events, guests, budget, files) all answered 200 or 201 at no more than 299 MB. The worst case measured, the heap full and photo uploads at the same time, reached 436 MB, and the server never stopped: about 75 MB to spare |
+| Start, one CPU | 11 to 14 seconds (18 to 20 without the archive) |
 | Start, a tenth of a CPU (`--cpus=0.1`, like Render's free plan) | About 3 minutes: 165 seconds for the very first start, which also creates the tables, and 184 for a later one. At that speed the time varies by tens of seconds. Without the archive, the first start took 229 seconds |
 
 ### Try it on your own machine
@@ -215,7 +217,7 @@ cd backend
 ./mvnw -B package -DskipTests      # the tests ran in CI; this makes the jar in backend/target/
 ```
 
-Run the jar with the `prod` profile and real environment variables. Keep secrets out of files that are committed. Spring reads the `SPRING_…` and `SERVER_…` settings and `EVENTORA_WEB_DIR` only from real environment variables, never from a `.env` file.
+Run the jar with the `prod` profile and real environment variables. Without `SPRING_PROFILES_ACTIVE=prod` the jar starts in `dev`, with the demo admin whose password is in the README, so never leave it out. Keep secrets out of files that are committed. Spring reads the `SPRING_…` and `SERVER_…` settings and `EVENTORA_WEB_DIR` only from real environment variables, never from a `.env` file.
 
 | Variable | Value |
 |---|---|
@@ -229,6 +231,7 @@ Run the jar with the `prod` profile and real environment variables. Keep secrets
 | `EVENTORA_WEB_DIR` | Optional. The folder with the built app (`frontend/dist/eventora-frontend/browser`), to have the backend serve it, as in [the container](#the-one-container-image). The server won't start if there is no `index.html` in it. Leave it empty when a web server serves the app |
 | `EVENTORA_JWT_EXPIRY` | Optional. How long an access token lasts, `15m` by default. The refresh cookie renews it while the app is in use |
 | `EVENTORA_COOKIE_SECURE` | Leave it unset: the refresh cookie is then HTTPS-only. `false` only to try the `prod` profile over plain HTTP on your own machine |
+| `EVENTORA_SECURITY_ADDRESSLIMITS_MAXSIGNUPS`, `_MAXSIGNINS`, `_WINDOW` | Optional. Sign-ups (30) and sign-ins (100) per client address in a window (`15m`), whatever the email; then 429 with `Retry-After`. Raise them if many people sign in from one address, such as a school network. Behind a proxy, set `SERVER_FORWARDHEADERSSTRATEGY` too, or every visitor shares the proxy's address |
 | `EVENTORA_MAIL`, `MAIL_*`, `EVENTORA_APP_URL` | Optional notification emails, off by default. See [EMAIL.md](EMAIL.md) |
 | `GEMINI_API_KEY` | Optional. A free key from Google AI Studio for the AI assistant's model; without it, the quick tools give built-in answers. Keep it on the server only. `GEMINI_MODEL` is optional too. The daily limit of answers is the admin setting `ai.dailyLimit` (20 to start); `EVENTORA_AI_DAILY_LIMIT=0` keeps the model off whatever it says |
 

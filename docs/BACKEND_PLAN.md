@@ -248,7 +248,7 @@ The order follows the dependencies:
   - Editors change plans, and viewers read.
 - An invite token is 32 random bytes, sent once. Only its SHA-256 is stored.
   - It lasts 14 days, and a new link ends the old one.
-  - It is accepted only by a signed-in customer whose email matches the invitation (403 `INVITE_EMAIL_MISMATCH`), so a forwarded link is no use to anyone else. The link's page masks the address, so the person knows which account to use.
+  - It is accepted only by a signed-in customer whose email matches the invitation (403 `INVITE_EMAIL_MISMATCH`). The link's page masks the address, so the person knows which account to use. Email addresses aren't confirmed, though, so whoever registers the invited address first can accept a forwarded link: send it only to the person invited (open in [SECURITY.md](SECURITY.md)).
   - A closed invite answers with the reason: `ACCEPTED`, `DECLINED`, `EXPIRED` or `EVENT_CLOSED`.
 - At most 20 members an event, and 50 shortlist items.
 - Voting again with the same vote changes nothing, and a `null` vote takes it back.

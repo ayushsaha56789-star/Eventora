@@ -239,6 +239,8 @@
     "MEDIA_STORAGE_FULL": "Photo storage on this server is full, so no more photos can be added for now.",
     "IMAGE_TOO_LARGE": "That photo has too many pixels. Photos can be up to 12,000 pixels a side and 64 megapixels.",
     "UPLOAD_FAILED": "The photo didn't arrive completely. Try again.",
+    "UPLOADS_BUSY": "Many photos are being uploaded right now. Try again in a few seconds.",
+    "UPLOAD_IN_PROGRESS": "Your other photo is still uploading. Send the next one when it has finished.",
     "SERVICES_LIMIT": "You already have the most services allowed (20).",
     "PACKAGES_LIMIT": "This service already has the most packages allowed (12).",
     "PACKAGE_IN_USE": "A booking uses this package, so it can't be deleted. Pause it instead.",
