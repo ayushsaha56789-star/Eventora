@@ -91,6 +91,11 @@ class FavouriteIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.error.code").value("NOT_FOUND"));
         mvc.perform(put("/api/favourites/no-such-vendor").header(HttpHeaders.AUTHORIZATION, auth))
                 .andExpect(status().isNotFound());
+        // Removing answers the same way, so it doesn't show that an unapproved vendor exists.
+        mvc.perform(delete("/api/favourites/petal-path-florals-kolkata").header(HttpHeaders.AUTHORIZATION, auth))
+                .andExpect(status().isNotFound());
+        mvc.perform(delete("/api/favourites/no-such-vendor").header(HttpHeaders.AUTHORIZATION, auth))
+                .andExpect(status().isNotFound());
     }
 
     @Test

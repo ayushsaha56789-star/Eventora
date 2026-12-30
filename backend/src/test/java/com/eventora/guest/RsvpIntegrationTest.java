@@ -245,8 +245,8 @@ class RsvpIntegrationTest extends BookingTestSupport {
                 .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"invitation.ics\""))
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         org.assertj.core.api.Assertions.assertThat(before)
-                .contains("SUMMARY:Test party", "LOCATION:Pune", "UID:event-" + event + "@eventora")
-                .doesNotContain("booking-", "task-");
+                .contains("SUMMARY:Test party", "LOCATION:Pune", "UID:" + RsvpTokens.calendarUid(token))
+                .doesNotContain("booking-", "task-", "event-" + event, token);
 
         putJson("/api/events/" + event + "/invitation", host, """
                 {"title":"Riya turns 7!","hostNames":"Neha","dressCode":"Pastels","venueText":"Club House, Baner"}""")

@@ -1,6 +1,6 @@
 # Security
 
-This page covers how Eventora protects accounts and data, what the Phase 9 security review checked, and what is still open. To deploy the app safely, also read [DEPLOYMENT.md](DEPLOYMENT.md).
+This page covers how Eventora protects accounts and data, what the security reviews checked, and what is still open. To deploy the app safely, also read [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## Reporting a problem
 
@@ -10,8 +10,9 @@ Please don't put exploit details in a public issue. Use GitHub's private vulnera
 
 ### Accounts and sign-in
 
-- Passwords are stored only as BCrypt hashes. Passwords must be 8 to 72 characters (72 is BCrypt's limit), with at least one letter and one digit.
+- Passwords are stored only as BCrypt hashes. A password needs 8 to 72 characters, with at least one letter and one digit, and must fit in 72 bytes, BCrypt's limit. Most characters take one byte, but a Hindi letter takes three and an emoji four, so a Hindi password can have up to 24 letters.
 - Sign-in returns a signed JWT (HS256) that the browser sends as a bearer token. It lasts 15 minutes, and a refresh token renews it:
+  - The server accepts a token only if it is signed with the server's key, names Eventora as its issuer, has an expiry time that hasn't passed, a numeric user id and a known role.
   - The refresh token is in a cookie that is `HttpOnly` (page scripts can't read it), `SameSite=Strict`, `Secure` outside local development, and sent only to `/api/auth`.
   - The database stores only a SHA-256 hash of each refresh token.
   - Each refresh token works once and is replaced by a new one. A replaced token used again later means someone has a copy, and that sign-in ends for everyone holding it.
@@ -19,7 +20,7 @@ Please don't put exploit details in a public issue. Use GitHub's private vulnera
   - Renewing reads the account again: a suspended account is signed out everywhere, and a new role applies within 15 minutes.
   - Spring's CSRF protection is off, because every other endpoint reads only the bearer token. The two endpoints that read the cookie (`/api/auth/refresh` and `/api/auth/logout`) also need an `X-Requested-With` header, which another site can't add without the API's permission.
 - The signing key comes from `EVENTORA_JWT_SECRET`. On a developer machine the server can make up a temporary key. The `prod` profile turns that off, so a production server won't start without a real key.
-- Failed sign-ins are limited: 5 per email and client address in 15 minutes. The server takes the address from the connection itself. It reads `X-Forwarded-For` only when `SERVER_FORWARDHEADERSSTRATEGY=native` is set (the Render Blueprint sets it), and then only from a proxy on a private network, reading the list from the end. So a client can't fake its address by sending the header itself. [DEPLOYMENT.md](DEPLOYMENT.md#behind-a-proxy-the-visitors-address-and-https) has the details.
+- Sign-ups and sign-ins are limited per client address, and failed sign-ins per email and address (see [Limits](#limits)). The server takes the address from the connection itself. It reads `X-Forwarded-For` only when `SERVER_FORWARDHEADERSSTRATEGY=native` is set (the Render Blueprint sets it), and then only from a proxy on a private network, reading the list from the end. So a client can't fake its address by sending the header itself. [DEPLOYMENT.md](DEPLOYMENT.md#behind-a-proxy-the-visitors-address-and-https) has the details.
 
 ### Who can do what
 
@@ -27,14 +28,40 @@ Every API path has a role rule on the server. The frontend's guards only decide 
 
 | Paths | Who |
 |---|---|
-| `GET` categories, home, vendors, a vendor's profile and availability, package comparison | Anyone, signed in or not |
+| `GET` categories, home, vendors, a vendor's profile, availability, reviews and photos, package comparison | Anyone, signed in or not |
+| A guest's RSVP page, reply and calendar file (`/api/rsvp/{code}`) | Anyone with that guest's link |
+| Seeing or declining an invitation to plan an event | Anyone with the link. Accepting it needs a customer account |
 | `/api/admin/**` | Admins |
-| `/api/vendors/me/**`, `/api/payments/**` | Vendors |
-| Favourites, events, quotations, creating a booking | Customers |
+| `/api/vendors/me/**`, services, adding and changing packages, replying to reviews, `/api/payments/**` | Vendors |
+| Favourites, events and everything in them, quotations, writing a review, creating a booking, the AI assistant | Customers |
 | The rest of `/api/bookings/**` | Customers and vendors, and then only for their own bookings |
+| `GET /api/ai/status` | Anyone signed in |
 | Health and info endpoints, API docs (development only) | Anyone |
 
 Beyond the role, the server checks that each record belongs to the person asking. A customer asking for another customer's booking gets "not found" (404), the same answer as for a booking that doesn't exist, so the answer doesn't even confirm that the booking exists. The browser tests check this.
+
+Inside an event, the server checks the person's place in its team: viewers can read, editors can change things, and only the owner manages the team. Someone outside the team gets 404, as for an event that doesn't exist.
+
+### Limits
+
+The server limits how much one client can send, so one person can't slow the site down for everyone or fill its database. A client over a limit gets `429 TOO_MANY_REQUESTS` with a `Retry-After` header, or `413` for a body that is too big.
+
+| What | Limit |
+|---|---|
+| A request body | 512 KB. The photo upload takes a 5 MB file (6 MB in all). A bigger body gets `413 PAYLOAD_TOO_LARGE` before the server reads it |
+| Sign-ups | 30 per client address in 15 minutes |
+| Sign-ins | 100 per client address in 15 minutes, whatever the email |
+| Failed sign-ins | 5 per email and client address in 15 minutes |
+| Guest RSVP links and team invitation links | 120 views and 30 answers per client address in 10 minutes, counted separately for each kind |
+| Photo uploads | 3 at once on the server and one at a time per vendor. Others get `503 UPLOADS_BUSY` or `429 UPLOAD_IN_PROGRESS`, both with `Retry-After` |
+| The AI assistant | 20 answers per customer a day, and 60 requests per customer in 10 minutes |
+| What an account can store | A cap on each list, for example 100 events per account and 1,000 guests per event |
+
+- `eventora.security.address-limits.*` sets the sign-up and sign-in numbers. The defaults leave room for a class or an office behind one address. The `dev` profile raises them to 1,000, because the browser tests sign up and sign in many times from one address.
+- An IPv6 address counts per /64 network, the block one home or phone usually gets, so changing address inside it doesn't reset a count.
+- Each limit keeps at most 10,000 addresses in memory. When that is full and none has expired, it starts again from empty. So a flood of addresses can reset the counts, but it can't use up the server's memory.
+- Outside the photo upload, a form or multipart body must state its length (`Content-Length`), or it gets `411 LENGTH_REQUIRED`. A JSON body sent without a length (chunked) is counted as it is read and stops at 512 KB with `400 MALFORMED_REQUEST`. The app's own pages always send the length.
+- These limits count per client address, so behind a reverse proxy they depend on the server seeing each visitor's address. See the open item about the proxy.
 
 ### What the server reveals
 
@@ -57,11 +84,121 @@ Beyond the role, the server checks that each record belongs to the person asking
 
 - The app never builds HTML from text. It has no `innerHTML`, `bypassSecurityTrust…`, `eval` or `new Function`, and Angular escapes everything it displays. The only HTML from a string is the fixed OpenStreetMap credit that the map shows, which comes from the app's own code, not from a user.
 - Links that a vendor typed (website, Instagram) are shown only if they are `http(s)` addresses. The studio profile form accepts only `https`. Every link that opens a new tab has `rel="noopener noreferrer"`, and links to vendor websites also have `nofollow`.
-- There are no API keys in the frontend. The optional AI assistant calls the backend, and only the backend holds the Gemini key.
+- There are no API keys in the frontend. The optional AI assistant calls the backend, and only the backend holds the Gemini key (see below).
 - After sign-in the app returns you only to a page on the same site. A `returnUrl` that points to another site is ignored, and the browser tests check this.
 - The guest reply page and the team invite page have a private link in their address. Both ask search engines not to index them and send no referrer to other sites.
 - What the app keeps in the browser's `localStorage`: the sign-in session (`ev.session`), the theme and light/dark choice (`ev.theme`, `ev.mode`), the language (`ev.lang`), the vendors picked for comparison (`ev.compare`) and whether maps may load (`ev.maps`). Signing out removes the session.
 - Maps are off until someone presses "Show map", which says that their internet address will go to OpenStreetMap. Until then nothing is loaded from OpenStreetMap.
+
+### The AI assistant
+
+- The Gemini key comes only from `GEMINI_API_KEY`. It goes to Google in a request header, never in an address, and it never appears in logs or in the settings' printed form. Without a key, the assistant answers with built-in tools and nothing goes to Google.
+- What goes to Google: the event's type, date, city, guest count and total budget, the catalog's services, the customer's question and the last 10 messages of the conversation, and for vendor picks the candidates' names and taglines. Email addresses and phone numbers are removed from the customer's text first (but see the open findings in the B7 review).
+- The model's answer must follow a fixed schema and is checked again against the database: the model never chooses an id, a price, a link or an event, and vendor picks must come from the candidates the server offered. Answers are shown as plain text.
+- Other people's conversations answer 404. Applying a suggested checklist checks again that the person is an editor of an open event, and works once per answer.
+- No database connection is held while the server waits for Google.
+
+## The B7 review
+
+The second review was done on 2026-12-30, against the code on GitHub at that date, up to the AI assistant (B6). The admin tools and complaints (B3), merged later that day, were checked only for the points they share with the rest: account checks, limits and uploads. It had three parts:
+
+- a code review of every server module, area by area;
+- a dependency audit with free tools;
+- a memory check of the Docker image within Render's free 512 MB.
+
+The fixes below came with the review, with tests. The open findings went to the people working on those parts.
+
+### Severity
+
+- **High:** anyone can stop the server or reach other people's data, with no account or with one they can make for free in a minute.
+- **Medium:** someone with an account or a shared link can harm other users or slow the site down.
+- **Low:** it needs unusual conditions, or the harm is small.
+- **Info:** worth knowing or tidying, with no direct harm.
+
+### Fixed
+
+| Severity | Finding | Fix |
+|---|---|---|
+| High | Big request bodies could stop the server. A JSON body was read whole before it was checked, so 20 requests at once with an 8 MB body to `/api/auth/register`, which needs no account, filled the memory and the server stopped. | Bodies are limited to 512 KB before anything reads them (photo uploads keep their 5 MB limit) |
+| High | Photo uploads at the same time could stop the server. Anyone can make a vendor account and upload photos before it is approved. Each 5 MB upload held about 15 MB of memory and a database connection: 20 at once from new accounts took 46 s each and 7 failed, and 40 at once (10 new vendors, 4 each) used up the 512 MB, so Docker stopped the server. | At most 3 uploads are handled at once and one at a time per vendor. The others are answered at once with `503 UPLOADS_BUSY` or `429 UPLOAD_IN_PROGRESS` without taking a database connection. The image also stops Java keeping a photo-sized buffer on every request thread, and gives the heap 40% of the memory instead of half (see [Memory](#memory)) |
+| Medium | Sign-ups and sign-ins had no limit per address. Each runs BCrypt, so 40 sign-ins at once with made-up emails slowed every page from 0.08 s to 1 to 3 s, and anyone could make accounts without end. | 30 sign-ups and 100 sign-ins per address in 15 minutes |
+| Low | A password over 72 bytes, such as 25 Hindi letters, made sign-up and sign-in fail with a server error (500). | It is now a field error that says to use a shorter password |
+| Low | The limit tables could grow without bound inside one time window, and an IPv6 client could change address to start a new count. | At most 10,000 addresses, and IPv6 counts per /64 |
+| Low | The caps on guests and expenses were checked without locking the event, so bulk imports sent at once could go far past 1,000 guests. | The event is locked first, as for team members |
+| Low | The address lookup (Nominatim) followed redirects to any host and read replies of any size. | No redirects, and replies up to 64 KB |
+| Low | A vendor's stored map location was still shown after address lookup was turned off. | With lookup off, vendor pages and the map show no locations; they come back when it is turned on again, unless the address changed ([MAPS.md](MAPS.md)) |
+| Info | Every install sent the public Nominatim the same User-Agent unless it was set, against its usage policy. | The server warns at start when the public Nominatim is used with the default User-Agent |
+| Info | A token without an expiry time would have been accepted forever. The server never makes one, but nothing refused it. | Such tokens are refused |
+| Info | A guest's calendar file showed the event's internal id. | Its id now comes from a hash of the guest's link |
+| Info | Removing a favourite told an unapproved vendor apart from one that doesn't exist. The error for an unknown event category repeated the text sent. A name at sign-up could have line breaks. | All three fixed |
+
+### Open
+
+Medium:
+
+- **Taking over an invitation to plan an event.** Email addresses aren't confirmed, so whoever registers the invited address first can accept the invitation. Someone who sees the link, for example in a group chat, and guesses the address from the masked one on the invite page could join the team and see guests' phone numbers and the budget. Until addresses are confirmed, send an invitation link only to the person invited.
+- **AI calls hold request threads.** The server has 20 request threads, and nothing limits how many wait for Google at once. One customer sending their 20 daily questions all at once could make every page wait for up to 30 seconds.
+- **Failed AI calls aren't counted.** A failed call gives the answer back to the customer's daily limit, and Google's "too many requests" turns the model off for every customer for up to an hour. So one customer could use up the project's free Gemini quota, or keep the AI off for everyone, without using up their own limit.
+- **No cap on AI conversations.** Each new question can start a conversation, and the quick tools always answer, so one free account could store thousands of conversations a day in the database.
+- **New vendor accounts can fill the photo storage.** The server keeps at most 300 MB of photos in all (`EVENTORA_MEDIA_MAX_TOTAL_MB`), and a vendor can upload before an admin approves the account. In the memory check, 62 new vendor accounts with one 5 MB photo each filled it in about a minute; after that every vendor gets `409 MEDIA_STORAGE_FULL`. Possible fixes: uploads only after approval, or a small allowance for vendors still waiting.
+
+Low:
+
+- Failed sign-ins: the check and the count are separate steps, so many guesses sent at the same moment all get through before the count reaches 5. The new sign-in limit bounds this to 100 per address in 15 minutes.
+- A refresh token used again within 30 seconds of being replaced starts a second chain instead of ending the sign-in. A sign-in renewed at least every 30 days never ends.
+- The default profile is `dev`. Starting the server without `SPRING_PROFILES_ACTIVE` gives the demo accounts (including an admin whose password is in the README), Swagger and a made-up key. The Docker image sets `prod`. Set `SPRING_PROFILES_ACTIVE=prod` anywhere other than a developer machine.
+- Some database errors are logged with PostgreSQL's detail, which can include values from the row, such as an email address.
+- The admin pages, apart from review moderation, take the role from the access token and don't read the admin's account again, so an admin who is demoted or suspended keeps every admin tool for up to 15 minutes. The same goes for a suspended vendor's own profile.
+- Large uploads at the same time still hold request threads while their bodies arrive, because the server reads a body before it can refuse it. With 40 uploads of 5 MB at once, most other requests answered in 0.02 to 0.04 s, but the slowest took 2.7 to 5.9 s.
+- In a booking, payment records that were never confirmed count toward the 100-payment cap and can block a refund, and one side can use up the booking's 500 messages.
+- Free text accepts invisible characters that change the direction of text (Unicode bidi controls), so a message can look different from what it says.
+- With demo data on, a demo customer can book a real vendor, which shows that vendor's UPI ID to everyone using the shared demo account.
+- AI: phone numbers in some shapes (two together, with brackets or dots, or in Hindi digits) aren't removed before text goes to Google. Vendor taglines go into the prompt and could steer the wording of a pick. A suspended customer can keep chatting in an existing conversation until their token expires (up to 15 minutes). A removed team member still sees the event's current title in their AI history. Once Google's answer starts arriving, there is no time or size limit on reading it.
+- The 300-task cap on a checklist isn't checked under the event lock, so tasks added at the same moment can go past it. Events (100) and favourites (200) per account can go over by as many requests as run at once, at most 20.
+
+Info: guests' phone numbers and emails are visible to the event's viewers, not only its editors (a choice still to make). The budget spreadsheet guards against formulas starting with `=`, `+`, `-` or `@`, but not their full-width forms. The API docs say only the event's owner can book, but editors can too.
+
+### Done well
+
+- Every record is checked against the person asking, and other people's records answer 404, like records that don't exist.
+- Tokens: the algorithm is fixed to HS256, and the issuer, user id, role and now the expiry are checked. Refresh tokens are 32 random bytes, stored only as SHA-256, and sent only in an `HttpOnly`, `SameSite=Strict` cookie for `/api/auth`.
+- RSVP and invitation links are 256-bit random codes. Invitation codes are stored only as hashes, and a code's shape is checked before the database is asked.
+- No SQL is built from text: every value is a bound parameter, and search escapes `%` and `_`.
+- Money uses exact decimals with database checks. Double booking is stopped by a row lock and a database exclusion constraint.
+- Public vendor data carries no phone number, email, street address, UPI ID or user id, and the "rough area" map pin is rounded on the server.
+- The budget spreadsheet guards against formulas, and calendar files are escaped.
+
+### Dependencies
+
+| Check | Result |
+|---|---|
+| `npm audit` in `frontend/` (500 packages) and `e2e/` (7 packages) | 0 known vulnerabilities |
+| The backend's 173 Maven packages, checked against the [OSV](https://osv.dev) database, which includes GitHub's advisories | 0 known vulnerabilities. A version with known problems (jackson-databind 2.9.0) was checked the same way and was reported, so the check works |
+| The Docker base image's operating system packages | Not checked: no image scanner was run |
+
+### Memory
+
+Render's free plan gives 512 MB. The image gives Java 40% of it as heap (`-XX:MaxRAMPercentage=40`, about 200 MB), with 20 request threads, 5 database connections, and a class-data-sharing archive made when the image is built.
+
+The check ran the image in Docker with a 512 MB limit and no swap, with demo data on and PostgreSQL in another container. "Before" is the image before the fixes (the load and body rows ran on the code before the AI assistant, the upload rows with it); "after" is the final image. Memory is what `docker stats` shows, except where it says RSS (the Java process's own memory). The address limits were raised for the load rows, which sign up 600 customers from one address, and left as they are for the sign-in rows.
+
+| Case | Before | After |
+|---|---|---|
+| Idle after start | 262 to 297 MB, started in 19 to 23 s | 260 MB, started in 11 to 14 s |
+| 600 new customers, 20 at a time: sign-up, sign-in, the catalog and map, an event with suggested tasks, 40 guests, budget, spreadsheet and calendar files (15,600 requests) | All answered 200 or 201 in 137 s, at most 298 MB | All answered 200 or 201 in 84 to 92 s, at most 299 MB |
+| Sign-ins with made-up emails, 40 at a time | 16 to 17 a second, all refused (401). Other pages slowed from 0.08 s to 1.2 to 2.7 s | After 100, `429` with `Retry-After`. The home page took 0.05 s in the middle and 2.7 s at worst, while the first 100 ran |
+| 40 sign-ups from one address | No limit | 30 accepted, then `429` |
+| 20 to 40 requests at once with an 8 MB body | The heap filled and the server stopped | All refused with `413` in about a second; pages answered in 0.05 s just after |
+| 20 new vendors upload a 5 MB photo at the same moment | 13 saved and 7 failed (500) after waiting 36 s for a database connection; 46 s an upload | 3 to 6 saved, the others got `503 UPLOADS_BUSY`; all answered within 7 s |
+| 10 new vendors upload 4 photos each at the same moment | Memory rose from 329 to 506 MB within seconds and Docker stopped the server | 7 to 10 saved, the others got `429` or `503` within 10 s. The home page took 0.02 to 0.04 s in the middle and 2.7 to 5.9 s at worst (see Open) |
+| 40 new vendors at once, again and again | Not run (the server had stopped) | 6 to 16 saved each round, the others got `503`, until the photo storage was full (see Open). At most 427 MB RSS, and the limit was never reached |
+
+Where the memory goes with the heap full: Java needs about 230 MB besides the heap. The class-data-sharing archive takes 114 MB (Java moves it to a random address at start, so its pages become the process's own), compiled code 23 MB, other class data 35 MB, and about 25 MB is outside Java's own count (image and zip code). Two settings in the image changed because of this:
+
+- `-Djdk.nio.maxCachedBufferSize=262144` is new. Java kept a buffer as big as the photo on every request thread that had read an upload, and never gave it back: 40 to 60 MB after a few rounds of uploads. With the setting it stays at about 2 MB.
+- `-XX:MaxRAMPercentage=40` instead of 50. With half the memory for the heap, filled from the start (`-XX:+AlwaysPreTouch`, the worst case) and then put through the uploads and the load above, the process reached 495 MB RSS, 17 MB below the limit. One round of uploads took 92 s instead of 5 to 13 s, because the system was freeing file cache to stay under the limit. With 40%, the same run reached 436 MB, every round took 4 to 7 s, and the heap never ran short: at most 121 MB was in use, and garbage collection took 2.5% of the time (the longest pause was 2 s).
+
+So 512 MB is enough for the demo, with about 75 MB to spare in the worst case measured, as long as the upload limit and both settings stay. Setting `JAVA_OPTS` on the host replaces all of the image's Java settings, so keep them in it. Locally Java saw 12 processors; on Render it sees fewer and starts fewer threads, which needs a little less memory.
 
 ## The Phase 9 review
 
@@ -77,17 +214,14 @@ The review was done on 2026-12-23 against the code on GitHub at that date.
 | The Content Security Policy in DEPLOYMENT.md, in Edge, against the production build | No violations on 7 pages, light and dark, English and Hindi |
 | Browser tests for the protections above: a forged token, another customer's booking, a `returnUrl` to another site, and one booking per slot | Pass (see [TESTING.md](TESTING.md)) |
 
-The review did not cover:
-
-- the backend's Maven dependencies (GitHub's free Dependabot alerts can watch these);
-- the server parts of Phases 4 to 8, which aren't merged yet and will be reviewed when they are.
+The review did not cover the backend's Maven dependencies or the server parts of Phases 4 to 8, which weren't merged then. The B7 review above covers both.
 
 ## Open items
 
 - **The Content Security Policy depends on how the app is served.** The one-container image sends it, with the hashes of the page's three small inline scripts worked out when the server starts. It was checked in Edge on 13 pages with the map shown. When a separate web server serves the frontend ([Your own server](DEPLOYMENT.md#your-own-server)), set the policy there: [DEPLOYMENT.md](DEPLOYMENT.md#4-security-headers) has it, and `node scripts/csp-hashes.mjs` in `frontend/` prints the hashes for the current build.
 - **The access token is kept in `localStorage`.** That keeps every API call free of CSRF problems. The cost is that a script running on the site could read the access token and use it until it expires (15 minutes). The refresh token is in an `HttpOnly` cookie that scripts can't read. The app gives scripts no way in (no unsafe HTML, no third-party scripts), and a Content Security Policy is the second line of defence.
-- **The sign-in limit behind a reverse proxy.** With `SERVER_FORWARDHEADERSSTRATEGY=native`, the server trusts `X-Forwarded-For` from a proxy on a private network, and counts each visitor separately (tested locally, including a visitor who sends a made-up address). Whether Render's proxy connects from such an address isn't documented, so it is only known after the first deploy: the smoke test's HSTS line shows it. If the proxy isn't trusted, every request seems to come from the proxy, failed attempts by different people count together, and someone who knows an account's email can keep that account from signing in for up to 15 minutes. See [DEPLOYMENT.md](DEPLOYMENT.md#behind-a-proxy-the-visitors-address-and-https).
-- **Email addresses aren't confirmed.** Registering doesn't check that the address belongs to the person. With notification emails on (`EVENTORA_MAIL=smtp`), an account registered with someone else's address would email them that account's notifications until they turn the emails off with the link in each email. Address confirmation is a possible follow-up; [EMAIL.md](EMAIL.md#limits) has the details. Emails are plain text, their subject is kept to one line so user text can't add headers, and links in them point only to the app.
+- **The limits behind a reverse proxy.** With `SERVER_FORWARDHEADERSSTRATEGY=native`, the server trusts `X-Forwarded-For` from a proxy on a private network, and counts each visitor separately (tested locally, including a visitor who sends a made-up address). Whether Render's proxy connects from such an address isn't documented, so it is only known after the first deploy: the smoke test's HSTS line shows it. If the proxy isn't trusted, every request seems to come from the proxy, so every limit counted per address (see [Limits](#limits)) becomes one count for the whole site: 30 sign-ups in 15 minutes for everyone, 30 RSVP answers in 10 minutes for all guests, and someone who knows an account's email can keep that account from signing in for up to 15 minutes. See [DEPLOYMENT.md](DEPLOYMENT.md#behind-a-proxy-the-visitors-address-and-https).
+- **Email addresses aren't confirmed.** Registering doesn't check that the address belongs to the person. So whoever registers an invited address first can accept an invitation to plan an event (see the B7 review), and sign-up says when an address already has an account (`409 EMAIL_TAKEN`); the sign-up limit slows down anyone checking many addresses. With notification emails on (`EVENTORA_MAIL=smtp`), an account registered with someone else's address would email them that account's notifications until they turn the emails off with the link in each email. Address confirmation is a possible follow-up; [EMAIL.md](EMAIL.md#limits) has the details. Emails are plain text, their subject is kept to one line so user text can't add headers, and links in them point only to the app.
 - **A vendor's UPI ID is as safe as the vendor's password.** Someone who signs in as the vendor could change it, and customers would then pay them. Changing it doesn't ask for the password again or tell the vendor; both are possible follow-ups.
 - **HTTPS** is the job of the web server or host in front of the app. The app itself serves plain HTTP. In the one-container image it sends HSTS when it can tell the visit was over HTTPS (see the item above).
 - **The default database password** (`eventora`) is only for a local database. Use a long random password anywhere else.

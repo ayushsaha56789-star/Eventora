@@ -19,8 +19,12 @@ import org.springframework.test.web.servlet.MockMvc;
  * Base for API tests: the full application with security, on an embedded PostgreSQL migrated by
  * Flyway and loaded with DEMO DATA. The context (and database) is shared by all subclasses, so
  * tests create their own users with unique emails instead of assuming an empty database.
+ * Every request comes from 127.0.0.1, so the per-address sign-up and sign-in limits are raised
+ * here (AuthControllerAddressLimitTest checks them).
  */
-@SpringBootTest
+@SpringBootTest(properties = {
+        "eventora.security.address-limits.max-sign-ups=1000000",
+        "eventora.security.address-limits.max-sign-ins=1000000"})
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Import(EmbeddedPostgresConfiguration.class)

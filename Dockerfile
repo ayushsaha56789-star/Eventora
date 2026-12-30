@@ -39,14 +39,19 @@ COPY --from=backend /app ./
 COPY --from=frontend /src/frontend/dist/eventora-frontend/browser ./web
 
 # Settings for a small machine; any of them can be changed with an environment variable.
-# - The Java heap gets about half the memory; the rest is for the runtime itself.
+# - The Java heap gets 40% of the memory (about 200 MB of 512 MB); the rest is for the runtime
+#   itself, which needs about 230 MB here. With half for the heap, a full heap came within 17 MB
+#   of 512 MB in the B7 check (docs/SECURITY.md).
 # - Serial GC and the quick (C1) compiler need the least memory and CPU.
 # - A few request threads and database connections are plenty for a demo.
+# - Java keeps a buffer as big as the largest file each thread has read (a 5 MB photo upload),
+#   one per thread and never handed back; maxCachedBufferSize stops it keeping the big ones. In
+#   the B7 check these came to 60 MB.
 ENV SPRING_PROFILES_ACTIVE=prod \
     EVENTORA_WEB_DIR=/app/web \
     SERVER_TOMCAT_THREADS_MAX=20 \
     SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE=5 \
-    JAVA_OPTS="-XX:MaxRAMPercentage=50 -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k -XX:+ExitOnOutOfMemoryError"
+    JAVA_OPTS="-XX:MaxRAMPercentage=40 -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k -XX:+ExitOnOutOfMemoryError -Djdk.nio.maxCachedBufferSize=262144"
 
 # A class data sharing archive, so the app starts faster on a small CPU: one trial start here
 # records the classes Spring loads, and every real start reads them ready-made. The trial start

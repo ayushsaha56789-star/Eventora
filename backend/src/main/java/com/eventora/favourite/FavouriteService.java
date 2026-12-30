@@ -59,7 +59,10 @@ public class FavouriteService {
     public FavouriteStatusDto remove(Long userId, String slug) {
         users.requireActive(userId);
         String normalised = slug == null ? "" : slug.trim().toLowerCase(Locale.ROOT);
+        // A vendor that isn't approved answers like one that doesn't exist, unless this customer
+        // saved it before (it was approved then), so they can still remove it.
         VendorProfile vendor = vendorProfiles.findBySlug(normalised)
+                .filter(v -> v.isApproved() || favourites.existsByUserIdAndVendorProfileId(userId, v.getId()))
                 .orElseThrow(() -> ApiException.notFound("Vendor"));
         favourites.deleteByUserAndVendor(userId, vendor.getId());
         return new FavouriteStatusDto(vendor.getSlug(), false);

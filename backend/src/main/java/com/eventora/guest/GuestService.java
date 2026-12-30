@@ -57,6 +57,7 @@ public class GuestService {
 
     public GuestDto add(Long userId, Long eventId, GuestRequest request) {
         EventMember editor = access.editor(userId, eventId);
+        access.lock(editor.getEvent());
         checkRoom(eventId, 1);
         Guest guest = new Guest(editor.getEvent(), RsvpTokens.next());
         apply(guest, request, "");
@@ -66,6 +67,7 @@ public class GuestService {
     /** Adds every guest or none: a wrong row is reported as {@code guests[i].field}. */
     public GuestListDto addAll(Long userId, Long eventId, BulkGuestsRequest request) {
         EventMember editor = access.editor(userId, eventId);
+        access.lock(editor.getEvent());
         checkRoom(eventId, request.guests().size());
         Map<String, String> errors = new LinkedHashMap<>();
         List<Guest> added = new ArrayList<>();
@@ -252,6 +254,7 @@ public class GuestService {
         guest.setPartySize(partySize);
     }
 
+    /** Callers lock the event first, so parallel adds can't all pass the count together. */
     private void checkRoom(Long eventId, int adding) {
         if (guests.countByEventId(eventId) + adding > MAX_GUESTS) {
             throw ApiException.conflict("GUESTS_LIMIT", "An event's guest list can have up to " + MAX_GUESTS + " entries.");

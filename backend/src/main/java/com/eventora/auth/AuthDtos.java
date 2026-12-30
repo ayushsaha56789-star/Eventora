@@ -1,5 +1,6 @@
 package com.eventora.auth;
 
+import com.eventora.common.validation.MaxUtf8Bytes;
 import com.eventora.user.UserDtos.UserSummaryDto;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -12,6 +13,9 @@ import java.time.Instant;
 public final class AuthDtos {
 
     private AuthDtos() {}
+
+    /** bcrypt reads at most 72 bytes; Hindi letters take 3 bytes each and emoji 4. */
+    static final String PASSWORD_TOO_LONG = "Use a shorter password: at most 72 characters, or fewer with Hindi letters or emoji.";
 
     /** Self-registration is limited to these roles. Admin accounts cannot be self-registered. */
     public enum AccountType {
@@ -26,11 +30,13 @@ public final class AuthDtos {
      */
     public record RegisterRequest(
             @NotNull(message = "Choose customer or vendor.") AccountType accountType,
-            @NotBlank(message = "Enter your name.") @Size(max = 120, message = "Use at most 120 characters.") String fullName,
+            @NotBlank(message = "Enter your name.") @Size(max = 120, message = "Use at most 120 characters.")
+            @Pattern(regexp = ".*\\S.*", message = "Enter your name on one line.") String fullName,
             @NotBlank(message = "Enter your email.") @Email(message = "Enter a valid email address.")
             @Size(max = 254, message = "Use at most 254 characters.") String email,
             @NotBlank(message = "Enter a password.")
             @Size(min = 8, max = 72, message = "Use 8 to 72 characters.")
+            @MaxUtf8Bytes(value = 72, message = PASSWORD_TOO_LONG)
             @Pattern(regexp = "^(?=.*[A-Za-z])(?=.*\\d).+$", message = "Use at least one letter and one number.")
             String password,
             @Pattern(regexp = "^[+0-9 ()-]{7,20}$", message = "Enter a valid phone number.") String phone,
@@ -46,7 +52,8 @@ public final class AuthDtos {
      */
     public record LoginRequest(
             @NotBlank(message = "Enter your email.") @Size(max = 254) String email,
-            @NotBlank(message = "Enter your password.") @Size(max = 72) String password,
+            @NotBlank(message = "Enter your password.") @Size(max = 72)
+            @MaxUtf8Bytes(value = 72, message = PASSWORD_TOO_LONG) String password,
             Boolean rememberMe) {}
 
     /**

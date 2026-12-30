@@ -6,7 +6,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.eventora.config.GeocodingProperties;
 import com.eventora.geocoding.Geocoder.Coordinates;
 import com.eventora.geocoding.Geocoder.GeocodingException;
+import com.sun.net.httpserver.HttpServer;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -19,6 +23,53 @@ class NominatimGeocoderTest {
         GeocodingProperties properties = new GeocodingProperties(true, URI.create(url), null, countries,
                 Duration.ofSeconds(1), Duration.ofSeconds(30), Duration.ofSeconds(5));
         return new NominatimGeocoder(properties, JsonMapper.builder().build());
+    }
+
+    /** A local server that answers every request the given way, for the life of the test. */
+    private static HttpServer server(int status, String location, byte[] body) throws Exception {
+        HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        server.createContext("/", exchange -> {
+            if (location != null) {
+                exchange.getResponseHeaders().add("Location", location);
+            }
+            exchange.sendResponseHeaders(status, body.length == 0 ? -1 : body.length);
+            if (body.length > 0) {
+                exchange.getResponseBody().write(body);
+            }
+            exchange.close();
+        });
+        server.start();
+        return server;
+    }
+
+    private static String base(HttpServer server) {
+        return "http://127.0.0.1:" + server.getAddress().getPort() + "/search";
+    }
+
+    @Test
+    void neverFollowsARedirect() throws Exception {
+        HttpServer target = server(200, null, "[{\"lat\":\"1\",\"lon\":\"2\"}]".getBytes(StandardCharsets.UTF_8));
+        HttpServer redirecting = server(302, base(target), new byte[0]);
+        try {
+            assertThatThrownBy(() -> geocoder(base(redirecting), null).find("MG Road, Pune"))
+                    .isInstanceOfSatisfying(GeocodingException.class, e -> assertThat(e.status()).isEqualTo(302));
+        } finally {
+            redirecting.stop(0);
+            target.stop(0);
+        }
+    }
+
+    @Test
+    void refusesAReplyBiggerThanAnyRealOne() throws Exception {
+        byte[] huge = ("[" + "{\"lat\":\"1\",\"lon\":\"2\"},".repeat(5000) + "{}]").getBytes(StandardCharsets.UTF_8);
+        HttpServer big = server(200, null, huge);
+        try {
+            assertThatThrownBy(() -> geocoder(base(big), null).find("MG Road, Pune"))
+                    .isInstanceOf(GeocodingException.class)
+                    .hasMessageContaining("over " + NominatimGeocoder.MAX_REPLY_BYTES);
+        } finally {
+            big.stop(0);
+        }
     }
 
     @Test

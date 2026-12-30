@@ -7,6 +7,7 @@ import com.eventora.media.MediaDtos.VendorMediaDto;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import java.time.Duration;
 import java.util.Arrays;
@@ -44,6 +45,7 @@ public class MediaController {
     private static final CacheControl FOREVER = CacheControl.maxAge(Duration.ofDays(365)).cachePublic().immutable();
 
     private final MediaService mediaService;
+    private final PhotoUploadGate uploadGate;
 
     @GetMapping("/api/vendors/me/media")
     @SecurityRequirement(name = "bearer")
@@ -57,8 +59,10 @@ public class MediaController {
     @SecurityRequirement(name = "bearer")
     @Operation(summary = "Upload a photo (JPEG, PNG or WebP, at most 5 MB; metadata such as GPS is removed)")
     public ApiResponse<VendorMediaDto> upload(AuthUser user, @RequestPart("file") MultipartFile file,
-                                              @RequestParam(name = "caption", required = false) String caption) {
-        return ApiResponse.ok(mediaService.upload(user.id(), file, caption), "Photo added.");
+                                              @RequestParam(name = "caption", required = false) String caption,
+                                              HttpServletResponse response) {
+        VendorMediaDto saved = uploadGate.run(user.id(), response, () -> mediaService.upload(user.id(), file, caption));
+        return ApiResponse.ok(saved, "Photo added.");
     }
 
     @PatchMapping("/api/vendors/me/media/{id}")

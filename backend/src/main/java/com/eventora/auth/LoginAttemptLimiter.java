@@ -42,8 +42,12 @@ public class LoginAttemptLimiter {
 
     public void recordFailure(String key) {
         Instant now = clock.instant();
-        if (attempts.size() > MAX_TRACKED_KEYS) {
+        if (attempts.size() >= MAX_TRACKED_KEYS) {
             attempts.values().removeIf(a -> a.expired(now, properties.window()));
+            if (attempts.size() >= MAX_TRACKED_KEYS) {
+                // Every window still running: forget them rather than let the table grow without bound.
+                attempts.clear();
+            }
         }
         attempts.compute(key, (k, current) -> current == null || current.expired(now, properties.window())
                 ? new Attempts(now, 1)

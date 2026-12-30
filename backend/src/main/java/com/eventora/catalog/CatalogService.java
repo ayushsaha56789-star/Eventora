@@ -35,7 +35,7 @@ public class CatalogService {
 
     public EventCategoryDetailDto eventCategory(String code) {
         EventCategory category = eventCategories.findByCodeAndActiveTrue(code)
-                .orElseThrow(() -> ApiException.notFound("Event category '" + code + "'"));
+                .orElseThrow(() -> ApiException.notFound("Event category"));
         List<SuggestedServiceDto> services = suggestedServices
                 .findAllByEventCategoryIdOrderBySortOrderAsc(category.getId()).stream()
                 .map(SuggestedServiceDto::from)

@@ -3,6 +3,7 @@ package com.eventora.geocoding;
 import com.eventora.config.GeocodingProperties;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.io.IOException;
+import java.io.InputStream;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.net.URI;
@@ -22,6 +23,9 @@ import tools.jackson.databind.json.JsonMapper;
  * Looks an address up with OpenStreetMap Nominatim's search ({@code format=jsonv2}, best match only).
  * The request carries the address text and nothing else about the vendor: no name, no account, no
  * contact details. Pacing (one request a second) is the caller's job: see {@link GeocodingQueue}.
+ *
+ * <p>Redirects aren't followed, so the request only ever goes to the configured address, and a
+ * reply is read up to {@value #MAX_REPLY_BYTES} bytes (one place in jsonv2 is about 1 KB).
  */
 public class NominatimGeocoder implements Geocoder {
 
@@ -29,6 +33,7 @@ public class NominatimGeocoder implements Geocoder {
     private static final int SCALE = 6;
     private static final BigDecimal LAT_LIMIT = BigDecimal.valueOf(90);
     private static final BigDecimal LNG_LIMIT = BigDecimal.valueOf(180);
+    static final int MAX_REPLY_BYTES = 64 * 1024;
     private static final Pattern DECIMAL = Pattern.compile("-?\\d{1,3}(\\.\\d{1,15})?");
 
     private final GeocodingProperties properties;
@@ -40,7 +45,7 @@ public class NominatimGeocoder implements Geocoder {
         this.json = json;
         this.http = HttpClient.newBuilder()
                 .connectTimeout(properties.timeout())
-                .followRedirects(HttpClient.Redirect.NORMAL)
+                .followRedirects(HttpClient.Redirect.NEVER)
                 .build();
     }
 
@@ -57,19 +62,27 @@ public class NominatimGeocoder implements Geocoder {
                 .header("Accept-Language", "en")
                 .GET()
                 .build();
-        HttpResponse<String> response;
+        int status;
+        byte[] body;
         try {
-            response = http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            HttpResponse<InputStream> response = http.send(request, HttpResponse.BodyHandlers.ofInputStream());
+            status = response.statusCode();
+            try (InputStream in = response.body()) {
+                body = status == 200 ? in.readNBytes(MAX_REPLY_BYTES + 1) : new byte[0];
+            }
         } catch (IOException e) {
             throw new GeocodingException("The geocoding service could not be reached (" + e.getClass().getSimpleName() + ")", 0, e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new GeocodingException("Geocoding was interrupted", 0, e);
         }
-        if (response.statusCode() != 200) {
-            throw new GeocodingException("The geocoding service answered HTTP " + response.statusCode(), response.statusCode(), null);
+        if (status != 200) {
+            throw new GeocodingException("The geocoding service answered HTTP " + status, status, null);
         }
-        return parse(response.body());
+        if (body.length > MAX_REPLY_BYTES) {
+            throw new GeocodingException("The geocoding service sent a reply over " + MAX_REPLY_BYTES + " bytes", 200, null);
+        }
+        return parse(new String(body, StandardCharsets.UTF_8));
     }
 
     /** The search address: {@code q}, the format, one result, and the countries to search. */

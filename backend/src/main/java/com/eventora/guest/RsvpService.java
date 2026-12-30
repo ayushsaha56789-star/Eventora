@@ -75,7 +75,7 @@ public class RsvpService {
         RsvpInvitationDto i = invitation(event);
         return calendar.invitationCalendar(event,
                 new CalendarService.Invite(i.title(), i.hostNames(), i.message(), i.dressCode(), i.venueText()),
-                language);
+                language, RsvpTokens.calendarUid(token));
     }
 
     public static String guestListLink(Long eventId) {

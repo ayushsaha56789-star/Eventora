@@ -75,6 +75,24 @@ class JwtConfigTest {
                 .isInstanceOf(JwtValidationException.class);
     }
 
+    @Test
+    void decoderRejectsTokensWithoutAnExpiryTime() {
+        JwtProperties properties = props(GOOD_SECRET, false);
+        SecretKey key = config.jwtSigningKey(properties);
+        JwtClaimsSet claims = JwtClaimsSet.builder()
+                .issuer("eventora")
+                .subject("42")
+                .issuedAt(Instant.now())
+                .claim("role", "CUSTOMER")
+                .build();
+        String forever = config.jwtEncoder(key)
+                .encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims))
+                .getTokenValue();
+
+        assertThatThrownBy(() -> config.jwtDecoder(key, properties).decode(forever))
+                .isInstanceOf(JwtValidationException.class);
+    }
+
     private static JwtProperties props(String secret, boolean allowGenerated) {
         return new JwtProperties(secret, Duration.ofHours(8), "eventora", allowGenerated);
     }

@@ -11,6 +11,10 @@ eventora:
     refresh:
       # Local runs use plain http, where a Secure cookie would not be sent.
       cookie-secure: ${EVENTORA_COOKIE_SECURE:false}
+    # Local runs and the browser tests sign up and sign in many times from one address.
+    address-limits:
+      max-sign-ups: 1000
+      max-sign-ins: 1000
 
 logging:
   level:

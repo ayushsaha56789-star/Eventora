@@ -50,7 +50,7 @@ public class CalendarService {
         String location = location(event.getVenueAddress(), event.getCity());
 
         IcsWriter ics = new IcsWriter(event.getTitle(), clock.instant());
-        addEvent(ics, event, event.getTitle(),
+        addEvent(ics, "event-" + event.getId() + "@eventora", event, event.getTitle(),
                 join(event.getDescription(), TEXT.getMessage("event.footer", null, locale)), location);
         for (Booking b : bookings.findByEventIdAndStatusInOrderByStartAtAscIdAsc(eventId, SHOWN)) {
             String vendor = b.getVendorProfile().getBusinessName();
@@ -78,8 +78,7 @@ public class CalendarService {
      * Adds the event at its date and time (India time); without a start time it is all day, and
      * without an end time it runs to midnight.
      */
-    static void addEvent(IcsWriter ics, Event event, String summary, String description, String location) {
-        String uid = "event-" + event.getId() + "@eventora";
+    static void addEvent(IcsWriter ics, String uid, Event event, String summary, String description, String location) {
         Details details = new Details(summary, description, location, false);
         if (event.getStartTime() == null) {
             ics.allDay(uid, event.getEventDate(), event.getEventDate(), details);
@@ -93,16 +92,17 @@ public class CalendarService {
 
     /**
      * The calendar file a guest downloads from their RSVP page: only the event, described by the
-     * invitation. It carries no bookings, tasks or anything else about the host's plans.
+     * invitation. It carries no bookings, tasks or anything else about the host's plans, and
+     * {@code uid} (from the guest's link) doesn't show the event's id.
      */
-    public String invitationCalendar(Event event, Invite invite, String language) {
+    public String invitationCalendar(Event event, Invite invite, String language, String uid) {
         Locale locale = locale(language);
         IcsWriter ics = new IcsWriter(invite.title(), clock.instant());
         String hosts = blank(invite.hosts()) ? null
                 : TEXT.getMessage("rsvp.hosts", new Object[] {invite.hosts().strip()}, locale);
         String dressCode = blank(invite.dressCode()) ? null
                 : TEXT.getMessage("rsvp.dressCode", new Object[] {invite.dressCode().strip()}, locale);
-        addEvent(ics, event, invite.title(), join(hosts, invite.message(), dressCode),
+        addEvent(ics, uid, event, invite.title(), join(hosts, invite.message(), dressCode),
                 blank(invite.venue()) ? event.getCity() : invite.venue());
         return ics.finish();
     }

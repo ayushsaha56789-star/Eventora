@@ -220,6 +220,7 @@ public class BudgetService {
 
     public ExpenseDto addExpense(Long userId, Long eventId, ExpenseRequest request) {
         EventMember editor = access.editor(userId, eventId);
+        access.lock(editor.getEvent()); // so parallel adds can't all pass the count together
         if (expenses.countByEventId(eventId) >= MAX_EXPENSES) {
             throw ApiException.conflict("EXPENSES_LIMIT", "An event can have up to " + MAX_EXPENSES + " expenses.");
         }
