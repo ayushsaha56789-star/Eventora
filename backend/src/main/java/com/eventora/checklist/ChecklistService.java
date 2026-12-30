@@ -37,6 +37,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class ChecklistService {
 
     public static final int MAX_TASKS = 300;
+    static final int TITLE_MAX = 160;
+    static final int NOTE_MAX = 500;
 
     /** Open first; then by due date (none last), higher priority, oldest. Done tasks at the end. */
     static final Comparator<ChecklistTask> ORDER = Comparator.comparing(ChecklistTask::isDone)
@@ -117,6 +119,53 @@ public class ChecklistService {
         return new SuggestedResultDto(added.size(), build(editor));
     }
 
+    /**
+     * A task the assistant suggested. {@code daysBefore} null means no due date; {@code serviceCode}
+     * is ignored when the service type no longer exists.
+     */
+    public record AssistantTask(String title, String note, Integer daysBefore, TaskPriority priority,
+                                String serviceCode) {
+    }
+
+    /**
+     * Adds the assistant's checklist. Like {@link #addSuggested}, a task whose title is already on the
+     * checklist (in any case) is skipped. Due dates are counted back from the event date and kept
+     * between today and the event. Returns how many tasks were added.
+     */
+    public int addFromAssistant(Long userId, Long eventId, List<AssistantTask> items) {
+        EventMember editor = access.editor(userId, eventId);
+        Event event = editor.getEvent();
+        List<ChecklistTask> existing = tasks.findByEventId(eventId);
+        Set<String> titles = new HashSet<>();
+        existing.forEach(t -> titles.add(key(t.getTitle())));
+        LocalDate today = today();
+
+        List<ChecklistTask> added = new ArrayList<>();
+        for (AssistantTask item : items) {
+            String title = item.title() == null ? "" : cut(item.title().strip(), TITLE_MAX);
+            if (title.isEmpty() || !titles.add(key(title))) {
+                continue;
+            }
+            ChecklistTask t = new ChecklistTask(event, title, true);
+            String note = item.note() == null || item.note().isBlank() ? null : cut(item.note().strip(), NOTE_MAX);
+            t.setNote(note);
+            if (item.daysBefore() != null) {
+                t.setDueDate(ChecklistPlanner.clamp(event.getEventDate().minusDays(Math.max(0, item.daysBefore())),
+                        event.getEventDate(), today));
+            }
+            t.setPriority(item.priority() == null ? TaskPriority.MEDIUM : item.priority());
+            if (item.serviceCode() != null && !item.serviceCode().isBlank()) {
+                vendorCategories.findByCodeAndActiveTrue(item.serviceCode().strip()).ifPresent(t::setVendorCategory);
+            }
+            added.add(t);
+        }
+        if (existing.size() + added.size() > MAX_TASKS) {
+            throw limit();
+        }
+        tasks.saveAllAndFlush(added);
+        return added.size();
+    }
+
     /** Open and overdue task counts for the event overview. */
     @Transactional(readOnly = true)
     public SummaryDto summary(Long eventId) {
@@ -181,6 +230,14 @@ public class ChecklistService {
 
     private LocalDate today() {
         return IndiaTime.today(clock);
+    }
+
+    private static String cut(String text, int max) {
+        if (text.length() <= max) {
+            return text;
+        }
+        int end = Character.isHighSurrogate(text.charAt(max - 2)) ? max - 2 : max - 1;
+        return text.substring(0, end).stripTrailing() + "…";
     }
 
     private static String key(String title) {

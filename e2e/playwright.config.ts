@@ -59,7 +59,9 @@ export default defineConfig({
       command: `${mvnw} -B -ntp -q spring-boot:test-run`,
       cwd: '../backend',
       url: `http://127.0.0.1:${apiPort}/actuator/health`,
-      env: { SERVER_PORT: String(apiPort), MAVEN_OPTS: process.env.MAVEN_OPTS ?? '-Xmx384m' },
+      // EVENTORA_AI_DAILY_LIMIT=0 keeps the AI assistant's model off, so the tests never call
+      // Google even when a Gemini key is set on this machine (assistant.spec.ts).
+      env: { SERVER_PORT: String(apiPort), EVENTORA_AI_DAILY_LIMIT: '0', MAVEN_OPTS: process.env.MAVEN_OPTS ?? '-Xmx384m' },
       timeout: 300_000,
       reuseExistingServer: !ci,
       stdout: 'ignore',

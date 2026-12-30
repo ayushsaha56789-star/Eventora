@@ -90,8 +90,9 @@ Each guest's reply is kept on their own row, through their private RSVP link, so
 |---|---|---|---|---|
 | 22 | `reviews` (Review, V12) | booking_id (NOT NULL), vendor_profile_id, customer_id, rating, title, body, status (PUBLISHED/FLAGGED/HIDDEN), reply_body, reply_created_at, reply_updated_at, is_demo | `UNIQUE(booking_id)`, `CHECK rating BETWEEN 1 AND 5`, `CHECK` a body of 20 to 2000 characters, `CHECK` the status, `CHECK` that a reply has both times; index(vendor_profile_id, created_at DESC, id DESC), index(customer_id).<br>Verified by construction: only the booking's customer can write one, once the booking is COMPLETED. FLAGGED is still shown; HIDDEN is not shown and not counted in `vendor_profiles.rating_avg` and `review_count`, which are worked out in the same transaction as each change | ✅ |
 | 23 | `notifications` (Notification, V6) | user_id, type, title, body, link, booking_id, read_at; email_state (PENDING/SENT/SKIPPED/FAILED), email_attempts, email_next_at, emailed_at (V10, the email outbox: [EMAIL.md](EMAIL.md)) | index(user_id, created_at DESC, id DESC), partial index on unread rows, partial index on emails waiting (`email_state = 'PENDING'`); `CHECK` that a waiting email has a time and only a sent one has `emailed_at` | ✅ |
-| 24 | `ai_conversations` (AIConversation) | user_id, event_id, title | index(user_id) | P6 |
-| — | `ai_messages` | conversation_id, role (USER/ASSISTANT), content, structured_json JSONB, action, model, tokens_in, tokens_out, cached, created_at | index(conversation_id, created_at) | P6 |
+| 24 | `ai_conversations` (AiConversation, V16) | user_id, event_id (null: a general chat, or the event was deleted), title (from the first question, at most 80 characters), message_count, last_message_at | `CHECK` a title that isn't blank, `CHECK message_count BETWEEN 0 AND 100`; index(user_id, last_message_at DESC, id DESC), partial index(event_id). The user cascades; deleting the event keeps the chat without its link | ✅ |
+| — | `ai_messages` (AiMessage, V16) | conversation_id, role (USER/ASSISTANT), content, action (the quick tool), result_json (a quick tool's structured answer, as text), source (AI/FALLBACK), applied_at | `CHECK`s: the role and action, content up to 4000 characters, only answers have a source, only quick tool answers have a result, only a checklist answer can be applied; index(conversation_id, id). Cascades with its chat | ✅ |
+| — | `ai_usage` (V16) | user_id, day (India time), used | `PRIMARY KEY(user_id, day)`, `CHECK used >= 0`. The model's answers per customer per day: a slot is taken before the model is asked and given back when no answer came | ✅ |
 | 25 | `admin_activity_logs` (AdminActivityLog) | admin_id, action, target_type, target_id, details JSONB, ip_address, created_at | index(admin_id, created_at), index(target_type, target_id) | P7 |
 | — | `complaints` | raised_by, booking_id, vendor_profile_id, subject, description, status (OPEN/IN_REVIEW/RESOLVED/CLOSED), assigned_admin_id, resolution | index(status) | P7 |
 | — | `platform_settings` | key (PK), value, description, updated_by | — | P7 |
@@ -151,7 +152,9 @@ erDiagram
   bookings ||--o| reviews : "reviewed by"
   vendor_profiles ||--o{ reviews : receives
   users ||--o{ ai_conversations : chats
+  events |o..o{ ai_conversations : "about (set null)"
   ai_conversations ||--o{ ai_messages : contains
+  users ||--o{ ai_usage : "answers per day"
   users ||--o{ admin_activity_logs : "performs (admin)"
   events ||--o{ shortlist_items : shortlists
   vendor_profiles ||--o{ shortlist_items : "put forward"

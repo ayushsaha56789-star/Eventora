@@ -11,8 +11,8 @@ import {
 import { t } from './support/i18n';
 
 /**
- * The frontend is ahead of the committed backend: Phases 6 and 7 have pages whose server part
- * is not merged yet. These tests hold those pages to their promise: each one says plainly
+ * The frontend is ahead of the committed backend: Phase 7 has pages whose server part is not
+ * merged yet. These tests hold those pages to their promise: each one says plainly
  * that it is waiting for the server, sends nothing that would change data, and does not
  * show a made-up result or a misleading error such as "event not found".
  *
@@ -31,7 +31,7 @@ function watchWrites(page: Page): string[] {
   return writes;
 }
 
-/** The "this part isn't on this server yet" state the admin, assistant and complaints pages use. */
+/** The "this part isn't on this server yet" state the admin and complaints pages use. */
 async function expectNotOnServer(page: Page, title: string): Promise<void> {
   await expect(page.getByText(title, { exact: true }).first()).toBeVisible();
 }
@@ -42,11 +42,7 @@ test.describe('pages waiting for their server part', () => {
     await signIn(page, account.email, account.password);
     const writes = watchWrites(page);
 
-    await test.step('assistant', async () => {
-      await page.goto('/app/assistant');
-      await expectNotOnServer(page, t('assistant.notOnServer.title'));
-    });
-
+    // The assistant is live on this server: assistant.spec.ts.
     await test.step('complaints', async () => {
       await page.goto('/app/complaints');
       await expectNotOnServer(page, t('complaints.notOnServer.title'));
@@ -100,8 +96,8 @@ test.describe('pages waiting for their server part', () => {
     const account = await registerCustomer(page.request);
     await signIn(page, account.email, account.password);
 
-    await page.goto('/app/assistant');
-    await expectNotOnServer(page, t('assistant.notOnServer.title'));
+    await page.goto('/app/complaints');
+    await expectNotOnServer(page, t('complaints.notOnServer.title'));
     await expectNoHorizontalOverflow(page);
   });
 });

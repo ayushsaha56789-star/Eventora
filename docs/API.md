@@ -255,28 +255,41 @@ Earlier drafts of this catalogue listed a public `/api/budgets/estimate`, a PDF 
 ## /api/ai
 | Method | Path | Access | Purpose | Status |
 |---|---|---|---|---|
-| GET | `/api/ai/status` | auth | Whether AI is configured and available, and the remaining daily quota | P6 |
-| POST | `/api/ai/chat` | C | Free-form question (with optional `eventId`) | P6 |
-| POST | `/api/ai/actions/{action}` | C | `plan-event`, `create-budget`, `find-vendors`, `suggest-themes`, `create-checklist`, `explain-budget`. Returns validated structured JSON | P6 |
-| GET | `/api/ai/conversations` · `/{id}` | C | History | P6 |
-| DELETE | `/api/ai/conversations/{id}` | C (owner) | Delete one of the user's chats | P6 |
-| POST | `/api/ai/messages/{id}/apply` | C (event editor) | Add a `CHECKLIST` answer's items to its event's checklist, once. Returns `{ added, message }` with `result.appliedAt` set | P6 |
+| GET | `/api/ai/status` | auth | `{ state, chatEnabled, availableActions, dailyLimit, remainingToday, resetsAt }`: whether the model can answer now, and the customer's answers left today | ✅ |
+| POST | `/api/ai/chat` | C | `{ message (1 to 1000 characters), eventId?, conversationId?, language?: en \| hi }`. A free question. Only the model answers it, so it is 503 while the model is off | ✅ |
+| POST | `/api/ai/actions/{action}` | C (event member) | `plan-event`, `create-budget`, `find-vendors`, `suggest-themes`, `create-checklist` or `explain-budget`, with `{ eventId, conversationId?, note? (max 300), language? }`. Always answers: from the model when it can, otherwise from Eventora's own rules (`source: FALLBACK`) | ✅ |
+| GET | `/api/ai/conversations` · `/{id}` | C (owner) | The 50 latest chats, newest first; one chat with its messages, oldest first | ✅ |
+| DELETE | `/api/ai/conversations/{id}` | C (owner) | Delete one of the customer's chats with its messages | ✅ |
+| POST | `/api/ai/messages/{id}/apply` | C (event OWNER or EDITOR) | Add a `CHECKLIST` answer's items to its event's checklist, once, skipping titles already on it. Returns `{ added, message }` with `result.appliedAt` set | ✅ |
 
-The frontend for these is built (`/app/assistant`). Until the endpoints exist, the page shows "not available on this server yet". The shapes it expects are in `frontend/src/app/core/api/ai.models.ts`. In short:
+The model is Google Gemini on its free tier, called from the server only ([generateContent](https://ai.google.dev/api/generate-content) with [structured output](https://ai.google.dev/gemini-api/docs/structured-output)). It is optional: without `GEMINI_API_KEY` the assistant still works, with the quick tools' built-in answers. The page is `/app/assistant`, and the shapes are in `frontend/src/app/core/api/ai.models.ts`. In short:
 
-- `GET /status` returns `{ state: READY | NOT_CONFIGURED | QUOTA_USED | UNAVAILABLE, chatEnabled, availableActions, dailyLimit, remainingToday, resetsAt }`. `availableActions` lists the actions that can answer right now, including those with a built-in fallback when the model is off.
-- Bodies:
-  - chat: `{ message (max 1000), eventId?, conversationId?, language }`.
-  - action: `{ eventId, conversationId?, note? (max 300), language }`.
-- Chat and actions both return `{ conversation, question, answer, status }`. The `answer` is `{ id, role, content, action, result, source: AI | FALLBACK, createdAt }`, and `result.kind` is one of `PLAN`, `BUDGET`, `VENDORS`, `THEMES`, `CHECKLIST` or `BUDGET_EXPLANATION`.
-- Money in `BUDGET` and `BUDGET_EXPLANATION` comes from the budget service, not the model. `VENDORS` picks are real approved vendors (`VendorCard`), and the model only writes the reason.
+- `state`:
+  - `READY`: the model can answer;
+  - `NOT_CONFIGURED`: no key is set on the server, or `EVENTORA_AI_DAILY_LIMIT` is 0;
+  - `QUOTA_USED`: the customer's answers for today are used up, or Google's free-tier limit was reached. `resetsAt` says when it's back: India midnight, or the wait Google asked for;
+  - `UNAVAILABLE`: the last call to Google failed. The server leaves it alone for a minute (`cool-down`) and then tries again.
+
+  `chatEnabled` is true only when `READY`. `availableActions` always lists all six quick tools, because each one has a built-in answer.
+- What the model is sent: the event's type and group, date, city, guest count and budget, the services suggested for that event type, the customer's question or note, and the chat so far. Never the event's title, and never a name, email, phone number or address. Email addresses and phone numbers typed into a question or note become `[email]` and `[phone]` first. The key goes in a header (`x-goog-api-key`), never in a URL or a log.
+- What comes back is checked before it is kept:
+  - the model must answer in JSON that fits the tool's schema. A chat answer that doesn't is `502 AI_BAD_RESPONSE`, and isn't saved or counted; a quick tool uses its built-in answer instead;
+  - markdown is removed and lengths are capped;
+  - Java owns the facts. Money in `BUDGET` and `BUDGET_EXPLANATION` comes from the budget service. `VENDORS` picks are real approved vendors in the event's city (`VendorCard`): the model only chooses among them and writes the reason. Service codes that aren't in the catalog are dropped, and plan and checklist timings are kept between today and the event.
+- Limits:
+  - only the model's answers count: `EVENTORA_AI_DAILY_LIMIT` a customer a day (20 by default, India time). A call that brings no answer is given back;
+  - 60 chat messages and quick tools a customer in 10 minutes, with or without the model (`429 TOO_MANY_REQUESTS` with `Retry-After`);
+  - a chat holds up to 100 messages (`409 AI_CONVERSATION_FULL`). A new chat starts fresh;
+  - a chat stays with the event it started with: another `eventId` is `400` with `fields.eventId`.
+- Chat and quick tools both return `{ conversation, question, answer, status }`. The `answer` is `{ id, role, content, action, result, source: AI | FALLBACK, createdAt }`, and `result.kind` is one of `PLAN`, `BUDGET`, `VENDORS`, `THEMES`, `CHECKLIST` or `BUDGET_EXPLANATION`.
 - Error codes:
-  - `AI_NOT_CONFIGURED` (503)
-  - `AI_UNAVAILABLE` (503)
-  - `AI_ACTION_UNAVAILABLE` (503)
-  - `AI_QUOTA_EXCEEDED` (429)
-  - `AI_ALREADY_APPLIED` (409)
-  - `AI_BAD_RESPONSE` (502)
+  - `AI_NOT_CONFIGURED` (503): chat while the model is off;
+  - `AI_UNAVAILABLE` (503, with `Retry-After`);
+  - `AI_QUOTA_EXCEEDED` (429, with `Retry-After`);
+  - `AI_BAD_RESPONSE` (502);
+  - `AI_CONVERSATION_FULL` (409);
+  - `AI_ALREADY_APPLIED` (409);
+  - `AI_ACTION_UNAVAILABLE` (503) is known to the page but never sent, since every quick tool has a built-in answer.
 
   After a 429 or 503, the page asks for `/status` again.
 

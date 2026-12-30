@@ -9,7 +9,7 @@ The phase plan is in [PROJECT_PLAN.md](PROJECT_PLAN.md#8-phased-implementation-c
 
 A feature is ticked only when it is connected to real application logic and covered by a test or a recorded manual check.
 
-_Last updated: 2026-12-28_
+_Last updated: 2026-12-30_
 
 ---
 
@@ -329,9 +329,9 @@ The vendor sidebar now links every tool, and nothing is "Soon" any more. The con
   - a privacy note.
 
   It shows which tools still work without AI, and it turns chat off when the model isn't available. Built-in answers are labelled "Built-in suggestion (AI is off)". Covered by unit tests for the helpers, the result views and the page.
-- [ ] **Backend not built yet.** `/api/ai/*` doesn't exist, so the page currently shows "The AI assistant isn't available on this server yet". The contract is in `docs/API.md` under `/api/ai`.
-- [ ] Backend-only Gemini calls, structured JSON, quick actions, vendor suggestions grounded in the database
-- [ ] Usage limits, caching, and a fallback when there is no key or the quota is used up
+- [x] **Backend (B6, 2026-12-30).** `/api/ai/*` is on the server: see [Backend phases](#backend-phases-b0-to-b7) and [API.md](API.md#apiai).
+- [x] Backend-only Gemini calls, structured JSON, quick actions, vendor suggestions grounded in the database
+- [x] Usage limits and a fallback when there is no key or the quota is used up. Answers aren't cached: each one depends on the event and the chat so far, and only answers count towards the daily limit
 
 ## Phase 7: Admin dashboard
 
@@ -528,7 +528,16 @@ The plan for the rest of the backend is in [BACKEND_PLAN.md](BACKEND_PLAN.md): e
   - privacy: `AREA` (the default) is rounded to about 1 km on the server, and the map search compares the rounded point. A location is shown only for the address it was looked up for. Demo vendors have none;
   - vendors choose a rough area or the exact spot under "On the map" in the studio profile (a follow-up on top of B2, 2026-12-30): an optional `locationPrecision` on the profile save, kept when left out, with the form recommending a rough area and warning against a home address. 2 new backend tests (351 in total pass) and 3 new frontend unit tests (1,125 in total pass);
   - tests: 52 new backend tests (298 in total pass), with a stub Nominatim server and a fake clock for the one-a-second queue; 5 new frontend unit tests (1,120 in total pass), and the results page test now covers the pin requests.
-- [ ] B6: the AI assistant (product phase 6), migration V16.
+- [x] **B6: the AI assistant (product phase 6), migration V16** (2026-12-30). See [API.md, "/api/ai"](API.md#apiai):
+  - seven endpoints: the status, free chat, six quick tools, past chats (list, open, delete) and adding a checklist answer to the event;
+  - the model is Google Gemini on its free tier, called only from the server with `GEMINI_API_KEY` (optional) and `GEMINI_MODEL` (`gemini-flash-latest` by default). The key goes in a header, never in a URL or a log;
+  - it works without a key: every quick tool has a built-in answer from Eventora's own data (the suggested services, the budget split, approved vendors in the event's city, the checklist planner), marked `FALLBACK`, and free chat says it's off;
+  - privacy: the model gets the event's type, date, city, guest count and budget, never its title or anyone's name, email, phone or address. Emails and phone numbers typed into a question become `[email]` and `[phone]`;
+  - every answer must be JSON that fits a schema. Java keeps the facts: amounts come from the budget service, vendor picks are real approved vendors, unknown services are dropped and timings are kept between today and the event;
+  - limits: 20 answers a customer a day by default (`EVENTORA_AI_DAILY_LIMIT`, India time), counting only the answers that arrived; 60 requests a customer in 10 minutes; 100 messages in a chat. Google's own free-tier limit pauses the model for as long as Google asks, and an outage pauses it for a minute, while the quick tools keep answering;
+  - a checklist answer is added once, by the organiser or an editor, skipping tasks already on the list, with due dates counted back from the event;
+  - Hindi: quick tool answers and the model's replies follow the customer's language;
+  - tests: 27 new backend tests (378 in total pass), including a stub Gemini server for good answers, broken ones, Google's 429 with its wait, an outage, the daily limit and what is sent; a browser test in which a customer, with AI off, gets a built-in checklist, adds it to the event once, finds the chat again after a reload and deletes it, plus the page on a phone. The 1,125 frontend unit tests pass.
 - [ ] B7: final checks against the real server.
 
 ---
@@ -537,7 +546,8 @@ The plan for the rest of the backend is in [BACKEND_PLAN.md](BACKEND_PLAN.md): e
 
 - **A role change or suspension takes up to 15 minutes.** An access token keeps its role until it expires, after 15 minutes. Renewing it reads the account again. The account endpoints re-check suspension in the database on every call.
 - **Staying signed in needs one site.** The refresh cookie is `SameSite=Strict` and goes only to `/api/auth` on the same site, so the frontend and the API must be served from one site (as [DEPLOYMENT.md](DEPLOYMENT.md) describes).
-- **The rate limiters are in memory.** The sign-in limit and the RSVP page's limit reset when the backend restarts and are per instance, which is fine for a single server.
+- **The rate limiters are in memory.** The sign-in limit, the RSVP page's limit, the assistant's 10-minute limit and its pause after a Gemini error reset when the backend restarts and are per instance, which is fine for a single server. The assistant's daily count is in the database.
+- **The AI assistant needs a free Gemini key for real answers.** Without `GEMINI_API_KEY`, the quick tools give built-in answers and free chat is off. The Gemini calls were tested against a stub server that answers as Google's API documents; a real key wasn't used in the tests.
 - **Temporary signing key in `dev`.** In the `dev` profile without `EVENTORA_JWT_SECRET`, a temporary key is generated, so logins end when the backend restarts.
 - **Demo vendor images.** Demo vendor cover images are category photos, not photos of real businesses.
 - **Emails are off unless set up.** Without `EVENTORA_MAIL=smtp` and a mail server, notifications appear only in the app (`dev` writes the emails to the log). Email addresses aren't confirmed when an account is registered, so an account made with someone else's address would email that person until they turn it off. See [EMAIL.md](EMAIL.md#limits).
@@ -546,7 +556,7 @@ The plan for the rest of the backend is in [BACKEND_PLAN.md](BACKEND_PLAN.md): e
 - **Completing a booking.** A vendor can mark a booking complete only once it has started. There is no automatic completion yet.
 - **The rating filter finds no demo vendors.** Ratings come only from verified reviews of completed bookings, and the demo data has none, so the page says so instead of showing invented ratings.
 - **Reviews need a completed booking.** A customer can review only after the vendor marks the booking complete, which is possible once it has started. Reporting a review to admins arrives with B3.
-- **The server parts of Phases 6 and 7 aren't built yet.** The AI assistant, the admin tools (apart from the overview's counts) and complaints say they aren't available on this server, and change nothing.
+- **The server part of Phase 7 isn't built yet.** The admin tools (apart from the overview's counts) and complaints say they aren't available on this server, and change nothing.
 - **Invitation links are shared by hand.** The server sends no invitation email. The organiser copies the link, shown once, and shares it, for example on WhatsApp. A lost link is replaced with a new one.
 - **Joining needs the invited address.** Only the customer account with the email the invitation was sent to can accept it, so a forwarded link is no use to anyone else.
 - **Maps mostly place vendors by city.** Vendor pins need geocoding turned on (off by default), and an approved vendor with an address. Vendors save an address in the studio profile (since B2) and choose there between a rough area and the exact spot, and the demo vendors have none, so the demo shows approximate city areas only. See [MAPS.md](MAPS.md#limits).

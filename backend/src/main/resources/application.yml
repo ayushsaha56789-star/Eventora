@@ -114,6 +114,22 @@ eventora:
     max-views: 120
     max-replies: 30
     window: 10m
+  # The AI assistant (Google Gemini, free tier). Blank key: free chat is off and the quick tools
+  # give their built-in answers. The key stays on the server; it is sent in a header, never logged.
+  ai:
+    gemini-key: ${GEMINI_API_KEY:}
+    # Any Gemini model that can answer in JSON; the default follows Google's latest Flash model.
+    model: ${GEMINI_MODEL:gemini-flash-latest}
+    base-url: https://generativelanguage.googleapis.com
+    timeout: 30s
+    # Model answers per customer per day (India time); 0 turns the model off. Quick tools still
+    # answer once these are used up.
+    daily-limit: ${EVENTORA_AI_DAILY_LIMIT:20}
+    # Questions and quick tools per customer in each window, answered by the model or not.
+    max-requests: 60
+    window: 10m
+    # After a failed call, how long the model is treated as unavailable before it is tried again.
+    cool-down: 60s
 
 springdoc:
   api-docs:

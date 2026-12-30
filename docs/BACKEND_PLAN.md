@@ -19,8 +19,8 @@ The designed version of this plan, and the architecture document it builds on, a
 
 | | |
 |---|---|
-| Live on `main` | Phases 0–5, follow-ups 1–5 and Phase 8: identity, catalog, vendors, favourites, events, bookings, quotations, payment records, booking chat, notifications, emails, UPI, deployment settings, the planning tools (budget, expenses, checklist, guests, RSVP, invitation, calendar files), the vendor studio and verified reviews (B2), planning together (B4) and map pins (B5). **116 endpoints**, migrations V1–V12, V14 and V15. 349 backend tests |
-| To build | Phases 6, 7 and 9: **about 40 endpoints** in three backend phases (B3, B6, B7) |
+| Live on `main` | Phases 0–5, follow-ups 1–5 and Phase 8: identity, catalog, vendors, favourites, events, bookings, quotations, payment records, booking chat, notifications, emails, UPI, deployment settings, the planning tools (budget, expenses, checklist, guests, RSVP, invitation, calendar files), the vendor studio and verified reviews (B2), planning together (B4), map pins (B5) and the AI assistant (B6). **123 endpoints**, migrations V1–V12 and V14–V16. 378 backend tests |
+| To build | Phases 7 and 9: **about 33 endpoints** in two backend phases (B3, B7) |
 
 ## The phases at a glance
 
@@ -32,7 +32,7 @@ The designed version of this plan, and the architecture document it builds on, a
 | B3 | 7 · Admin and complaints | Users, vendor checks, categories, monitoring, moderation, complaints, reports, settings, activity log | 33 | V13 |
 | B4 ✓ | 8 · Planning together | Event team and invitations, shortlist with votes, who paid (done) | 13 | V14 |
 | B5 ✓ | 8 · Maps | Vendor location from the address, map pins (done) | 1 (+1 field) | V15 |
-| B6 | 6 · AI assistant | Optional free AI with fallbacks, a daily quota, saved conversations | 7 | V16 |
+| B6 ✓ | 6 · AI assistant | Optional free AI with fallbacks, a daily quota, saved conversations (done) | 7 | V16 |
 | B7 | 9 · Final checks | Browser tests against the real server, security review, demo data, docs | 0 | – |
 
 The order follows the dependencies:
@@ -295,7 +295,9 @@ The order follows the dependencies:
 
 ---
 
-## B6 · AI assistant (product phase 6)
+## B6 · AI assistant (product phase 6) ✓
+
+_Done on 2026-12-30. What was built is in [PROGRESS.md](PROGRESS.md#backend-phases-b0-to-b7); the contract is in [API.md](API.md#apiai)._
 
 **Goal.** Customers can ask for help planning. It works with no AI at all, and gets better with a free AI key. The contract is in [API.md § /api/ai](API.md#apiai) and `ai.models.ts`.
 
@@ -309,15 +311,15 @@ The order follows the dependencies:
 **Database.** `V16__ai_assistant.sql`: `ai_conversations`, `ai_messages` (role, content, action, result JSON, source `AI`/`FALLBACK`, applied time) and a daily usage count per user.
 
 **Rules.**
-- **Free only.** The model is Google Gemini on its free tier, with a key from Google AI Studio (no card), set as `EVENTORA_AI_GEMINI_KEY`.
+- **Free only.** The model is Google Gemini on its free tier, with a key from Google AI Studio (no card), set as `GEMINI_API_KEY`.
   - With no key, `state` is `NOT_CONFIGURED`. Free chat is off, and every action answers from a built-in fallback (`source: FALLBACK`).
   - The free tier's own rate limits are respected, and a 429 from Google becomes `QUOTA_USED`.
-- **No personal data is sent.** The model gets the event type, city, month, guest count and budget figures, never names, emails, phones or addresses.
+- **No personal data is sent.** The model gets the event type, city, date, guest count and budget figures, never names, emails, phones or addresses.
 - **Java owns the facts.**
   - Money in `BUDGET` and `BUDGET_EXPLANATION` comes from B1's budget service.
   - `VENDORS` picks are real approved vendors from the catalog, and the model only writes the reason.
-  - Every model answer is parsed as JSON against a schema. A bad answer is `502 AI_BAD_RESPONSE`, and is never shown half-parsed.
-- A daily quota per user (a setting from B3, default 20) gives `429 AI_QUOTA_EXCEEDED`, with `resetsAt` at India midnight.
+  - Every model answer is parsed as JSON against a schema, and is never shown half-parsed. A bad chat answer is `502 AI_BAD_RESPONSE`; a quick tool uses its built-in answer instead.
+- A daily quota per user (default 20, `EVENTORA_AI_DAILY_LIMIT`) gives `429 AI_QUOTA_EXCEEDED`, with `resetsAt` at India midnight. It is read through an `AiDailyLimit` bean, so B3 can supply it from a platform setting without changing B6.
 - Applying a `CHECKLIST` answer adds its tasks once (`409 AI_ALREADY_APPLIED`), and only for an event editor.
 - Conversations are private to their owner (404 otherwise). The user can delete one.
 

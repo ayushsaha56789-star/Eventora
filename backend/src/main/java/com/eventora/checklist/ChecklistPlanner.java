@@ -36,7 +36,12 @@ public final class ChecklistPlanner {
     public record Service(VendorCategory category, boolean essential) {
     }
 
-    public record Planned(String title, LocalDate dueDate, TaskPriority priority, VendorCategory category) {
+    /**
+     * {@code step} names the step: "book.<service code>" for a service, else the planning step,
+     * such as "generic.budget". {@code essential} is true for a service the event type needs.
+     */
+    public record Planned(String title, LocalDate dueDate, TaskPriority priority, VendorCategory category,
+                          String step, boolean essential) {
     }
 
     private record Step(String key, int offsetDays, TaskPriority priority) {
@@ -63,19 +68,20 @@ public final class ChecklistPlanner {
                 title = TEXT.getMessage("book.fallback", new Object[] {s.category().getName()}, locale);
             }
             planned.add(new Planned(title, clamp(eventDate.minusDays(lead), eventDate, today),
-                    s.essential() ? TaskPriority.HIGH : TaskPriority.MEDIUM, s.category()));
+                    s.essential() ? TaskPriority.HIGH : TaskPriority.MEDIUM, s.category(), "book." + code,
+                    s.essential()));
         }
         for (Step step : BEFORE.subList(1, BEFORE.size())) {
             planned.add(step(step, eventDate, today, locale));
         }
         planned.add(new Planned(TEXT.getMessage(AFTER.key(), null, locale), eventDate.plusDays(AFTER.offsetDays()),
-                AFTER.priority(), null));
+                AFTER.priority(), null, AFTER.key(), false));
         return List.copyOf(planned);
     }
 
     private static Planned step(Step step, LocalDate eventDate, LocalDate today, Locale locale) {
         return new Planned(TEXT.getMessage(step.key(), null, locale),
-                clamp(eventDate.plusDays(step.offsetDays()), eventDate, today), step.priority(), null);
+                clamp(eventDate.plusDays(step.offsetDays()), eventDate, today), step.priority(), null, step.key(), false);
     }
 
     /** Not before today, not after the event. For an event already past, its own date. */

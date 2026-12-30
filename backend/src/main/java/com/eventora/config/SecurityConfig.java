@@ -90,6 +90,8 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/events/invites/*").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/events/invites/*/decline").permitAll()
                         .requestMatchers("/api/events", "/api/events/**").hasRole("CUSTOMER")
+                        .requestMatchers(HttpMethod.GET, "/api/ai/status").authenticated()
+                        .requestMatchers("/api/ai/**").hasRole("CUSTOMER")
                         .requestMatchers(HttpMethod.POST, "/api/bookings").hasRole("CUSTOMER")
                         .requestMatchers("/api/bookings", "/api/bookings/**").hasAnyRole("CUSTOMER", "VENDOR")
                         .requestMatchers("/api/quotations/**").hasRole("CUSTOMER")

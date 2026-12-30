@@ -175,7 +175,7 @@ The app creates the tables itself the first time it starts. The bookings table n
 
    Every line should say `PASS`. A `WARN` about HSTS means the app doesn't trust Render's proxy (see [Behind a proxy](#behind-a-proxy-the-visitors-address-and-https)). The site still works; tell the maintainers, because the sign-in limit then works less well.
 
-From then on, each push to `main` is deployed once its CI checks pass (`autoDeployTrigger: checksPass`). Settings can be changed later on the service's **Environment** page in Render; secrets belong there, never in the repository.
+From then on, each push to `main` is deployed once its CI checks pass (`autoDeployTrigger: checksPass`). Settings can be changed later on the service's **Environment** page in Render; secrets belong there, never in the repository. To turn on the AI assistant's model, add `GEMINI_API_KEY` there (a free key from Google AI Studio). The assistant works without it, with built-in answers.
 
 ### 3. First steps on the live site
 
@@ -235,7 +235,7 @@ Run the jar with the `prod` profile and real environment variables. Keep secrets
 | `EVENTORA_JWT_EXPIRY` | Optional. How long an access token lasts, `15m` by default. The refresh cookie renews it while the app is in use |
 | `EVENTORA_COOKIE_SECURE` | Leave it unset: the refresh cookie is then HTTPS-only. `false` only to try the `prod` profile over plain HTTP on your own machine |
 | `EVENTORA_MAIL`, `MAIL_*`, `EVENTORA_APP_URL` | Optional notification emails, off by default. See [EMAIL.md](EMAIL.md) |
-| `GEMINI_API_KEY` | Optional. For the AI assistant, once its server part (Phase 6) is merged. Keep it on the server only |
+| `GEMINI_API_KEY` | Optional. A free key from Google AI Studio for the AI assistant's model; without it, the quick tools give built-in answers. Keep it on the server only. `GEMINI_MODEL` and `EVENTORA_AI_DAILY_LIMIT` (20 answers a customer a day) are optional too |
 
 ```bash
 java -Xmx512m -jar target/*.jar

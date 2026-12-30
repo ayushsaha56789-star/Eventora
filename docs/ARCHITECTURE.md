@@ -91,8 +91,8 @@ Eventora/
 │   │   ├── team/                  Phase 8  event team, private invitation links
 │   │   ├── shortlist/             Phase 8  shared shortlist and votes
 │   │   ├── geocoding/             Phase 8  optional address lookup (Nominatim)
-│   │   ├── review/                Phase 5  reviews (B2, to come)
-│   │   └── ai/                    Phase 6  Gemini client, prompts, validation, usage (B6, to come)
+│   │   ├── review/                Phase 5  verified reviews and vendor replies
+│   │   └── ai/                    Phase 6  assistant: Gemini client, quick tools with fallbacks, checks, daily count
 │   ├── src/main/resources/
 │   │   ├── application.yml        env-driven config (no secrets committed)
 │   │   └── db/migration/          Flyway SQL migrations V1..Vn
@@ -187,7 +187,7 @@ Nothing below is required to run Eventora locally. The app checks each optional 
 |---|---|---|---|
 | **PostgreSQL 17** (native install, or the optional Docker image) | Main database | Free, open source | None. Native install on port 5432, or `docker compose up -d db` on port 5433. Tests use an embedded PostgreSQL. |
 | **Docker Desktop** | OPTIONAL: runs PostgreSQL in a container, or tries the one-container image | Free for personal use, education and small businesses | Larger companies (over 250 staff or over $10M revenue) need a paid Docker licence. Alternative: install PostgreSQL natively |
-| **Gemini API** (Phase 6) | AI assistant | Free tier with a quota (requests per minute and per day, which Google changes over time) | Quota runs out → the backend returns a fallback message and the rest of the app keeps working.<br>Free-tier prompts may be used by Google to improve its products, so only event details are sent, never personal data.<br>Backend rate limiter, cache and usage log.<br>The key stays on the backend only. |
+| **Gemini API** (Phase 6) | AI assistant | Free tier with a quota (requests per minute and per day, which Google changes over time) | Optional (`GEMINI_API_KEY`). Without a key, or when a limit is reached, the quick tools answer from Eventora's own data and only free chat is off.<br>Free-tier prompts may be used by Google to improve its products, so only event details are sent, never names, emails, phones or addresses.<br>A daily count per customer in the database (20 answers by default), a 10-minute limit, and a pause for as long as Google asks after its 429.<br>Answers must fit a JSON schema; amounts and vendors come from the database.<br>The key stays on the backend only, in a header. |
 | **OpenStreetMap tiles** (Phase 8) | Map background via Leaflet | Free | The tile usage policy forbids heavy use and bulk downloads, and attribution is required. Fine for development and small demos. Production should use a tile provider's free plan or self-hosted tiles, which is a config change only |
 | **Nominatim geocoding** (Phase 8, B5) | OPTIONAL: an approved vendor's address → a map pin | Free | At most 1 request per second, a valid User-Agent is required, and autocomplete-style use is not allowed. Off by default (`EVENTORA_GEOCODING_ENABLED`). The server looks up an address once per change, from one queue at most once a second, keeps the result and backs off on errors. Vendors can't place the pin by hand. See [MAPS.md](MAPS.md) |
 | **Unsplash / Pexels images** | Marketing and demo photography | Free under their licences | Downloaded, optimised to WebP and stored locally under `frontend/public/images`. Credits are listed in `CREDITS.md`. Unsplash+ (paid) images are excluded |

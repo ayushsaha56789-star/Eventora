@@ -2,7 +2,7 @@
 
 Eventora is an all-in-one event planning and booking platform. Customers plan events (birthdays, weddings, college fests, pujas, office parties and more), find vendors, compare them and book them. Vendors manage their services, packages, availability and bookings. Admins verify vendors and moderate the platform.
 
-> **Status:** the frontend is complete for every phase. The backend on GitHub covers Phases 0 to 5 and Phase 8 (planning together and vendor map pins); the server parts of Phases 6 and 7 are still to come, in the order of [docs/BACKEND_PLAN.md](docs/BACKEND_PLAN.md). A page whose server part isn't merged yet says so ("Next server update") and saves nothing, rather than pretending to work. Details are in [docs/PROGRESS.md](docs/PROGRESS.md) and its [known limitations](docs/PROGRESS.md#known-limitations-current).
+> **Status:** the frontend is complete for every phase. The backend on GitHub covers Phases 0 to 6 and Phase 8 (planning together and vendor map pins); the server part of Phase 7 is still to come, in the order of [docs/BACKEND_PLAN.md](docs/BACKEND_PLAN.md). A page whose server part isn't merged yet says so ("Next server update") and saves nothing, rather than pretending to work. Details are in [docs/PROGRESS.md](docs/PROGRESS.md) and its [known limitations](docs/PROGRESS.md#known-limitations-current).
 
 **Works today, end to end:**
 - signing up and in as a customer, vendor or admin;
@@ -15,10 +15,10 @@ Eventora is an all-in-one event planning and booking platform. Customers plan ev
 - messages between customer and vendor, and in-app notifications;
 - the vendor studio: the business profile, photos (kept in the database, without their location data), services and packages, a calendar to block days off with private notes, earnings worked out on the server, and verified reviews with public replies. Only a customer whose booking is completed can review;
 - the vendor's bookings inbox and the admin overview;
+- the AI assistant: a plan, a budget split, vendor picks, themes and a checklist for an event, which work without AI from Eventora's own data, plus free chat in English or Hindi with an optional free Gemini key;
 - English and Hindi, light and dark themes, and an installable app.
 
 **Built in the frontend, waiting for the server part:**
-- the AI assistant (Phase 6);
 - the admin tools and complaints (Phase 7).
 
 Everything runs locally for free. No paid service, subscription or API key is needed. External services (Gemini AI, email) are optional, and the app keeps working without them.
@@ -151,7 +151,9 @@ All settings live in `.env` (see [.env.example](.env.example)) or in environment
 | `EVENTORA_COOKIE_SECURE` | `true` (`false` in `dev`) | Send the refresh cookie over HTTPS only. Set `false` only for plain-HTTP runs |
 | `EVENTORA_CORS_ORIGINS` | `http://localhost:4200` | Allowed frontend origins (comma-separated) |
 | `EVENTORA_DEMO_DATA` | `true` in `dev` | Load the demo accounts and fictional vendors |
-| `GEMINI_API_KEY` | empty | Optional, Phase 6. The AI assistant is disabled without it |
+| `GEMINI_API_KEY` | empty | Optional. A free key from Google AI Studio turns on the AI assistant's model. Without it, the quick tools give built-in answers and free chat is off |
+| `GEMINI_MODEL` | `gemini-flash-latest` | Optional. The Gemini model the assistant uses |
+| `EVENTORA_AI_DAILY_LIMIT` | `20` | Model answers per customer per day (India time), 0 to 200. `0` turns the model off |
 | `EVENTORA_MAIL` | `off` (`log` in `dev`) | Optional notification emails: `off`, `log` or `smtp`. With `smtp`, also `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` and `EVENTORA_APP_URL`. See [docs/EMAIL.md](docs/EMAIL.md) |
 | `EVENTORA_GEOCODING_ENABLED` | `false` | Optional vendor pins on the maps: looks up approved vendors' addresses with OpenStreetMap Nominatim, one a second at most. Set `EVENTORA_GEOCODING_USER_AGENT` to name your installation. See [docs/MAPS.md](docs/MAPS.md) |
 | `EVENTORA_WEB_DIR` | empty | A folder with the built frontend, for the backend to serve it too. The Docker image sets it. Environment variable only, not read from `.env`. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#the-one-container-image) |
