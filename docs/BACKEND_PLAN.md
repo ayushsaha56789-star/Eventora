@@ -19,8 +19,8 @@ The designed version of this plan, and the architecture document it builds on, a
 
 | | |
 |---|---|
-| Live on `main` | Phases 0–8 and follow-ups 1–5: identity, catalog, vendors, favourites, events, bookings, quotations, payment records, booking chat, notifications, emails, UPI, deployment settings, the planning tools (budget, expenses, checklist, guests, RSVP, invitation, calendar files), the vendor studio and verified reviews (B2), the admin tools, review moderation and complaints (B3), planning together (B4), map pins (B5) and the AI assistant (B6). **156 endpoints**, migrations V1–V16. 403 backend tests |
-| To build | Phase 9: the final checks (B7), with no new endpoints |
+| Live on `main` | Phases 0–8 and follow-ups 1–5: identity, catalog, vendors, favourites, events, bookings, quotations, payment records, booking chat, notifications, emails, UPI, deployment settings, the planning tools (budget, expenses, checklist, guests, RSVP, invitation, calendar files), the vendor studio and verified reviews (B2), the admin tools, review moderation and complaints (B3), planning together (B4), map pins (B5), the AI assistant (B6) and, from B7, changing the password. **157 endpoints**, migrations V1–V16. 419 backend tests |
+| In progress | Phase 9: the final checks (B7). Demo data, browser tests for every new page and the password change are done. The security review, dependency audit and 512 MB check are under way |
 
 ## The phases at a glance
 
@@ -33,7 +33,7 @@ The designed version of this plan, and the architecture document it builds on, a
 | B4 ✓ | 8 · Planning together | Event team and invitations, shortlist with votes, who paid (done) | 13 | V14 |
 | B5 ✓ | 8 · Maps | Vendor location from the address, map pins (done) | 1 (+1 field) | V15 |
 | B6 ✓ | 6 · AI assistant | Optional free AI with fallbacks, a daily quota, saved conversations (done) | 7 | V16 |
-| B7 | 9 · Final checks | Browser tests against the real server, security review, demo data, docs | 0 | – |
+| B7 | 9 · Final checks | Browser tests against the real server, security review, demo data, the password change, docs | 1 | – |
 
 The order follows the dependencies:
 - B3's review moderation needs B2's reviews.
@@ -342,7 +342,7 @@ _Done on 2026-12-30. What was built is in [PROGRESS.md](PROGRESS.md#backend-phas
 
 **Goal.** Prove the whole product works together and is safe to put online for free.
 
-- **Browser tests against the real server.** The Playwright suite runs against the Docker image with the database, not only against mocks. Each new page from B1–B6 gets at least one test of its main path.
+- **Browser tests against the real server.** The Playwright suite runs against the Docker image with the database, not only against mocks. Each new page from B1–B6 gets at least one test of its main path (done: all 66 pass against the real backend and PostgreSQL, started with `./mvnw spring-boot:test-run`).
 - **Security review.** For each module:
   - access checks on every endpoint;
   - rate limits on sign-in, RSVP, invites, complaints and AI;
@@ -351,7 +351,8 @@ _Done on 2026-12-30. What was built is in [PROGRESS.md](PROGRESS.md#backend-phas
   - dependency audit (`./mvnw dependency-check` is free).
 
   The findings and fixes go in [SECURITY.md](SECURITY.md).
-- **Demo data** for the new modules, every row marked `is_demo` and shown as DEMO DATA.
+- **Demo data** for the new modules, shown as DEMO DATA (done). Their tables have no `is_demo` column, so their rows count as demo through the demo event and the demo accounts.
+- **Changing the password** (`PUT /api/users/me/password`, done): the one API.md row still marked planned. It needs the current password, ends every other sign-in and keeps this device signed in.
 - **Memory on 512 MB.** Check the container under the free plan's limits: heap settings, connection pool size and the CDS archive.
 - **Docs.** API.md has every row ✅. PROGRESS.md, README and DEPLOYMENT.md are final, and both PDFs are updated.
 - **Deployment stays the user's call.** Everything is prepared, and nothing is deployed without the user asking.
