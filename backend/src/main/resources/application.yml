@@ -124,7 +124,8 @@ eventora:
     # Any Gemini model that can answer in JSON; the default follows Google's latest Flash model.
     model: ${GEMINI_MODEL:gemini-flash-latest}
     base-url: https://generativelanguage.googleapis.com
-    timeout: 30s
+    # The whole answer, its body included. At most 3 answers are awaited at once (ai/AiCallGate).
+    timeout: 20s
     # Model answers per customer per day (India time); 0 turns the model off. Quick tools still
     # answer once these are used up.
     daily-limit: ${EVENTORA_AI_DAILY_LIMIT:20}

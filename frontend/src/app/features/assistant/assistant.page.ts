@@ -313,8 +313,9 @@ export class AssistantPage {
           if (kind === 'chat' && this.draft() === '') {
             this.draft.set(question);
           }
-          // The quota or the model may have changed under us, so ask again what still works.
-          if (error.status === 429 || error.status === 503) {
+          // The quota or the model may have changed under us (an answer that timed out or
+          // couldn't be used still counts), so ask again what still works.
+          if (error.status === 429 || error.status >= 500) {
             this.statusRes.reload();
           }
         },

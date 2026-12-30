@@ -9,15 +9,23 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Text rules on both sides of the model: what the customer wrote is cleaned before it is sent
- * (contact details taken out, the prompt's own tags removed), and what the model wrote is cleaned
- * before it is shown (one line or short paragraphs, no markdown, cut to a length on a word boundary).
+ * Text rules on both sides of the model: what the customer or a vendor wrote is cleaned before it
+ * is sent (contact details taken out, the prompt's own tags removed), and what the model wrote is
+ * cleaned before it is shown (no links, e-mail addresses or phone numbers, one line or short
+ * paragraphs, no markdown, cut to a length on a word boundary).
  */
 final class AiSanitizer {
 
     private static final Pattern EMAIL = Pattern.compile("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}");
-    /** A run of digits with spaces, dashes or a leading +; a phone number if it has 10 to 13 digits. */
-    private static final Pattern DIGITS = Pattern.compile("\\+?\\d[\\d \\-]{8,18}\\d");
+    /**
+     * A run of digits (any script) with up to two spaces, dots, dashes, slashes or brackets between
+     * them, and a leading + or bracket; a phone number when it has {@link #PHONE_DIGITS} digits or
+     * more. Two numbers side by side count as one: better a long order number hidden than a phone
+     * number sent.
+     */
+    private static final Pattern DIGITS = Pattern.compile("[+(]{0,2}\\p{Nd}(?:[ .\\-/()]{0,2}\\p{Nd})*");
+    private static final int PHONE_DIGITS = 10;
+    private static final Pattern LINK = Pattern.compile("(?i)\\b(?:https?://|www\\.)\\S+");
     private static final Pattern CUSTOMER_TAG = Pattern.compile("(?i)</?\\s*customer\\s*>");
     private static final Pattern CONTROL = Pattern.compile("[\\p{Cntrl}&&[^\n\t]]");
     private static final Pattern BULLET = Pattern.compile("(?m)^[ \t]*(?:[*\\-•]|\\d{1,2}[.)])[ \t]+");
@@ -35,14 +43,29 @@ final class AiSanitizer {
         }
         String out = CUSTOMER_TAG.matcher(text).replaceAll(" ");
         out = EMAIL.matcher(out).replaceAll("[email]");
-        Matcher m = DIGITS.matcher(out);
+        return CONTROL.matcher(phones(out, "[phone]")).replaceAll(" ").strip();
+    }
+
+    /** {@code text} with each phone number replaced by {@code with}. */
+    private static String phones(String text, String with) {
+        Matcher m = DIGITS.matcher(text);
         StringBuilder sb = new StringBuilder();
         while (m.find()) {
-            long digits = m.group().chars().filter(Character::isDigit).count();
-            m.appendReplacement(sb, digits >= 10 && digits <= 13 ? "[phone]" : Matcher.quoteReplacement(m.group()));
+            long digits = m.group().codePoints().filter(Character::isDigit).count();
+            m.appendReplacement(sb, digits >= PHONE_DIGITS ? with : Matcher.quoteReplacement(m.group()));
         }
         m.appendTail(sb);
-        return CONTROL.matcher(sb.toString()).replaceAll(" ").strip();
+        return sb.toString();
+    }
+
+    /**
+     * The model's text without links, e-mail addresses or phone numbers. Customers reach vendors
+     * through Eventora, so an answer never points elsewhere, even if a vendor's tagline asked it to.
+     */
+    private static String withoutContacts(String text) {
+        String out = LINK.matcher(text).replaceAll("");
+        out = EMAIL.matcher(out).replaceAll("");
+        return phones(out, "");
     }
 
     /** One line of the model's text, at most {@code max} characters; null when nothing is left. */
@@ -50,7 +73,8 @@ final class AiSanitizer {
         if (text == null) {
             return null;
         }
-        String out = EMPHASIS.matcher(HEADING.matcher(BULLET.matcher(text).replaceAll("")).replaceAll("")).replaceAll("");
+        String out = BULLET.matcher(text).replaceAll("");
+        out = EMPHASIS.matcher(HEADING.matcher(withoutContacts(out)).replaceAll("")).replaceAll("");
         out = SPACES.matcher(out).replaceAll(" ").strip();
         return out.isEmpty() ? null : cut(out, max);
     }
@@ -84,6 +108,7 @@ final class AiSanitizer {
         String out = CONTROL.matcher(text.replace("\r\n", "\n").replace('\r', '\n')).replaceAll(" ");
         out = HEADING.matcher(out).replaceAll("");
         out = BULLET.matcher(out).replaceAll("• ");
+        out = withoutContacts(out);
         out = EMPHASIS.matcher(out).replaceAll("");
         List<String> kept = new ArrayList<>();
         for (String l : out.split("\n", -1)) {

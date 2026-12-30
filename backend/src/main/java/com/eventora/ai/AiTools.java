@@ -403,10 +403,11 @@ class AiTools {
         VendorsResult fallback = new VendorsResult(f.city(), code,
                 fallbackPicks.stream().map(v -> new VendorPick(v, reason(v, language))).toList());
 
-        StringBuilder list = new StringBuilder("Vendors on Eventora that serve ").append(oneLine(f.city()))
+        StringBuilder list = new StringBuilder("Vendors on Eventora that serve ").append(oneLine(AiSanitizer.forModel(f.city())))
                 .append(" (slug | name | service | rating | starting price | tagline):\n");
         for (VendorCardDto v : candidates.values()) {
-            list.append("- ").append(v.slug()).append(" | ").append(oneLine(v.businessName())).append(" | ")
+            list.append("- ").append(v.slug()).append(" | ").append(oneLine(AiSanitizer.forModel(v.businessName())))
+                    .append(" | ")
                     .append(v.primaryCategory() == null ? "-" : v.primaryCategory().name()).append(" | ")
                     .append(v.reviewCount() == 0 || v.ratingAvg() == null ? "no reviews yet"
                             : v.ratingAvg().stripTrailingZeros().toPlainString() + " from " + v.reviewCount() + " reviews")
@@ -768,7 +769,7 @@ class AiTools {
                 .append("- Date: ").append(f.date()).append(", ")
                 .append(f.daysToGo() >= 0 ? f.daysToGo() + " days from today (" + f.today() + ")"
                         : -f.daysToGo() + " days ago (today is " + f.today() + ")").append('\n')
-                .append("- City: ").append(oneLine(f.city())).append('\n')
+                .append("- City: ").append(oneLine(AiSanitizer.forModel(f.city()))).append('\n')
                 .append("- Guests: ").append(f.guests() == null ? "not set" : f.guests().toString()).append('\n')
                 .append("- Total budget: ").append(money(f.totalBudget())).append('\n');
         if (!f.services().isEmpty()) {

@@ -2,8 +2,10 @@ package com.eventora.ai;
 
 import jakarta.persistence.LockModeType;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -30,6 +32,26 @@ public interface AiConversationRepository extends JpaRepository<AiConversation, 
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("delete from AiConversation c where c.id = :id and c.user.id = :userId")
     int deleteOwned(@Param("id") Long id, @Param("userId") Long userId);
+
+    /**
+     * Deletes the customer's conversations beyond the newest {@code keep}; the database deletes
+     * their messages. Runs after the newest was saved and flushed.
+     */
+    @Modifying(flushAutomatically = true)
+    @Query(value = """
+            DELETE FROM ai_conversations WHERE user_id = :userId AND id NOT IN (
+              SELECT id FROM ai_conversations WHERE user_id = :userId
+              ORDER BY last_message_at DESC, id DESC LIMIT :keep)
+            """, nativeQuery = true)
+    int deleteBeyondNewest(@Param("userId") Long userId, @Param("keep") int keep);
+
+    /** The events among {@code eventIds} that the customer is still an accepted member of. */
+    @Query("""
+            select m.event.id from EventMember m
+            where m.user.id = :userId and m.event.id in :eventIds
+              and m.status = com.eventora.event.MemberStatus.ACCEPTED
+            """)
+    Set<Long> acceptedEventIds(@Param("userId") Long userId, @Param("eventIds") Collection<Long> eventIds);
 
     // ------------------------------------------------------------------ daily count (ai_usage)
 

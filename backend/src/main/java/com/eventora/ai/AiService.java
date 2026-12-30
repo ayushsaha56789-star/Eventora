@@ -31,6 +31,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -46,8 +48,10 @@ import tools.jackson.databind.json.JsonMapper;
  * it can be used and the customer has answers left today, otherwise with their built-in answer.
  *
  * <p>The model is called outside any transaction: one transaction reads what the prompt needs,
- * a second one saves the question and its answer. A model answer is counted against the customer's
- * daily limit before the call and given back when the model sent nothing usable.
+ * a second one saves the question and its answer. At most three calls wait for Google at once, one
+ * per customer ({@link AiCallGate}). A model answer is counted against the customer's daily limit
+ * before the call, and given back only when Google refused the call or never got it: an answer that
+ * can't be used, or one that took too long, still counts ({@link AiModelException#counted()}).
  */
 @Service
 public class AiService {
@@ -58,12 +62,15 @@ public class AiService {
     static final int MAX_MESSAGES = 100;
     /** Earlier messages sent with a chat question. */
     static final int HISTORY = 10;
+    /** Conversations kept per customer: starting another deletes the oldest. The list shows them all. */
+    static final int MAX_CONVERSATIONS = 50;
 
     private static final List<AiAction> ALL_ACTIONS = List.of(AiAction.values());
 
     private final AiProperties properties;
     private final ObjectProvider<AiDailyLimit> dailyLimitOverride;
     private final GeminiModel model;
+    private final AiCallGate gate;
     private final AiTools tools;
     private final AiConversationRepository conversations;
     private final AiMessageRepository messages;
@@ -76,12 +83,13 @@ public class AiService {
     private final TransactionTemplate writeTx;
 
     public AiService(AiProperties properties, ObjectProvider<AiDailyLimit> dailyLimitOverride, GeminiModel model,
-                     AiTools tools, AiConversationRepository conversations, AiMessageRepository messages,
+                     AiCallGate gate, AiTools tools, AiConversationRepository conversations, AiMessageRepository messages,
                      EventAccess access, UserService users, ChecklistService checklist, JsonMapper json, Clock clock,
                      PlatformTransactionManager transactions) {
         this.properties = properties;
         this.dailyLimitOverride = dailyLimitOverride;
         this.model = model;
+        this.gate = gate;
         this.tools = tools;
         this.conversations = conversations;
         this.messages = messages;
@@ -125,6 +133,7 @@ public class AiService {
 
     public ExchangeDto chat(Long userId, ChatRequest request) {
         ChatContext ctx = readTx.execute(s -> {
+            users.requireActive(userId);
             String language = language(userId, request.language());
             Long eventId = request.eventId();
             List<AiPrompt.Turn> history = List.of();
@@ -149,24 +158,23 @@ public class AiService {
             }
         }
         LocalDate day = today();
-        if (conversations.reserveAnswer(userId, day, limit) == 0) {
-            throw quotaUsed(IndiaTime.startOfDay(day.plusDays(1)));
-        }
         String reply;
-        try {
-            reply = tools.reply(model.ask(tools.chat(ctx.facts(), ctx.history(), request.message(), ctx.language())));
-        } catch (AiModelException e) {
-            conversations.releaseAnswer(userId, day);
-            throw switch (e.kind()) {
-                case QUOTA -> quotaUsed(clock.instant().plus(e.retryAfter() == null ? Duration.ofMinutes(1)
-                        : e.retryAfter()));
-                case UNAVAILABLE -> unavailable();
-                case BAD_RESPONSE -> new ApiException(HttpStatus.BAD_GATEWAY, "AI_BAD_RESPONSE",
-                        "The AI's answer couldn't be used. Please try again.");
-            };
-        } catch (RuntimeException e) {
-            conversations.releaseAnswer(userId, day);
-            throw e;
+        try (AiCallGate.Pass pass = gate.enter(userId)) {
+            if (conversations.reserveAnswer(userId, day, limit) == 0) {
+                throw quotaUsed(IndiaTime.startOfDay(day.plusDays(1)));
+            }
+            try {
+                reply = tools.reply(model.ask(tools.chat(ctx.facts(), ctx.history(), request.message(),
+                        ctx.language())));
+            } catch (AiModelException e) {
+                if (!e.counted()) {
+                    conversations.releaseAnswer(userId, day);
+                }
+                throw failed(e);
+            } catch (RuntimeException e) {
+                conversations.releaseAnswer(userId, day);
+                throw e;
+            }
         }
 
         ExchangeDto saved = save(userId, ctx.conversationId(), ctx.eventId(), request.message().strip(), null,
@@ -183,6 +191,7 @@ public class AiService {
         AiAction action = AiAction.fromPath(path).orElseThrow(() -> ApiException.notFound("Quick tool"));
         String note = request.note() == null || request.note().isBlank() ? null : request.note().strip();
         ActionContext ctx = readTx.execute(s -> {
+            users.requireActive(userId);
             String language = language(userId, request.language());
             if (request.conversationId() != null) {
                 sameEvent(ownConversation(userId, request.conversationId()), request.eventId());
@@ -197,15 +206,10 @@ public class AiService {
         AiResult result = draft.fallback();
         Source source = Source.FALLBACK;
         if (draft.prompt() != null && modelReady()) {
-            LocalDate day = today();
-            if (conversations.reserveAnswer(userId, day, dailyLimit()) == 1) {
-                try {
-                    result = Objects.requireNonNull(draft.parser().parse(model.ask(draft.prompt())));
-                    source = Source.AI;
-                } catch (AiModelException | RuntimeException e) {
-                    conversations.releaseAnswer(userId, day);
-                    log.info("AI quick tool {} answered without the model: {}", action.path(), e.getMessage());
-                }
+            AiResult answer = modelAnswer(userId, action, draft);
+            if (answer != null) {
+                result = answer;
+                source = Source.AI;
             }
         }
 
@@ -214,24 +218,66 @@ public class AiService {
         return withStatus(saved, userId);
     }
 
+    /**
+     * The model's answer for a quick tool, or null for its built-in answer: when the AI is busy,
+     * today's answers are used, or the model sent nothing usable.
+     */
+    private AiResult modelAnswer(Long userId, AiAction action, AiTools.Draft draft) {
+        Optional<AiCallGate.Pass> place = gate.tryEnter(userId);
+        if (place.isEmpty()) {
+            log.info("AI quick tool {} answered without the model: the AI is busy", action.path());
+            return null;
+        }
+        try (AiCallGate.Pass pass = place.get()) {
+            LocalDate day = today();
+            if (conversations.reserveAnswer(userId, day, dailyLimit()) == 0) {
+                return null;
+            }
+            String text;
+            try {
+                text = model.ask(draft.prompt());
+            } catch (AiModelException e) {
+                if (!e.counted()) {
+                    conversations.releaseAnswer(userId, day);
+                }
+                log.info("AI quick tool {} answered without the model: {}", action.path(), e.getMessage());
+                return null;
+            } catch (RuntimeException e) {
+                conversations.releaseAnswer(userId, day);
+                log.info("AI quick tool {} answered without the model: {}", action.path(), e.getMessage());
+                return null;
+            }
+            // Google answered, so the answer counts even if it can't be used.
+            try {
+                return Objects.requireNonNull(draft.parser().parse(text));
+            } catch (AiModelException | RuntimeException e) {
+                log.info("AI quick tool {} answered without the model: {}", action.path(), e.getMessage());
+                return null;
+            }
+        }
+    }
+
     // ------------------------------------------------------------------ conversations
 
     @Transactional(readOnly = true)
     public List<ConversationSummaryDto> conversations(Long userId) {
-        return conversations.findTop50ByUserIdOrderByLastMessageAtDescIdDesc(userId).stream()
-                .map(AiService::summary)
-                .toList();
+        users.requireActive(userId);
+        List<AiConversation> list = conversations.findTop50ByUserIdOrderByLastMessageAtDescIdDesc(userId);
+        Set<Long> events = memberOf(userId, list);
+        return list.stream().map(c -> summary(c, events)).toList();
     }
 
     @Transactional(readOnly = true)
     public ConversationDto conversation(Long userId, Long conversationId) {
+        users.requireActive(userId);
         AiConversation conversation = ownConversation(userId, conversationId);
-        return new ConversationDto(summary(conversation),
+        return new ConversationDto(summary(conversation, memberOf(userId, List.of(conversation))),
                 messages.findByConversationIdOrderByIdAsc(conversation.getId()).stream().map(this::dto).toList());
     }
 
     @Transactional
     public void deleteConversation(Long userId, Long conversationId) {
+        users.requireActive(userId);
         if (conversations.deleteOwned(conversationId, userId) == 0) {
             throw ApiException.notFound("Conversation");
         }
@@ -281,7 +327,8 @@ public class AiService {
 
     /**
      * Saves a question and its answer: in the given conversation (checked again, under a lock),
-     * or in a new one titled after the question.
+     * or in a new one titled after the question. A new one deletes the customer's oldest beyond
+     * {@link #MAX_CONVERSATIONS}.
      */
     private ExchangeDto save(Long userId, Long conversationId, Long eventId, String question, AiAction action,
                              String answer, String resultJson, Source source, AiResult result) {
@@ -307,7 +354,11 @@ public class AiService {
             AiMessage a = messages.save(AiMessage.answer(conversation, answer, action, resultJson, source));
             conversation.addExchange(now);
             conversations.flush();
-            return new ExchangeDto(summary(conversation), dto(q), dto(a, result), null);
+            if (conversationId == null) {
+                conversations.deleteBeyondNewest(userId, MAX_CONVERSATIONS);
+            }
+            // The event was checked above: the customer is one of its members.
+            return new ExchangeDto(summary(conversation, null), dto(q), dto(a, result), null);
         });
     }
 
@@ -363,10 +414,23 @@ public class AiService {
         return IndiaTime.today(clock);
     }
 
-    private static ConversationSummaryDto summary(AiConversation c) {
+    /** The events of {@code list} the customer is still an accepted member of. */
+    private Set<Long> memberOf(Long userId, List<AiConversation> list) {
+        List<Long> eventIds = list.stream().map(AiConversation::getEvent).filter(Objects::nonNull)
+                .map(Event::getId).distinct().toList();
+        return eventIds.isEmpty() ? Set.of() : conversations.acceptedEventIds(userId, eventIds);
+    }
+
+    /**
+     * The conversation's event shows only while the customer is still a member of it
+     * ({@code memberOf}; null when that was just checked): someone who left or was removed keeps
+     * the conversation but no longer sees the event's title as it is now.
+     */
+    private static ConversationSummaryDto summary(AiConversation c, Set<Long> memberOf) {
         Event e = c.getEvent();
-        return new ConversationSummaryDto(c.getId(), c.getTitle(), e == null ? null : new EventRefDto(e.getId(),
-                e.getTitle()), c.getMessageCount(), c.getLastMessageAt());
+        EventRefDto event = e == null || (memberOf != null && !memberOf.contains(e.getId())) ? null
+                : new EventRefDto(e.getId(), e.getTitle());
+        return new ConversationSummaryDto(c.getId(), c.getTitle(), event, c.getMessageCount(), c.getLastMessageAt());
     }
 
     private MessageDto dto(AiMessage m) {
@@ -417,6 +481,19 @@ public class AiService {
         long seconds = Math.max(1, Duration.between(clock.instant(), until).toSeconds());
         return new RetryLater(HttpStatus.TOO_MANY_REQUESTS, "AI_QUOTA_EXCEEDED",
                 "You've used today's AI answers. The quick tools still work.", seconds);
+    }
+
+    /** The chat answer to a model call that failed. */
+    private ApiException failed(AiModelException e) {
+        return switch (e.kind()) {
+            case QUOTA -> quotaUsed(clock.instant().plus(e.retryAfter() == null ? Duration.ofMinutes(1)
+                    : e.retryAfter()));
+            case UNAVAILABLE -> unavailable();
+            case TIMEOUT -> new ApiException(HttpStatus.GATEWAY_TIMEOUT, "AI_TIMEOUT",
+                    "The AI took too long to answer. Please try again.");
+            case BAD_RESPONSE -> new ApiException(HttpStatus.BAD_GATEWAY, "AI_BAD_RESPONSE",
+                    "The AI's answer couldn't be used. Please try again.");
+        };
     }
 
     private RetryLater unavailable() {

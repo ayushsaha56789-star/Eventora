@@ -234,6 +234,9 @@
     "AI_ALREADY_APPLIED": "These tasks are already on your checklist.",
     "AI_BAD_RESPONSE": "The AI's answer couldn't be used. Please try again.",
     "AI_CONVERSATION_FULL": "This conversation is full. Start a new one to keep going.",
+    "AI_BUSY": "Many people are asking the AI right now. Please try again in a few seconds.",
+    "AI_IN_PROGRESS": "Your last question is still being answered. Send the next one when it has finished.",
+    "AI_TIMEOUT": "The AI took too long to answer. Please try again.",
     "FILE_TOO_LARGE": "That file is too big. Photos can be up to 5 MB.",
     "MEDIA_LIMIT": "You already have the most photos allowed (24). Delete one to add another.",
     "MEDIA_STORAGE_FULL": "Photo storage on this server is full, so no more photos can be added for now.",
@@ -1997,6 +2000,7 @@
       "send": "Send"
     },
     "privacy": "Only your event's type, city, date, guest count and budget are shared with the AI (Google Gemini), never names, phone numbers or guest lists. Please don't type personal details. Prices, ratings and vendors come from Eventora, not the AI.",
+    "privacyNote": "The AI (Google Gemini) gets your event's type, city, date, guest count and budget, the vendors it may suggest, and your question with the last few messages of this conversation. E-mail addresses and phone numbers are taken out first, and it never gets names or guest lists. Please don't type personal details. Prices, ratings and vendors come from Eventora, not the AI.",
     "history": {
       "title": "Past chats",
       "loadError": "We couldn't load your past chats.",

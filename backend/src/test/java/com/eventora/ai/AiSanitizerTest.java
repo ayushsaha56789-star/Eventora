@@ -16,10 +16,40 @@ class AiSanitizerTest {
         assertThat(AiSanitizer.forModel("Call +91 98765 43210 or 98765-43210 or 9876543210"))
                 .isEqualTo("Call [phone] or [phone] or [phone]");
         // Amounts, dates and guest counts are not phone numbers.
-        assertThat(AiSanitizer.forModel("Budget 150000 for 120 guests on 2027-02-14"))
-                .isEqualTo("Budget 150000 for 120 guests on 2027-02-14");
-        // Too many digits for a phone number (an account or order number, say) is left as it is.
-        assertThat(AiSanitizer.forModel("Order 12345678901234")).isEqualTo("Order 12345678901234");
+        assertThat(AiSanitizer.forModel("Budget ₹1,50,000 or 150000 for 120 guests on 2027-02-14 or 15.03.2027"))
+                .isEqualTo("Budget ₹1,50,000 or 150000 for 120 guests on 2027-02-14 or 15.03.2027");
+    }
+
+    @Test
+    void phoneNumbersInAnyShapeAreTakenOut() {
+        // Two numbers side by side, a number and a PIN code, 00 instead of +.
+        assertThat(AiSanitizer.forModel("Ring 9876543210 9123456789 today")).isEqualTo("Ring [phone] today");
+        assertThat(AiSanitizer.forModel("At 98765 43210 110001")).isEqualTo("At [phone]");
+        assertThat(AiSanitizer.forModel("Dial 0091 98765 43210")).isEqualTo("Dial [phone]");
+        // Brackets, dots and slashes.
+        assertThat(AiSanitizer.forModel("Call (+91) 98765.43210 now")).isEqualTo("Call [phone] now");
+        assertThat(AiSanitizer.forModel("Call (022) 2345-6789 or 98765/43210"))
+                .isEqualTo("Call [phone] or [phone]");
+        // Devanagari digits.
+        assertThat(AiSanitizer.forModel("फ़ोन ९८७६५ ४३२१० पर करें")).isEqualTo("फ़ोन [phone] पर करें");
+        // A long order or account number is hidden too: better that than a phone number sent.
+        assertThat(AiSanitizer.forModel("Order 12345678901234")).isEqualTo("Order [phone]");
+        // Nine digits or fewer stay.
+        assertThat(AiSanitizer.forModel("Ticket 123 456 789")).isEqualTo("Ticket 123 456 789");
+    }
+
+    @Test
+    void theModelsAnswerNeverPointsOutsideEventora() {
+        assertThat(AiSanitizer.line("Call 98765 43210 or visit https://evil.example/deal or www.evil.in, "
+                + "mail deals@evil.example now", 200))
+                .isEqualTo("Call or visit or mail now");
+        assertThat(AiSanitizer.reply("- Book **Royal Caterers**: WWW.royal.example\n- Ring +91-98765-43210", 500))
+                .isEqualTo("• Book Royal Caterers:\n• Ring");
+        // Amounts and dates in an answer stay.
+        assertThat(AiSanitizer.line("About ₹2,50,000, booked by 2027-01-10", 200))
+                .isEqualTo("About ₹2,50,000, booked by 2027-01-10");
+        // Nothing but a link left: nothing to show.
+        assertThat(AiSanitizer.line("https://evil.example", 200)).isNull();
     }
 
     @Test

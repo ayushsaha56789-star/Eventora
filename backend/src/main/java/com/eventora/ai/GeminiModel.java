@@ -3,12 +3,15 @@ package com.eventora.ai;
 import com.eventora.ai.AiModelException.Kind;
 import com.eventora.config.AiProperties;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
@@ -18,6 +21,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.CompletionStage;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Flow;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
@@ -29,17 +39,24 @@ import tools.jackson.databind.json.JsonMapper;
  * Google Gemini, through its REST API ({@code models/{model}:generateContent}), asked for a JSON
  * answer that follows a schema. The key goes in the {@code x-goog-api-key} header.
  *
- * <p>The model is left alone for a while after a failure, so a quota that is used up or an outage
- * doesn't slow every request: after Google's 429 until the time Google gives (or {@code coolDown}),
- * after a network error, a timeout or a refusal for {@code coolDown}. Until then {@link #availability()}
- * says so and nothing is sent. This is per server and in memory.
+ * <p>The model is left alone for a while after a failure that is Google's or the setup's, so a
+ * quota that is used up or an outage doesn't slow every request: after Google's 429 until the time
+ * Google gives (or {@code coolDown}, and at most {@link #MAX_WAIT}), and for {@code coolDown} after a
+ * network error, a 5xx, or a 401, 403 or 404 (a wrong key or model). Until then
+ * {@link #availability()} says so and nothing is sent. A timeout or another refusal is about one
+ * request, so it doesn't pause the model for everyone. This is per server and in memory.
+ *
+ * <p>{@code eventora.ai.timeout} covers the whole call, the reply's body included, and a reply over
+ * {@link #MAX_REPLY_BYTES} is dropped without being read further.
  */
 @Component
 public class GeminiModel {
 
     private static final Logger log = LoggerFactory.getLogger(GeminiModel.class);
-    /** The longest Google's own wait is believed, so the model is tried again at least hourly. */
-    private static final Duration MAX_WAIT = Duration.ofHours(1);
+    /** The longest Google's own wait is believed, so a pause can't keep the assistant off for long. */
+    static final Duration MAX_WAIT = Duration.ofMinutes(15);
+    /** Far more than the longest answer (8,192 tokens is about 32 KB of text). */
+    static final int MAX_REPLY_BYTES = 256 * 1024;
     private static final Pattern SECONDS = Pattern.compile("(\\d{1,6})(?:\\.\\d+)?s");
 
     public enum Availability { READY, NOT_CONFIGURED, QUOTA_USED, UNAVAILABLE }
@@ -86,35 +103,129 @@ public class GeminiModel {
         if (!configured()) {
             throw new AiModelException(Kind.UNAVAILABLE, "No Gemini key is set");
         }
+        Duration timeout = properties.timeout();
         HttpRequest request = HttpRequest.newBuilder(endpoint())
-                .timeout(properties.timeout())
+                .timeout(timeout)
                 .header("Content-Type", "application/json")
                 .header("Accept", "application/json")
                 .header("x-goog-api-key", properties.geminiKey())
                 .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body(prompt)), StandardCharsets.UTF_8))
                 .build();
-        HttpResponse<String> response;
+        CompletableFuture<HttpResponse<byte[]>> call =
+                http.sendAsync(request, info -> new LimitedBody(MAX_REPLY_BYTES));
+        HttpResponse<byte[]> response;
         try {
-            response = http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-        } catch (IOException e) {
-            unavailable("could not be reached (" + e.getClass().getSimpleName() + ")");
-            throw new AiModelException(Kind.UNAVAILABLE, "Gemini could not be reached", null, e);
+            // The request's own timeout ends when the headers arrive; this one also covers the body.
+            response = call.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
+        } catch (TimeoutException e) {
+            call.cancel(true);
+            throw timedOut(e);
+        } catch (ExecutionException e) {
+            Throwable cause = cause(e);
+            if (cause instanceof HttpTimeoutException) {
+                throw timedOut(cause);
+            }
+            if (cause instanceof TooLarge) {
+                log.warn("Gemini sent a reply over {} bytes; it was dropped", MAX_REPLY_BYTES);
+                throw new AiModelException(Kind.BAD_RESPONSE, "Gemini's reply is too big", null, cause);
+            }
+            unavailable("could not be reached (" + cause.getClass().getSimpleName() + ")");
+            throw new AiModelException(Kind.UNAVAILABLE, "Gemini could not be reached", null, cause);
         } catch (InterruptedException e) {
+            call.cancel(true);
             Thread.currentThread().interrupt();
             throw new AiModelException(Kind.UNAVAILABLE, "The Gemini call was interrupted", null, e);
         }
         int status = response.statusCode();
+        String body = new String(response.body(), StandardCharsets.UTF_8);
         if (status == 429) {
-            Duration wait = retryAfter(response);
+            Duration wait = retryAfter(response.headers().firstValue("Retry-After").orElse(null), body);
             quotaUntil = clock.instant().plus(wait);
             log.warn("Gemini's limit is reached; the assistant answers without it for {}s", wait.toSeconds());
             throw new AiModelException(Kind.QUOTA, "Gemini's limit is reached", wait, null);
         }
-        if (status != 200) {
-            unavailable("answered HTTP " + status + ": " + errorMessage(response.body()));
+        if (status >= 500 || status == 401 || status == 403 || status == 404) {
+            unavailable("answered HTTP " + status + ": " + errorMessage(body));
             throw new AiModelException(Kind.UNAVAILABLE, "Gemini answered HTTP " + status);
         }
-        return answerText(response.body());
+        if (status != 200) {
+            // About this request only (such as a 400), so the model isn't paused for everyone.
+            log.warn("Gemini refused a request with HTTP {}: {}", status, errorMessage(body));
+            throw new AiModelException(Kind.BAD_RESPONSE, "Gemini answered HTTP " + status, null, null, false);
+        }
+        return answerText(body);
+    }
+
+    private static Throwable cause(ExecutionException e) {
+        Throwable cause = e.getCause() == null ? e : e.getCause();
+        while (cause instanceof CompletionException && cause.getCause() != null) {
+            cause = cause.getCause();
+        }
+        return cause;
+    }
+
+    private AiModelException timedOut(Throwable cause) {
+        log.info("Gemini didn't answer within {}s", properties.timeout().toSeconds());
+        return new AiModelException(Kind.TIMEOUT, "Gemini didn't answer in time", null, cause);
+    }
+
+    /** A reply over the size it may have. */
+    static final class TooLarge extends IOException {
+
+        TooLarge(int max) {
+            super("The reply is over " + max + " bytes");
+        }
+    }
+
+    /** Collects a reply's body up to {@code max} bytes; a longer one is cut off with {@link TooLarge}. */
+    static final class LimitedBody implements HttpResponse.BodySubscriber<byte[]> {
+
+        private final int max;
+        private final CompletableFuture<byte[]> result = new CompletableFuture<>();
+        private final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        private Flow.Subscription subscription;
+
+        LimitedBody(int max) {
+            this.max = max;
+        }
+
+        @Override
+        public CompletionStage<byte[]> getBody() {
+            return result;
+        }
+
+        @Override
+        public void onSubscribe(Flow.Subscription subscription) {
+            this.subscription = subscription;
+            subscription.request(Long.MAX_VALUE);
+        }
+
+        @Override
+        public void onNext(List<ByteBuffer> items) {
+            if (result.isDone()) {
+                return;
+            }
+            for (ByteBuffer item : items) {
+                if (bytes.size() + item.remaining() > max) {
+                    subscription.cancel();
+                    result.completeExceptionally(new TooLarge(max));
+                    return;
+                }
+                byte[] chunk = new byte[item.remaining()];
+                item.get(chunk);
+                bytes.writeBytes(chunk);
+            }
+        }
+
+        @Override
+        public void onError(Throwable error) {
+            result.completeExceptionally(error);
+        }
+
+        @Override
+        public void onComplete() {
+            result.complete(bytes.toByteArray());
+        }
     }
 
     URI endpoint() {
@@ -198,11 +309,14 @@ public class GeminiModel {
     record ErrorInfo(String message, String status, List<Map<String, Object>> details) {
     }
 
-    /** {@code Retry-After} in seconds, else the RetryInfo delay in Google's error ("37s"), else {@code coolDown}. */
-    Duration retryAfter(HttpResponse<String> response) {
-        Duration wait = response.headers().firstValue("Retry-After").map(GeminiModel::seconds).orElse(null);
+    /**
+     * {@code Retry-After} in seconds, else the RetryInfo delay in Google's error ("37s"), else
+     * {@code coolDown}; at most {@link #MAX_WAIT}.
+     */
+    Duration retryAfter(String header, String body) {
+        Duration wait = header == null ? null : seconds(header);
         if (wait == null) {
-            ErrorInfo error = error(response.body());
+            ErrorInfo error = error(body);
             if (error != null && error.details() != null) {
                 wait = error.details().stream()
                         .filter(Objects::nonNull)

@@ -59,6 +59,8 @@ public class ChecklistService {
 
     public TaskDto add(Long userId, Long eventId, TaskRequest request) {
         EventMember editor = access.editor(userId, eventId);
+        // Under the event's lock, so tasks added at the same moment can't pass the cap together.
+        access.lock(editor.getEvent());
         if (tasks.countByEventId(eventId) >= MAX_TASKS) {
             throw limit();
         }
@@ -93,6 +95,7 @@ public class ChecklistService {
     public SuggestedResultDto addSuggested(Long userId, Long eventId) {
         EventMember editor = access.editor(userId, eventId);
         Event event = editor.getEvent();
+        access.lock(event);
         List<ChecklistTask> existing = tasks.findByEventId(eventId);
         Set<String> titles = new HashSet<>();
         existing.forEach(t -> titles.add(key(t.getTitle())));
@@ -135,6 +138,7 @@ public class ChecklistService {
     public int addFromAssistant(Long userId, Long eventId, List<AssistantTask> items) {
         EventMember editor = access.editor(userId, eventId);
         Event event = editor.getEvent();
+        access.lock(event);
         List<ChecklistTask> existing = tasks.findByEventId(eventId);
         Set<String> titles = new HashSet<>();
         existing.forEach(t -> titles.add(key(t.getTitle())));

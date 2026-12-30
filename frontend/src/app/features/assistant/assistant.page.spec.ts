@@ -240,7 +240,8 @@ describe('AssistantPage', () => {
 
     expect(composer(root).disabled).toBe(false);
     expect(root.textContent).toContain('What should I book first?');
-    expect(root.textContent).toContain('never names, phone numbers or guest lists');
+    expect(root.textContent).toContain('your question with the last few messages of this conversation');
+    expect(root.textContent).toContain('E-mail addresses and phone numbers are taken out first');
   });
 
   it('marks which tools work without the AI and turns free chat off', async () => {
@@ -320,6 +321,39 @@ describe('AssistantPage', () => {
     await render();
     expect(root.textContent).toContain("You've used today's AI questions, so free chat is off for now.");
     expect(composer(root).disabled).toBe(true);
+  });
+
+  it('keeps the question when the AI is busy or too slow, and checks the status again', async () => {
+    create();
+    const root = await load(aiStatus());
+
+    type(root, 'Which caterer?');
+    pressEnter(root);
+    http.expectOne('/api/ai/chat').flush(fail('AI_TIMEOUT', 'Slow'), { status: 504, statusText: 'Gateway Timeout' });
+    fixture.detectChanges();
+    expect(root.textContent).toContain('The AI took too long to answer. Please try again.');
+    expect(composer(root).value).toBe('Which caterer?');
+    http.expectOne('/api/ai/status').flush(ok(aiStatus({ remainingToday: 17 })));
+    await render();
+    expect(root.textContent).toContain('AI questions left today: 17');
+
+    pressEnter(root);
+    http.expectOne('/api/ai/chat').flush(fail('AI_BUSY', 'Busy'), { status: 503, statusText: 'Service Unavailable' });
+    fixture.detectChanges();
+    expect(root.textContent).toContain('Many people are asking the AI right now. Please try again in a few seconds.');
+    expect(composer(root).value).toBe('Which caterer?');
+    http.expectOne('/api/ai/status').flush(ok(aiStatus({ remainingToday: 17 })));
+    await render();
+
+    pressEnter(root);
+    http
+      .expectOne('/api/ai/chat')
+      .flush(fail('AI_IN_PROGRESS', 'Wait'), { status: 429, statusText: 'Too Many Requests' });
+    fixture.detectChanges();
+    expect(root.textContent).toContain('Your last question is still being answered.');
+    http.expectOne('/api/ai/status').flush(ok(aiStatus({ remainingToday: 17 })));
+    await render();
+    expect(composer(root).disabled).toBe(false);
   });
 
   it('runs a quick tool on the picked event with the note and labels a built-in answer', async () => {

@@ -18,7 +18,9 @@ import com.eventora.team.TeamTestSupport;
 import com.jayway.jsonpath.JsonPath;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.ResultActions;
 
 /**
@@ -29,6 +31,9 @@ class AiAssistantIntegrationTest extends TeamTestSupport {
 
     private static final List<String> TOOLS = List.of("plan-event", "create-budget", "find-vendors",
             "suggest-themes", "create-checklist", "explain-budget");
+
+    @Autowired
+    private JdbcTemplate jdbc;
 
     private ResultActions tool(String auth, String tool, String json) throws Exception {
         return postJson("/api/ai/actions/" + tool, auth, json);
@@ -288,5 +293,91 @@ class AiAssistantIntegrationTest extends TeamTestSupport {
         postEmpty("/api/ai/messages/999999999/apply", editor.auth()).andExpect(status().isNotFound());
         getAs(tasks, owner.auth()).andExpect(jsonPath("$.data.tasks", hasSize(items)))
                 .andExpect(jsonPath("$.data.tasks[*].title", not(org.hamcrest.Matchers.hasItem(nullValue()))));
+    }
+
+    @Test
+    void aCustomerKeepsTheirNewestFiftyConversations() throws Exception {
+        Person owner = person("Lata Menon");
+        long event = eventOf(owner);
+        long userId = jdbc.queryForObject("SELECT id FROM users WHERE email = ?", Long.class, owner.email());
+        for (int i = 1; i <= AiService.MAX_CONVERSATIONS; i++) {
+            jdbc.update("""
+                    INSERT INTO ai_conversations (user_id, title, message_count, last_message_at)
+                    VALUES (?, ?, 0, now() - make_interval(days => ?))
+                    """, userId, "Old " + i, i);
+        }
+        long oldest = jdbc.queryForObject("SELECT id FROM ai_conversations WHERE user_id = ? AND title = 'Old 50'",
+                Long.class, userId);
+
+        // A new conversation deletes the oldest.
+        long newest = longAt(tool(owner.auth(), "plan-event", "{\"eventId\":%d}".formatted(event))
+                .andExpect(status().isOk()), "$.data.conversation.id");
+        assertThat(conversationsOf(userId)).isEqualTo(AiService.MAX_CONVERSATIONS);
+        getAs("/api/ai/conversations/" + oldest, owner.auth()).andExpect(status().isNotFound());
+        getAs("/api/ai/conversations", owner.auth())
+                .andExpect(jsonPath("$.data", hasSize(AiService.MAX_CONVERSATIONS)))
+                .andExpect(jsonPath("$.data[0].id").value(newest))
+                .andExpect(jsonPath("$.data[49].title").value("Old 49"));
+
+        // Another question in a conversation the customer has deletes nothing.
+        tool(owner.auth(), "suggest-themes", "{\"eventId\":%d,\"conversationId\":%d}".formatted(event, newest))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.conversation.messageCount").value(4));
+        assertThat(conversationsOf(userId)).isEqualTo(AiService.MAX_CONVERSATIONS);
+        getAs("/api/ai/conversations", owner.auth()).andExpect(jsonPath("$.data[49].title").value("Old 49"));
+    }
+
+    @Test
+    void aSuspendedCustomerCantUseTheAssistant() throws Exception {
+        Person owner = person("Kiran Joshi");
+        long event = eventOf(owner);
+        long conversation = longAt(tool(owner.auth(), "plan-event", "{\"eventId\":%d}".formatted(event))
+                .andExpect(status().isOk()), "$.data.conversation.id");
+        jdbc.update("UPDATE users SET status = 'SUSPENDED' WHERE email = ?", owner.email());
+
+        for (ResultActions refused : List.of(
+                postJson("/api/ai/chat", owner.auth(), "{\"message\":\"Hello\"}"),
+                tool(owner.auth(), "plan-event", "{\"eventId\":%d}".formatted(event)),
+                getAs("/api/ai/conversations", owner.auth()),
+                getAs("/api/ai/conversations/" + conversation, owner.auth()),
+                deleteAs("/api/ai/conversations/" + conversation, owner.auth()))) {
+            refused.andExpect(status().isForbidden()).andExpect(jsonPath("$.error.code").value("ACCOUNT_SUSPENDED"));
+        }
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM ai_conversations WHERE id = ?", Integer.class,
+                conversation)).isOne();
+    }
+
+    @Test
+    void aRemovedMemberKeepsTheirConversationButNoLongerSeesTheEvent() throws Exception {
+        Person owner = person("Rohan Das");
+        Person member = person("Sara Das");
+        long event = eventOf(owner);
+        long memberId = join(owner, event, member, "VIEWER");
+        long conversation = longAt(tool(member.auth(), "plan-event", "{\"eventId\":%d}".formatted(event))
+                .andExpect(status().isOk()), "$.data.conversation.id");
+        getAs("/api/ai/conversations", member.auth()).andExpect(jsonPath("$.data[0].event.id").value(event));
+
+        deleteAs("/api/events/" + event + "/members/" + memberId, owner.auth()).andExpect(status().isOk());
+        jdbc.update("UPDATE events SET title = 'Renamed after Sara left' WHERE id = ?", event);
+
+        getAs("/api/ai/conversations", member.auth())
+                .andExpect(jsonPath("$.data", hasSize(1)))
+                .andExpect(jsonPath("$.data[0].id").value(conversation))
+                .andExpect(jsonPath("$.data[0].event").value(nullValue()));
+        String opened = body(getAs("/api/ai/conversations/" + conversation, member.auth())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.conversation.event").value(nullValue()))
+                .andExpect(jsonPath("$.data.messages", hasSize(2))));
+        assertThat(opened).doesNotContain("Renamed after Sara left");
+        // Nor can they ask about it any more.
+        tool(member.auth(), "plan-event", "{\"eventId\":%d,\"conversationId\":%d}".formatted(event, conversation))
+                .andExpect(status().isNotFound());
+        // The owner, still a member, sees it.
+        tool(owner.auth(), "plan-event", "{\"eventId\":%d}".formatted(event)).andExpect(status().isOk());
+        getAs("/api/ai/conversations", owner.auth()).andExpect(jsonPath("$.data[0].event.id").value(event));
+    }
+
+    private int conversationsOf(long userId) {
+        return jdbc.queryForObject("SELECT count(*) FROM ai_conversations WHERE user_id = ?", Integer.class, userId);
     }
 }

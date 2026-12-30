@@ -22,11 +22,13 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -61,7 +63,12 @@ class AiModelIntegrationTest extends TeamTestSupport {
     private static final AtomicInteger DAILY_LIMIT = new AtomicInteger(20);
     private static final HttpServer GEMINI = start();
 
-    private record Reply(int status, String body, Map<String, String> headers) {
+    /** An answer, sent after {@code delayMillis}. */
+    private record Reply(int status, String body, Map<String, String> headers, long delayMillis) {
+
+        Reply(int status, String body, Map<String, String> headers) {
+            this(status, body, headers, 0);
+        }
     }
 
     private record Call(String method, String path, String query, String key, String body) {
@@ -75,6 +82,9 @@ class AiModelIntegrationTest extends TeamTestSupport {
 
     @Autowired
     private JdbcTemplate jdbc;
+
+    @Autowired
+    private AiCallGate gate;
 
     @TestConfiguration(proxyBeanMethods = false)
     static class Limit {
@@ -92,7 +102,7 @@ class AiModelIntegrationTest extends TeamTestSupport {
         registry.add("eventora.ai.gemini-key", () -> KEY);
         registry.add("eventora.ai.model", () -> MODEL);
         registry.add("eventora.ai.base-url", () -> "http://127.0.0.1:" + GEMINI.getAddress().getPort() + "/");
-        registry.add("eventora.ai.timeout", () -> "5s");
+        registry.add("eventora.ai.timeout", () -> "2s");
         registry.add("eventora.ai.cool-down", () -> "60s");
     }
 
@@ -109,6 +119,14 @@ class AiModelIntegrationTest extends TeamTestSupport {
                     if (reply == null) {
                         reply = new Reply(500, "{\"error\":{\"message\":\"No answer queued\"}}", Map.of());
                     }
+                    if (reply.delayMillis() > 0) {
+                        try {
+                            Thread.sleep(reply.delayMillis());
+                        } catch (InterruptedException e) {
+                            Thread.currentThread().interrupt();
+                            return;
+                        }
+                    }
                     reply.headers().forEach(exchange.getResponseHeaders()::add);
                     exchange.getResponseHeaders().add("Content-Type", "application/json");
                     byte[] out = reply.body().getBytes(StandardCharsets.UTF_8);
@@ -118,6 +136,12 @@ class AiModelIntegrationTest extends TeamTestSupport {
                     }
                 }
             });
+            // A slow answer mustn't hold up the next test's.
+            server.setExecutor(Executors.newCachedThreadPool(r -> {
+                Thread t = new Thread(r, "pretend-gemini");
+                t.setDaemon(true);
+                return t;
+            }));
             server.start();
             return server;
         } catch (IOException e) {
@@ -257,7 +281,7 @@ class AiModelIntegrationTest extends TeamTestSupport {
     }
 
     @Test
-    void anAnswerThatCantBeUsedIsNotCounted() throws Exception {
+    void anAnswerThatCantBeUsedStillCountsButARefusedCallDoesnt() throws Exception {
         Person owner = person("Ravi Kumar");
         long event = eventOf(owner);
 
@@ -277,12 +301,93 @@ class AiModelIntegrationTest extends TeamTestSupport {
         chat(owner.auth(), "{\"message\":\"Ideas?\"}")
                 .andExpect(status().isBadGateway());
 
-        assertThat(CALLS).hasSize(4);
-        // Nothing was saved or counted, and a bad answer doesn't pause the model.
+        // Google refused the request itself (400): not counted.
+        failWith(400, "{\"error\":{\"code\":400,\"message\":\"Invalid argument\"}}", Map.of());
+        chat(owner.auth(), "{\"message\":\"Ideas?\"}")
+                .andExpect(status().isBadGateway())
+                .andExpect(jsonPath("$.error.code").value("AI_BAD_RESPONSE"));
+
+        assertThat(CALLS).hasSize(5);
+        // Nothing was saved. Google worked on the four answers, cut short or not, so they count
+        // (as they do against the project's free quota); none of this pauses the model.
         getAs("/api/ai/conversations", owner.auth()).andExpect(jsonPath("$.data", hasSize(0)));
         aiStatus(owner.auth())
                 .andExpect(jsonPath("$.data.state").value("READY"))
-                .andExpect(jsonPath("$.data.remainingToday").value(20));
+                .andExpect(jsonPath("$.data.remainingToday").value(16));
+    }
+
+    @Test
+    void aSlowOrHugeAnswerStillCountsAndDoesntPauseTheModel() throws Exception {
+        Person owner = person("Neel Gupta");
+        long event = eventOf(owner);
+
+        // Longer than eventora.ai.timeout (2 s here): the customer hears so at once.
+        String late = json.writeValueAsString(Map.of("candidates", List.of(Map.of(
+                "content", Map.of("role", "model", "parts", List.of(Map.of("text",
+                        json.writeValueAsString(Map.of("reply", "Too late."))))),
+                "finishReason", "STOP"))));
+        REPLIES.add(new Reply(200, late, Map.of(), 4_000));
+        long started = System.nanoTime();
+        chat(owner.auth(), "{\"message\":\"Ideas?\",\"eventId\":%d}".formatted(event))
+                .andExpect(status().isGatewayTimeout())
+                .andExpect(jsonPath("$.error.code").value("AI_TIMEOUT"));
+        assertThat(java.time.Duration.ofNanos(System.nanoTime() - started)).isLessThan(java.time.Duration.ofMillis(3_500));
+        aiStatus(owner.auth())
+                .andExpect(jsonPath("$.data.state").value("READY"))
+                .andExpect(jsonPath("$.data.remainingToday").value(19));
+
+        // More than 256 KB: read no further, and don't use it.
+        answer(json.writeValueAsString(Map.of("reply", "word ".repeat(60_000))));
+        chat(owner.auth(), "{\"message\":\"Ideas?\"}")
+                .andExpect(status().isBadGateway())
+                .andExpect(jsonPath("$.error.code").value("AI_BAD_RESPONSE"));
+        // A quick tool answers anyway, from its built-in answer.
+        REPLIES.add(new Reply(200, "{}", Map.of(), 4_000));
+        tool(owner.auth(), "plan-event", event)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.answer.source").value("FALLBACK"))
+                .andExpect(jsonPath("$.data.status.state").value("READY"))
+                .andExpect(jsonPath("$.data.status.remainingToday").value(17));
+        assertThat(CALLS).hasSize(3);
+    }
+
+    @Test
+    void onlyAFewQuestionsWaitForGoogleAtOnce() throws Exception {
+        Person owner = person("Pooja Nair");
+        long event = eventOf(owner);
+        long userId = jdbc.queryForObject("SELECT id FROM users WHERE email = ?", Long.class, owner.email());
+
+        List<AiCallGate.Pass> others = new ArrayList<>();
+        try {
+            for (long i = 1; i <= AiCallGate.MAX_AT_ONCE; i++) {
+                others.add(gate.enter(-i));
+            }
+            // Every place is taken: chat is turned away at once, a quick tool gives its built-in answer.
+            chat(owner.auth(), "{\"message\":\"Ideas?\",\"eventId\":%d}".formatted(event))
+                    .andExpect(status().isServiceUnavailable())
+                    .andExpect(jsonPath("$.error.code").value("AI_BUSY"))
+                    .andExpect(header().string("Retry-After", "10"));
+            tool(owner.auth(), "plan-event", event)
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.answer.source").value("FALLBACK"));
+        } finally {
+            others.forEach(AiCallGate.Pass::close);
+        }
+
+        // One question at a time per customer.
+        try (AiCallGate.Pass asking = gate.enter(userId)) {
+            chat(owner.auth(), "{\"message\":\"Ideas?\"}")
+                    .andExpect(status().isTooManyRequests())
+                    .andExpect(jsonPath("$.error.code").value("AI_IN_PROGRESS"))
+                    .andExpect(header().string("Retry-After", "5"));
+        }
+        // Nothing was sent or counted.
+        assertThat(CALLS).isEmpty();
+        aiStatus(owner.auth()).andExpect(jsonPath("$.data.remainingToday").value(20));
+
+        reply("Now there's room.");
+        chat(owner.auth(), "{\"message\":\"Ideas?\"}").andExpect(status().isOk());
+        assertThat(gate.free()).isEqualTo(AiCallGate.MAX_AT_ONCE);
     }
 
     @Test
@@ -394,23 +499,23 @@ class AiModelIntegrationTest extends TeamTestSupport {
                 .containsExactly("summary", "steps");
         assertThat(sent).contains("- Guests: 80").doesNotContain("Test party", owner.email());
 
-        // An answer that doesn't check out: the built-in plan, and the answer isn't counted.
+        // An answer that doesn't check out: the built-in plan. Google answered, so it counts.
         answer(json.writeValueAsString(Map.of("summary", "Nothing to do.", "steps", List.of())));
         tool(owner.auth(), "plan-event", event)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.answer.source").value("FALLBACK"))
                 .andExpect(jsonPath("$.data.answer.result.steps", hasSize(greaterThanZero())))
-                .andExpect(jsonPath("$.data.status.remainingToday").value(19));
+                .andExpect(jsonPath("$.data.status.remainingToday").value(18));
         answer("{\"summary\": \"cut sh");
         tool(owner.auth(), "plan-event", event)
                 .andExpect(jsonPath("$.data.answer.source").value("FALLBACK"))
-                .andExpect(jsonPath("$.data.status.remainingToday").value(19));
-        // Google down: still an answer, and the model is paused.
+                .andExpect(jsonPath("$.data.status.remainingToday").value(17));
+        // Google down: still an answer, the model is paused, and nothing is counted.
         failWith(500, "{}", Map.of());
         tool(owner.auth(), "plan-event", event)
                 .andExpect(jsonPath("$.data.answer.source").value("FALLBACK"))
                 .andExpect(jsonPath("$.data.status.state").value("UNAVAILABLE"))
-                .andExpect(jsonPath("$.data.status.remainingToday").value(19));
+                .andExpect(jsonPath("$.data.status.remainingToday").value(17));
         assertThat(CALLS).hasSize(4);
 
         getAs("/api/ai/conversations/" + conversation, owner.auth())
