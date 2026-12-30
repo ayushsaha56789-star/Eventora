@@ -2,7 +2,7 @@
 
 Eventora is an all-in-one event planning and booking platform. Customers plan events (birthdays, weddings, college fests, pujas, office parties and more), find vendors, compare them and book them. Vendors manage their services, packages, availability and bookings. Admins verify vendors and moderate the platform.
 
-> **Status:** the frontend is complete for every phase, and the backend on GitHub covers Phases 0 to 8, so every page works against the server. Phase 9, the final checks, comes next, as [docs/BACKEND_PLAN.md](docs/BACKEND_PLAN.md) describes. Details are in [docs/PROGRESS.md](docs/PROGRESS.md) and its [known limitations](docs/PROGRESS.md#known-limitations-current).
+> **Status:** the frontend is complete for every phase, and the backend on GitHub covers Phases 0 to 8, so every page works against the server. Phase 9, the final checks, is under way, as [docs/BACKEND_PLAN.md](docs/BACKEND_PLAN.md) describes: the demo data, the browser tests against the real server and changing the password are done, and the security review, dependency audit and 512 MB check come next. Details are in [docs/PROGRESS.md](docs/PROGRESS.md) and its [known limitations](docs/PROGRESS.md#known-limitations-current).
 
 **Works today, end to end:**
 - signing up and in as a customer, vendor or admin;
@@ -128,7 +128,7 @@ Key documents:
 
 - [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md): requirements, architecture and the phase plan
 - [docs/PROGRESS.md](docs/PROGRESS.md): development progress checklist
-- [docs/BACKEND_PLAN.md](docs/BACKEND_PLAN.md): the backend phases still to build (B0 to B7), with each phase's endpoints, tables, rules and tests
+- [docs/BACKEND_PLAN.md](docs/BACKEND_PLAN.md): the backend phases B0 to B7 (B0 to B6 done, B7 under way), with each phase's endpoints, tables, rules and tests
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): components, security and external services with their free-tier limits
 - [docs/DATABASE.md](docs/DATABASE.md): entities and relationships
 - [docs/API.md](docs/API.md): REST endpoints
@@ -167,6 +167,7 @@ All settings live in `.env` (see [.env.example](.env.example)) or in environment
 - Logins are rate-limited: 5 failures per email and IP address in 15 minutes.
 - "Keep me signed in" keeps a sign-in for 30 days after the app was last used; otherwise it ends when the browser closes. The refresh token is in an `HttpOnly` cookie, and the database stores only its hash.
 - A role change or suspension takes full effect within 15 minutes, when the access token is renewed. The account endpoints re-check suspension on every call.
+- Changing the password (Account, then Security) needs the current password. Other devices are signed out within 15 minutes, when their access token runs out, and this device stays signed in.
 
 More in [docs/SECURITY.md](docs/SECURITY.md). Please report security problems privately, as described there, not in a public issue.
 
