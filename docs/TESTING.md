@@ -54,7 +54,7 @@ The browser tests use the real production build of the frontend against the real
 | `planning-together.spec.ts` | An organiser invites a friend on the Team tab and copies the private link, shown once. The friend opens it in a separate browser, joins and likes an option the organiser added to the shortlist, and both see the votes after a reload. The organiser records the friend as the person who paid an expense, and is notified that they joined. The Team page on a phone |
 | `vendor-studio.spec.ts` | A new vendor saves a tagline, adds a service with a package (its price shows as the starting price), uploads a photo that becomes the cover and is served back, and blocks a day on the calendar; each is checked again after a reload. The earnings and reviews pages open with real (empty) numbers, not a "waiting for the server" panel. Writing a review needs a completed booking, so that part is covered by the backend tests |
 | `assistant.spec.ts` | The AI assistant with the model off (the tests start the backend with `EVENTORA_AI_DAILY_LIMIT=0`, so Google is never called): the page says AI is off and which tools still work, "Make a checklist" gives a built-in answer that is added to the event's checklist once, the chat is found again after a reload and deleted. The page on a phone |
-| `pending-features.spec.ts` | Every page whose server part isn't merged yet (Phase 7) says so plainly and sends nothing that would change data |
+| `admin-tools.spec.ts` | An admin approves a new vendor into the marketplace and later suspends it; suspends an account, which can't sign in until it is reactivated; takes and resolves a customer's complaint, whose answer the customer then reads; saves a setting and puts it back; and every admin page, reviews included, shows this server's data. The complaint form on a phone. Review moderation needs a completed booking, so the backend tests cover it |
 | `accessibility.spec.ts` | axe checks against WCAG 2.1 A and AA on the home, vendor list, vendor profile, sign-in, register, compare, 404 and customer dashboard pages, in light and dark mode. A serious or critical finding fails the test |
 
 Every test also fails if the page logs a JavaScript error or the server answers with a 5xx error (`tests/support/fixtures.ts`). Tests find buttons and headings by the words a user reads, taken from the app's own translation files (`tests/support/i18n.ts`), so a wording change doesn't break them.
@@ -112,7 +112,7 @@ When a test fails, Playwright keeps a trace, a screenshot and the HTML report in
 
 ### What they don't cover
 
-- They run against the **committed backend**. Pages whose backend isn't merged yet (Phase 7) are only checked for saying so honestly. Their full workflows are covered by the frontend unit tests, and will get browser tests when their backend lands.
+- They run against the **committed backend**, where every page now has its server part. The "waiting for its server part" notices are covered by the frontend unit tests only.
 - Only Chromium is tested automatically. Firefox and Safari were not checked by these tests.
 - Answers from the AI model itself aren't part of the browser tests: they need a Gemini key, and are covered by the backend tests against a stub Gemini server (`AiModelIntegrationTest`). Maps (optional, loaded only on request) aren't part of them either.
 - axe finds only some accessibility problems, such as contrast, missing names and labels, and page structure. Using the pages with a keyboard or a screen reader still needs a person.

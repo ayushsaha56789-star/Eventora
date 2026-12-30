@@ -197,7 +197,7 @@ _Last updated: 2026-12-30_
 - [x] Messages between the customer and the vendor on each booking, with unread counts.
 - [x] In-app notifications: list, unread count, mark one or all as read.
 - [x] Public busy days (`GET /api/vendors/{slug}/availability`): confirmed slots and blocked days only, with nothing about customers (AvailabilityIntegrationTest). Vendors block days from their dashboard in Phase 5.
-- [x] Every booking is private to its customer and vendor; anyone else gets 404, and admins are refused for now (their tools come in Phase 7).
+- [x] Every booking is private to its customer and vendor; anyone else gets 404, and admins get 403 (they read every booking in the admin tools, Phase 7).
 - [x] DEMO DATA: the demo customer has a sample event three weeks ahead, with one booking in each of three stages (REQUESTED, QUOTATION_SENT, and CONFIRMED with a sample advance). It is created through the real services, so the history, notifications and totals are real.
 - [x] Backend tests: 106 in total, all passing (`./mvnw verify`).
 
@@ -335,9 +335,25 @@ The vendor sidebar now links every tool, and nothing is "Soon" any more. The con
 
 ## Phase 7: Admin dashboard
 
-### Frontend (built and unit-tested; waits for its backend)
+### Backend (on GitHub since backend phase B3, 2026-12-30)
 
-The admin sidebar now links every admin tool, and the overview has a shortcut to each one plus a "Review now" link when vendors are waiting. The contract is in `docs/API.md` under `/api/admin` and `/api/complaints`. Until an endpoint exists, its page says "This admin tool isn't available on this server yet" and changes nothing. Each page shows only the actions the server allows for each row. After a conflict, it offers a refresh. Rows from demo data are labelled.
+The endpoints are in [API.md](API.md#apiadmin) under `/api/admin` and `/api/complaints`, matching what the pages below already expected.
+
+- [x] **Users.** Every account with search and role and status filters. Suspending needs a reason and ends the account's sign-ins at once (a page already open keeps working until its access token expires, at most 15 minutes); an admin can't change their own account.
+- [x] **Vendor verification.** The queue and the full vendor detail. Approve, reject (with a reason), suspend (with a reason) and reinstate, only in the allowed order. Only approved vendors are in the marketplace. The vendor gets a notification in their language.
+- [x] **Categories.** Add and edit event types and service categories. The code is fixed once created. A category in use can be switched off but not deleted.
+- [x] **Bookings and payments**, read only, with the payment totals. Admins still can't open bookings through `/api/bookings`.
+- [x] **Complaints** from customers and vendors, optionally about one of their own bookings. At most `complaints.maxOpen` open per account. Admins take, resolve (with a note), close or reopen them; the person who raised it is notified when it is resolved or closed.
+- [x] **Review moderation.** A customer or vendor can report a review to the admins once, with a reason, but not their own (`POST /api/reviews/{id}/flag`). A reported review is `FLAGGED` and stays shown. Admins see reported reviews first, with the number of reports and the latest reason, and publish the review again or hide it with a note. Either answer resolves the reports, and the vendor's rating and review count are worked out again at once.
+- [x] **Reports**: sign-ups, bookings, amounts recorded, categories and cities, over 1 to 24 months in India time. Sample data can be left out, and each report says how many sample rows it counted.
+- [x] **Settings**: sign-ups open for customers and for vendors (a closed one answers 403 `REGISTRATION_CLOSED`), the open-complaint limit, and `ai.dailyLimit` (20 to start), the AI assistant's model answers per customer per day, which applies at once. Descriptions in English and Hindi.
+- [x] **Activity log**: every admin change, written in the same transaction, with the admin, the target, the reason or the changes, and the address.
+- [x] Migration `V13__admin_tools.sql`: `complaints`, `review_reports`, `platform_settings` (with the four settings) and `admin_activity_logs`. Only new tables.
+- [x] Tests: 25 new backend tests (403 in total pass, with B6's), each a whole admin, moderation or complaint flow, plus access for every admin endpoint and the AI assistant's limit following its setting. Tests that approve a vendor take it out of the marketplace again afterwards, because other tests count the approved demo vendors. A new browser test file goes through approving and suspending a vendor, suspending and reactivating an account, a complaint from the customer's form to the admin's answer, a setting, and every admin page on this server, reviews included. With B6 also on the server, no page waits for its server part any more, so the "Next server update" browser test file (`pending-features.spec.ts`) was removed.
+
+### Frontend (built and unit-tested)
+
+The admin sidebar now links every admin tool, and the overview has a shortcut to each one plus a "Review now" link when vendors are waiting. The contract is in `docs/API.md` under `/api/admin` and `/api/complaints`. On a server without an endpoint, its page says "This admin tool isn't available on this server yet" and changes nothing. Each page shows only the actions the server allows for each row. After a conflict, it offers a refresh. Rows from demo data are labelled.
 
 - [x] **Users**, `/admin/users`. Every account, with search and role and status filters. Suspend or reactivate with a reason. An admin's own account is marked and has no suspend button.
 - [x] **Vendor verification**, `/admin/vendors` and `/admin/vendors/:id`. The queue, filtered by status, with search. The detail page shows the full profile, bookings by status and the vendor's audit history. Approve, reject, suspend and reinstate, with a reason where one is needed.
@@ -351,7 +367,6 @@ The admin sidebar now links every admin tool, and the overview has a shortcut to
 - [x] **Help & complaints** for customers and vendors, `/app/complaints` and `/vendor/complaints`, linked from both sidebars. A form, with an optional booking, and the list of the user's complaints with their status and the admin's reply. "Report a problem" on each booking page opens the form with that booking chosen.
 - [x] Tests: 897 frontend unit tests pass in total, of which 141 are new for Phase 7. The production build is clean, the first load is 530 kB (budget 600 kB), and English and Hindi have the same keys.
 - [x] Follow-up (23 Dec): a count of one now reads "1 vendor", "1 booking made", "Offered by 1 vendor" and so on, in English and in Hindi (शिकायत, की, मिली), on the eight admin pages that show counts. On a phone the admin search box takes the whole row, and bookings and complaints show a shorter hint inside it with the full text kept as its label, so no hint is cut off at 412 or 1280 px in either language. 10 new unit tests.
-- [ ] **Backend not built yet.** Apart from `GET /api/admin/stats`, the `/api/admin/*` and `/api/complaints*` endpoints don't exist. They will be built when the user moves on to the backend.
 
 ## Phase 8: Advanced polish
 
@@ -513,7 +528,7 @@ The plan for the rest of the backend is in [BACKEND_PLAN.md](BACKEND_PLAN.md): e
   - verified reviews: only the booking's customer, once, after it is COMPLETED; the vendor replies publicly; the rating changes in the same transaction. `FLAGGED` reviews stay shown and `HIDDEN` ones don't count; reporting and hiding are B3's;
   - the vendor's choice of an `EXACT` map pin (`locationPrecision`) came in a small maps follow-up, under B5;
   - tests: 24 new backend tests (349 in total pass); a browser test in which a new vendor saves a tagline, adds a service and a package, uploads a photo, blocks a day, and opens earnings and reviews, each checked after a reload. The 1,122 frontend unit tests pass.
-- [ ] B3: admin and complaints (product phase 7), migration V13.
+- [x] **B3: admin and complaints (product phase 7), migration V13** (2026-12-30). Users, vendor verification, categories, bookings and payments, review moderation, complaints, reports, settings and the activity log: 33 endpoints. `ai.dailyLimit` (20) sets B6's daily limit of model answers. See [Phase 7](#phase-7-admin-dashboard).
 - [x] **B4: planning together (product phase 8), migration V14** (2026-12-28). See [API.md, "Planning together"](API.md#planning-together-phase-8):
   - the event team: the organiser invites someone by email as an editor or a viewer, changes roles, removes people and makes new links; members can leave. At most 20 people an event, the organiser included;
   - private invitation links: 32 random bytes, shown once to the organiser, with only the SHA-256 kept, valid for 14 days; a new link ends the old one. The link's page works signed out and masks the address. Joining needs the customer account the invitation was sent to, and declining needs no account. Both are limited per address like RSVP links, and the organiser gets a notification either way;
@@ -534,7 +549,7 @@ The plan for the rest of the backend is in [BACKEND_PLAN.md](BACKEND_PLAN.md): e
   - it works without a key: every quick tool has a built-in answer from Eventora's own data (the suggested services, the budget split, approved vendors in the event's city, the checklist planner), marked `FALLBACK`, and free chat says it's off;
   - privacy: the model gets the event's type, date, city, guest count and budget, never its title or anyone's name, email, phone or address. Emails and phone numbers typed into a question become `[email]` and `[phone]`;
   - every answer must be JSON that fits a schema. Java keeps the facts: amounts come from the budget service, vendor picks are real approved vendors, unknown services are dropped and timings are kept between today and the event;
-  - limits: 20 answers a customer a day by default (`EVENTORA_AI_DAILY_LIMIT`, India time), counting only the answers that arrived; 60 requests a customer in 10 minutes; 100 messages in a chat. Google's own free-tier limit pauses the model for as long as Google asks, and an outage pauses it for a minute, while the quick tools keep answering;
+  - limits: 20 answers a customer a day to start (the admin setting `ai.dailyLimit` since B3, India time; `EVENTORA_AI_DAILY_LIMIT=0` keeps the model off), counting only the answers that arrived; 60 requests a customer in 10 minutes; 100 messages in a chat. Google's own free-tier limit pauses the model for as long as Google asks, and an outage pauses it for a minute, while the quick tools keep answering;
   - a checklist answer is added once, by the organiser or an editor, skipping tasks already on the list, with due dates counted back from the event;
   - Hindi: quick tool answers and the model's replies follow the customer's language;
   - tests: 27 new backend tests (378 in total pass), including a stub Gemini server for good answers, broken ones, Google's 429 with its wait, an outage, the daily limit and what is sent; a browser test in which a customer, with AI off, gets a built-in checklist, adds it to the event once, finds the chat again after a reload and deletes it, plus the page on a phone. The 1,125 frontend unit tests pass.
@@ -552,11 +567,12 @@ The plan for the rest of the backend is in [BACKEND_PLAN.md](BACKEND_PLAN.md): e
 - **Demo vendor images.** Demo vendor cover images are category photos, not photos of real businesses.
 - **Emails are off unless set up.** Without `EVENTORA_MAIL=smtp` and a mail server, notifications appear only in the app (`dev` writes the emails to the log). Email addresses aren't confirmed when an account is registered, so an account made with someone else's address would email that person until they turn it off. See [EMAIL.md](EMAIL.md#limits).
 - **Payments are records.** No money moves through Eventora and no gateway is connected. A customer can pay a vendor by UPI from the booking page, but that goes from bank to bank outside the app: Eventora can't check it, so it counts once the vendor confirms it.
-- **The UPI panel needs an approved vendor.** Vendors are approved by an admin, and the admin approval endpoints aren't built yet (Phase 7), so new vendors stay pending. Until then the panel appears only for a vendor approved in the database by hand, and never for the demo vendors.
+- **The UPI panel needs an approved vendor.** A new vendor gets it once an admin approves them in the admin tools. The demo vendors never have it.
 - **Completing a booking.** A vendor can mark a booking complete only once it has started. There is no automatic completion yet.
 - **The rating filter finds no demo vendors.** Ratings come only from verified reviews of completed bookings, and the demo data has none, so the page says so instead of showing invented ratings.
-- **Reviews need a completed booking.** A customer can review only after the vendor marks the booking complete, which is possible once it has started. Reporting a review to admins arrives with B3.
-- **The server part of Phase 7 isn't built yet.** The admin tools (apart from the overview's counts) and complaints say they aren't available on this server, and change nothing.
+- **Reviews need a completed booking.** A customer can review only after the vendor marks the booking complete, which is possible once it has started.
+- **Hiding a review sends no notification.** A hidden review just leaves the vendor's page; neither the vendor nor the customer who wrote it gets a message about it.
+- **Reporting a review has no button yet.** The server takes reports (`POST /api/reviews/{id}/flag`) and admins answer them under **Admin → Reviews**, but the review cards don't offer a Report button yet.
 - **Invitation links are shared by hand.** The server sends no invitation email. The organiser copies the link, shown once, and shares it, for example on WhatsApp. A lost link is replaced with a new one.
 - **Joining needs the invited address.** Only the customer account with the email the invitation was sent to can accept it, so a forwarded link is no use to anyone else.
 - **Maps mostly place vendors by city.** Vendor pins need geocoding turned on (off by default), and an approved vendor with an address. Vendors save an address in the studio profile (since B2) and choose there between a rough area and the exact spot, and the demo vendors have none, so the demo shows approximate city areas only. See [MAPS.md](MAPS.md#limits).
@@ -566,7 +582,7 @@ The plan for the rest of the backend is in [BACKEND_PLAN.md](BACKEND_PLAN.md): e
 - **Older notifications stay in English.** Notifications saved before the follow-up "Server text in the reader's language" have no message code, so they are shown as they were written. Error explanations from the server are English too; Hindi pages show their own wording instead.
 - **The service worker needs HTTPS** (or `localhost`) once deployed. Free hosts such as GitHub Pages, Netlify or Render provide it.
 - **Browser tests run in Chromium only**, and cover only what the committed backend supports. Firefox and Safari aren't tested automatically.
-- **Not deployed anywhere.** The one container and the Render and Neon settings are ready and tested locally, but nobody has deployed them yet: that needs the user's own accounts ([DEPLOYMENT.md](DEPLOYMENT.md#free-hosting-render-and-neon-optional)). On the free plans the site sleeps when nobody visits, and the first visit after that can take a few minutes. A new site starts empty: the demo accounts are never loaded in `prod`, an admin is made with one SQL line, and new vendors are approved in the database until the admin approval page exists.
+- **Not deployed anywhere.** The one container and the Render and Neon settings are ready and tested locally, but nobody has deployed them yet: that needs the user's own accounts ([DEPLOYMENT.md](DEPLOYMENT.md#free-hosting-render-and-neon-optional)). On the free plans the site sleeps when nobody visits, and the first visit after that can take a few minutes. A new site starts empty: the demo accounts are never loaded in `prod`, an admin is made with one SQL line, and that admin approves new vendors in the admin tools.
 - **The sign-in limit behind a proxy.** The backend counts failed sign-ins per email and address. With `SERVER_FORWARDHEADERSSTRATEGY=native` (set in `render.yaml`), it reads the visitor's address from a proxy on a private network; tested locally. Whether Render's proxy connects from such an address is only known after the first deploy. If it doesn't, every request has the proxy's address, and someone who knows an account's email can keep it from signing in for up to 15 minutes. See [SECURITY.md](SECURITY.md#open-items).
 - **Security headers for the frontend.** The one-container image sends the Content Security Policy and the other headers itself, with the script hashes worked out at startup. When a separate web server serves the frontend instead, the headers have to be set there: [DEPLOYMENT.md](DEPLOYMENT.md#4-security-headers) has a policy that fits, and its script hashes have to be updated with each build.
 - **The access token is kept in `localStorage`.** A script running on the site could read it and use it until it expires (15 minutes). The refresh token is in an `HttpOnly` cookie that scripts can't read. The app gives scripts no way in, and the Content Security Policy is a second line of defence.

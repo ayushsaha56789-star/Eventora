@@ -58,7 +58,13 @@ public class GlobalExceptionHandler {
             new KnownConstraint("ux_shortlist_items_option", "SHORTLIST_DUPLICATE",
                     "That option is already on the shortlist."),
             new KnownConstraint("ux_reviews_booking", "ALREADY_REVIEWED", "This booking already has your review."),
-            new KnownConstraint("ux_vendor_media_cover", "CONCURRENT_UPDATE", CONCURRENT_UPDATE_MESSAGE));
+            new KnownConstraint("ux_vendor_media_cover", "CONCURRENT_UPDATE", CONCURRENT_UPDATE_MESSAGE),
+            new KnownConstraint("ux_event_categories_code", "CATEGORY_CODE_TAKEN",
+                    "Another category already uses this code."),
+            new KnownConstraint("ux_vendor_categories_code", "CATEGORY_CODE_TAKEN",
+                    "Another category already uses this code."),
+            new KnownConstraint("ux_review_reports_reporter", "ALREADY_REPORTED",
+                    "You have already reported this review. An admin will look at it."));
 
     /** PostgreSQL's SQLSTATE for an exclusion constraint violation. Only bookings use one. */
     private static final String EXCLUSION_VIOLATION = "23P01";

@@ -7,6 +7,7 @@ import com.eventora.auth.AuthDtos.RegisterRequest;
 import com.eventora.catalog.VendorCategory;
 import com.eventora.catalog.VendorCategoryRepository;
 import com.eventora.common.exception.ApiException;
+import com.eventora.setting.PlatformSettings;
 import com.eventora.user.CustomerProfile;
 import com.eventora.user.CustomerProfileRepository;
 import com.eventora.user.Role;
@@ -44,13 +45,15 @@ public class AuthService {
     private final RefreshTokenService refreshTokens;
     private final LoginAttemptLimiter limiter;
     private final Clock clock;
+    private final PlatformSettings settings;
     /** Compared against when the email is unknown, so both failure paths take about the same time. */
     private final String dummyHash;
 
     public AuthService(UserRepository users, CustomerProfileRepository customerProfiles,
                        VendorCategoryRepository vendorCategories, VendorOnboarding vendorOnboarding,
                        PasswordEncoder passwordEncoder, TokenService tokenService, RefreshTokenService refreshTokens,
-                       LoginAttemptLimiter limiter, Clock clock) {
+                       LoginAttemptLimiter limiter, Clock clock,
+                       PlatformSettings settings) {
         this.users = users;
         this.customerProfiles = customerProfiles;
         this.vendorCategories = vendorCategories;
@@ -60,6 +63,7 @@ public class AuthService {
         this.refreshTokens = refreshTokens;
         this.limiter = limiter;
         this.clock = clock;
+        this.settings = settings;
         this.dummyHash = passwordEncoder.encode("not-a-real-password-0");
     }
 
@@ -72,6 +76,11 @@ public class AuthService {
         boolean vendor = request.accountType() == AccountType.VENDOR;
         String city = trimToNull(request.city());
         String businessName = trimToNull(request.businessName());
+        // Admins can pause sign-ups for either account type (platform settings).
+        if (vendor ? !settings.vendorsCanRegister() : !settings.customersCanRegister()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "REGISTRATION_CLOSED",
+                    "New " + (vendor ? "vendor" : "customer") + " sign-ups are closed for now.");
+        }
 
         Map<String, String> errors = new LinkedHashMap<>();
         VendorCategory category = null;

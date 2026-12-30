@@ -186,12 +186,7 @@ From then on, each push to `main` is deployed once its CI checks pass (`autoDepl
   UPDATE users SET role = 'ADMIN' WHERE email = 'you@example.com';
   ```
 
-- **New vendors wait for approval** before customers can find them, and the app has no admin page for approving them yet. Until it does, approve a vendor in the SQL Editor:
-
-  ```sql
-  UPDATE vendor_profiles SET verification_status = 'APPROVED', verified_at = now()
-  WHERE user_id = (SELECT id FROM users WHERE email = 'vendor@example.com');
-  ```
+- **New vendors wait for approval** before customers can find them. Signed in as the admin, approve them under **Admin → Vendors** (`/admin/vendors`).
 
 - **Emails are off.** In-app notifications work without them. To send them, add `EVENTORA_MAIL=smtp` and the `MAIL_*` settings on Render's Environment page ([EMAIL.md](EMAIL.md)). The links in emails use the site's Render address on their own.
 - **Back up the database** now and then (`pg_dump` with the Neon connection string, or Neon's own restore points).
@@ -235,7 +230,7 @@ Run the jar with the `prod` profile and real environment variables. Keep secrets
 | `EVENTORA_JWT_EXPIRY` | Optional. How long an access token lasts, `15m` by default. The refresh cookie renews it while the app is in use |
 | `EVENTORA_COOKIE_SECURE` | Leave it unset: the refresh cookie is then HTTPS-only. `false` only to try the `prod` profile over plain HTTP on your own machine |
 | `EVENTORA_MAIL`, `MAIL_*`, `EVENTORA_APP_URL` | Optional notification emails, off by default. See [EMAIL.md](EMAIL.md) |
-| `GEMINI_API_KEY` | Optional. A free key from Google AI Studio for the AI assistant's model; without it, the quick tools give built-in answers. Keep it on the server only. `GEMINI_MODEL` and `EVENTORA_AI_DAILY_LIMIT` (20 answers a customer a day) are optional too |
+| `GEMINI_API_KEY` | Optional. A free key from Google AI Studio for the AI assistant's model; without it, the quick tools give built-in answers. Keep it on the server only. `GEMINI_MODEL` is optional too. The daily limit of answers is the admin setting `ai.dailyLimit` (20 to start); `EVENTORA_AI_DAILY_LIMIT=0` keeps the model off whatever it says |
 
 ```bash
 java -Xmx512m -jar target/*.jar

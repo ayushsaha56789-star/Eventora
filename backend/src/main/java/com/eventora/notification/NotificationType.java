@@ -19,5 +19,9 @@ public enum NotificationType {
     /** Someone accepted an invitation to plan the event; links to the event's team. */
     MEMBER_JOINED,
     /** Someone declined an invitation to plan the event; links to the event's team. */
-    INVITE_DECLINED
+    INVITE_DECLINED,
+    /** An admin approved, rejected, suspended or reinstated the vendor's business; links to the studio. */
+    VENDOR_STATUS_CHANGED,
+    /** An admin resolved or closed a complaint the user raised; links to their complaints page. */
+    COMPLAINT_UPDATED
 }

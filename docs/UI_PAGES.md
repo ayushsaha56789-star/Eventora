@@ -35,7 +35,7 @@ Routes are Angular routes, and each feature area is lazy-loaded.
 | `/app/events/:id/team` | Plan together: invite people as editors or viewers through a private link (copy, WhatsApp, email), change roles, remove or leave; a shared shortlist of vendors and packages with likes, top picks, compare and book links; who paid each expense and an even split saying who pays whom | 🚧 P8 |
 | `/app/messages` | Messages inbox across all the customer's bookings (same page as the vendor's) | ✅ P5 |
 | `/app/assistant` | AI Event Assistant with quick actions (shows "not available on this server yet" until `/api/ai` exists) | 🚧 P6 |
-| `/app/complaints` | Help & complaints: report a problem, optionally about one booking, and read the admin's reply | 🚧 P7 |
+| `/app/complaints` | Help & complaints: report a problem, optionally about one booking, and read the admin's reply | ✅ P7 |
 | (header) | Notifications: a bell with the unread count and the latest notifications, in the dashboard header | ✅ P3 |
 | `/account` | Profile and language settings, the notification emails switch (all roles), and a vendor's UPI ID for payments | ✅ P1 |
 
@@ -52,20 +52,20 @@ Routes are Angular routes, and each feature area is lazy-loaded.
 | `/vendor/services` | Services and packages: add, edit, pause, delete, with "Pause instead" when in use | 🚧 P5 (read-only until the backend) |
 | `/vendor/earnings` | Booked value against received by month, KPI tiles, booking pipeline, year switcher | 🚧 P5 |
 | `/vendor/reviews` | Review summary and list, with replies | 🚧 P5 |
-| `/vendor/complaints` | Help & complaints (same page as the customer's) | 🚧 P7 |
+| `/vendor/complaints` | Help & complaints (same page as the customer's) | ✅ P7 |
 
 ## Admin (`/admin`, role ADMIN)
 
 | Route | Page | Status |
 |---|---|---|
 | `/admin` | Platform overview: live counts and a shortcut to every admin tool | ✅ P7 |
-| `/admin/users` | Users of every role: search, role and status filters, suspend or reactivate with a reason | 🚧 P7 |
-| `/admin/vendors`, `/admin/vendors/:id` | Vendor verification queue and vendor detail (profile, bookings by status, audit history): approve, reject, suspend, reinstate | 🚧 P7 |
-| `/admin/categories` | Event and vendor categories: add, edit, delete when unused | 🚧 P7 |
-| `/admin/bookings`, `/admin/payments` | Read-only oversight, with payment totals | 🚧 P7 |
-| `/admin/reviews`, `/admin/complaints` | Moderation: hide or publish reviews (reported first); take, resolve, close or reopen complaints | 🚧 P7 |
-| `/admin/reports` | Sign-ups, bookings, amounts recorded, categories and cities over 3, 6 or 12 months, as CSS and SVG charts; sample data left out by default | 🚧 P7 |
-| `/admin/settings`, `/admin/activity` | Platform settings and the audit log | 🚧 P7 |
+| `/admin/users` | Users of every role: search, role and status filters, suspend or reactivate with a reason | ✅ P7 |
+| `/admin/vendors`, `/admin/vendors/:id` | Vendor verification queue and vendor detail (profile, bookings by status, audit history): approve, reject, suspend, reinstate | ✅ P7 |
+| `/admin/categories` | Event and vendor categories: add, edit, delete when unused | ✅ P7 |
+| `/admin/bookings`, `/admin/payments` | Read-only oversight, with payment totals | ✅ P7 |
+| `/admin/reviews`, `/admin/complaints` | Moderation: hide or publish reviews (reported first); take, resolve, close or reopen complaints | ✅ P7 |
+| `/admin/reports` | Sign-ups, bookings, amounts recorded, categories and cities over 3, 6 or 12 months, as CSS and SVG charts; sample data left out by default | ✅ P7 |
+| `/admin/settings`, `/admin/activity` | Platform settings and the audit log | ✅ P7 |
 
 ## Shared UI building blocks
 

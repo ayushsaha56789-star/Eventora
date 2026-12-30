@@ -14,7 +14,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/** An event type such as Birthday or Sangeet. Seeded by Flyway (V2). */
+/** An event type such as Birthday or Sangeet. Seeded by Flyway (V2); admins add and edit them. */
 @Getter
 @Entity
 @Table(name = "event_categories")
@@ -53,4 +53,23 @@ public class EventCategory extends BaseEntity {
     @OneToMany(mappedBy = "eventCategory")
     @OrderBy("sortOrder ASC")
     private List<SuggestedService> suggestedServices = new ArrayList<>();
+
+    /** A category an admin adds. */
+    public EventCategory(String code, EventGroup group, String name, String description, String icon,
+                         boolean trending, int sortOrder, boolean active) {
+        this.code = code;
+        update(group, name, description, icon, trending, sortOrder, active);
+    }
+
+    /** An admin's edit. The code never changes: links and saved searches use it. */
+    public void update(EventGroup group, String name, String description, String icon, boolean trending,
+                       int sortOrder, boolean active) {
+        this.group = group;
+        this.name = name;
+        this.description = description;
+        this.icon = icon;
+        this.trending = trending;
+        this.sortOrder = sortOrder;
+        this.active = active;
+    }
 }

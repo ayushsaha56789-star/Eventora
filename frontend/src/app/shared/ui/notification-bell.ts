@@ -37,6 +37,8 @@ const KNOWN_TYPES: ReadonlySet<string> = new Set([
   'RSVP_RECEIVED',
   'MEMBER_JOINED',
   'INVITE_DECLINED',
+  'VENDOR_STATUS_CHANGED',
+  'COMPLAINT_UPDATED',
 ]);
 
 /**

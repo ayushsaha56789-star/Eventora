@@ -251,6 +251,8 @@
     "INVALID_COMPLAINT_TRANSITION": "That complaint has already changed. Refresh to see where it stands.",
     "SETTING_UNKNOWN": "One of these settings doesn't exist on the server any more. Refresh the page.",
     "SETTING_INVALID": "One of the values isn't allowed. Check the highlighted settings.",
+    "REGISTRATION_CLOSED": "New sign-ups of this kind are closed for now. Please try again later.",
+    "COMPLAINT_LIMIT": "You already have the most open complaints allowed. Wait for an answer to one before raising another.",
     "MEMBER_EXISTS": "This person is already on the event or invited.",
     "MEMBERS_LIMIT": "All places on this event are taken.",
     "CANNOT_INVITE_SELF": "You're already on this event.",
@@ -1128,7 +1130,9 @@
       "MESSAGE_RECEIVED": "New message",
       "RSVP_RECEIVED": "RSVP received",
       "MEMBER_JOINED": "Someone joined your event",
-      "INVITE_DECLINED": "Invitation declined"
+      "INVITE_DECLINED": "Invitation declined",
+      "VENDOR_STATUS_CHANGED": "Business status",
+      "COMPLAINT_UPDATED": "Complaint update"
     }
   },
   "planning": {

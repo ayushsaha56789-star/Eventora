@@ -34,6 +34,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -78,7 +79,9 @@ class AiModelIntegrationTest extends TeamTestSupport {
     @TestConfiguration(proxyBeanMethods = false)
     static class Limit {
 
+        /** Primary, so it is used instead of the admin setting's limit (setting/SettingsAiDailyLimit). */
         @Bean
+        @Primary
         AiDailyLimit testDailyLimit() {
             return DAILY_LIMIT::get;
         }

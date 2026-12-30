@@ -93,7 +93,7 @@ Eventora never sees the money and can't check that it was paid: the vendor's con
 
 Who sees the UPI ID: only the booking's customer, only while a payment can be recorded, and only when the vendor is approved, not suspended and not a demo. The vendor's public profile never shows it. Demo vendors can't have one (the API refuses it and a database `CHECK` backs that up), because anyone can sign in to a demo account and could point the payments at their own bank.
 
-Until the admin approval endpoints are built (Phase 7), new vendors stay PENDING. On this server the panel therefore appears only for a vendor approved in the database by hand.
+A new vendor stays PENDING, without the panel, until an admin approves them in the admin tools (`/admin/vendors`).
 
 ## Conflict prevention and concurrency
 

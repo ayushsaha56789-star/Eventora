@@ -13,7 +13,7 @@ The response envelope and error format are described in [ARCHITECTURE.md](ARCHIT
 ## /api/auth
 | Method | Path | Access | Purpose | Status |
 |---|---|---|---|---|
-| POST | `/api/auth/register` | public | Register a customer, or a vendor with a business name, city and primary category. Signs in like login | ✅ |
+| POST | `/api/auth/register` | public | Register a customer, or a vendor with a business name, city and primary category. Signs in like login. While an admin has closed sign-ups of that kind (settings `registration.customersOpen` and `registration.vendorsOpen`), answers 403 `REGISTRATION_CLOSED`; existing accounts still sign in | ✅ |
 | POST | `/api/auth/login` | public | Email + password (+ optional `rememberMe`) → access token and user summary, plus the refresh cookie | ✅ |
 | POST | `/api/auth/refresh` | refresh cookie | A new access token and a new refresh cookie. Needs the `X-Requested-With` header | ✅ |
 | POST | `/api/auth/logout` | refresh cookie | Ends this sign-in and removes the cookie. Needs the `X-Requested-With` header. Always answers 200 | ✅ |
@@ -160,7 +160,7 @@ These power the **Team** tab of each event (`/app/events/:id/team`) and the invi
   - `EVENT_CLOSED` (409)
 
 ## /api/bookings
-"Party" means the booking's customer or vendor. Anyone else gets 404; admins get 403 until their tools arrive in P7. Times are India time. Every detail response has `actions`, the list of what the caller may do next.
+"Party" means the booking's customer or vendor. Anyone else gets 404, and admins get 403: they read every booking at `/api/admin/bookings`. Times are India time. Every detail response has `actions`, the list of what the caller may do next.
 
 | Method | Path | Access | Purpose | Status |
 |---|---|---|---|---|
@@ -250,7 +250,7 @@ Earlier drafts of this catalogue listed a public `/api/budgets/estimate`, a PDF 
 |---|---|---|---|---|
 | POST | `/api/reviews` | C | `{bookingId, rating, title, body}`. Only the booking's customer, once, after it is COMPLETED (409 `REVIEW_NOT_ALLOWED`, 409 `ALREADY_REVIEWED`), so every review is verified. The vendor's rating is updated in the same transaction | ✅ |
 | PUT | `/api/reviews/{id}/reply` | V (owner) | Add or replace the vendor's public reply (at most 1000 characters) | ✅ |
-| POST | `/api/reviews/{id}/flag` | auth | Report a review | P7 |
+| POST | `/api/reviews/{id}/flag` | C, V | Report a review to the admins: `{ reason }`, 3–500 characters. 201. Each person can report a review once, ever (409 `ALREADY_REPORTED`), and not their own (409 `CANNOT_REPORT_OWN_REVIEW`); a hidden review answers 404. A published review becomes `FLAGGED` and stays shown until an admin decides | ✅ |
 
 ## /api/ai
 | Method | Path | Access | Purpose | Status |
@@ -266,7 +266,7 @@ The model is Google Gemini on its free tier, called from the server only ([gener
 
 - `state`:
   - `READY`: the model can answer;
-  - `NOT_CONFIGURED`: no key is set on the server, or `EVENTORA_AI_DAILY_LIMIT` is 0;
+  - `NOT_CONFIGURED`: no key is set on the server, or the daily limit is 0 (the admin setting `ai.dailyLimit`, or `EVENTORA_AI_DAILY_LIMIT=0` on the server);
   - `QUOTA_USED`: the customer's answers for today are used up, or Google's free-tier limit was reached. `resetsAt` says when it's back: India midnight, or the wait Google asked for;
   - `UNAVAILABLE`: the last call to Google failed. The server leaves it alone for a minute (`cool-down`) and then tries again.
 
@@ -277,7 +277,7 @@ The model is Google Gemini on its free tier, called from the server only ([gener
   - markdown is removed and lengths are capped;
   - Java owns the facts. Money in `BUDGET` and `BUDGET_EXPLANATION` comes from the budget service. `VENDORS` picks are real approved vendors in the event's city (`VendorCard`): the model only chooses among them and writes the reason. Service codes that aren't in the catalog are dropped, and plan and checklist timings are kept between today and the event.
 - Limits:
-  - only the model's answers count: `EVENTORA_AI_DAILY_LIMIT` a customer a day (20 by default, India time). A call that brings no answer is given back;
+  - only the model's answers count: the admin setting `ai.dailyLimit` a customer a day (20 to start, India time). A call that brings no answer is given back;
   - 60 chat messages and quick tools a customer in 10 minutes, with or without the model (`429 TOO_MANY_REQUESTS` with `Retry-After`);
   - a chat holds up to 100 messages (`409 AI_CONVERSATION_FULL`). A new chat starts fresh;
   - a chat stays with the event it started with: another `eventId` is `400` with `fields.eventId`.
@@ -296,54 +296,66 @@ The model is Google Gemini on its free tier, called from the server only ([gener
 ## /api/complaints
 | Method | Path | Access | Purpose | Status |
 |---|---|---|---|---|
-| POST | `/api/complaints` | C · V | Raise a complaint: `{ bookingId, subject, description }`. `bookingId` is optional and must be one of the user's own bookings | P7 |
-| GET | `/api/complaints/mine?page=&size=` | C · V | The user's own complaints, newest first, with the admin's reply | P7 |
+| POST | `/api/complaints` | C · V | Raise a complaint: `{ bookingId, subject, description }` → the complaint (201). `bookingId` is optional and must be one of the user's own bookings (404 otherwise). At most `complaints.maxOpen` open at once (409 `COMPLAINT_LIMIT`) | ✅ |
+| GET | `/api/complaints/mine?page=&size=` | C · V | The user's own complaints, newest first, with the admin's reply | ✅ |
 
-The frontend for these is built (`/app/complaints` and `/vendor/complaints`, linked from the sidebar). "Report a problem with this booking" on each booking page opens the form with `?booking=` chosen. Until the endpoints exist, the page shows "Complaints aren't available on this server yet" and sends nothing. The shapes it expects are in `frontend/src/app/core/api/complaints.models.ts`. In short:
+The pages are `/app/complaints` and `/vendor/complaints`, linked from the sidebar. "Report a problem with this booking" on each booking page opens the form with `?booking=` chosen. On a server without these endpoints, the page shows "Complaints aren't available on this server yet" and sends nothing. The shapes are in `frontend/src/app/core/api/complaints.models.ts`. In short:
 
 - `subject` is at most 120 characters. `description` is 10–2000 characters. Both are trimmed.
 - Rows are `{ id, subject, description, status: OPEN | IN_REVIEW | RESOLVED | CLOSED, bookingId, bookingRef, otherPartyName, resolution, createdAt, updatedAt }`.
   - `otherPartyName` is the vendor's business name for a customer, and the customer's name for a vendor.
   - `resolution` is what the admin wrote when resolving or closing it.
 - The list uses the usual page envelope (`size` 10).
+- One account can have at most `complaints.maxOpen` complaints (a setting, 5 to start) that are OPEN or IN_REVIEW. One more gives 409 `COMPLAINT_LIMIT`.
+- When an admin resolves or closes a complaint, the person who raised it gets a `COMPLAINT_UPDATED` notification with the admin's note.
 
 ## /api/admin
 | Method | Path | Access | Purpose | Status |
 |---|---|---|---|---|
 | GET | `/api/admin/stats` | A | Platform counts: users by role, vendors by verification status, categories | ✅ |
-| GET | `/api/admin/users?q=&role=&status=&page=&size=` | A | Users of every role, with search | P7 |
-| PATCH | `/api/admin/users/{id}/status` | A | Suspend or reactivate: `{ status: ACTIVE \| SUSPENDED, reason }` (logged) | P7 |
-| GET | `/api/admin/vendors?status=&q=&page=&size=` | A | Verification queue. No `status` means all | P7 |
-| GET | `/api/admin/vendors/{id}` | A | Full vendor profile, bookings by status and its audit history | P7 |
-| POST | `/api/admin/vendors/{id}/approve` · `/reject` · `/suspend` · `/reinstate` | A | Verification actions: `{ reason }` (logged) | P7 |
-| GET · POST | `/api/admin/categories/events` · `/vendors` | A | List and create categories | P7 |
-| PUT · DELETE | `/api/admin/categories/events/{id}` · `/vendors/{id}` | A | Edit, or delete when unused | P7 |
-| GET | `/api/admin/bookings?status=&q=&page=&size=` | A | All bookings, read only | P7 |
-| GET | `/api/admin/payments?status=&method=&page=&size=` | A | Payment records and totals, read only | P7 |
-| GET | `/api/admin/reviews?status=&q=&page=&size=` | A | Reviews, reported first | P7 |
-| PATCH | `/api/admin/reviews/{id}/status` | A | Hide or publish: `{ status: HIDDEN \| PUBLISHED, note }` (logged) | P7 |
-| GET | `/api/admin/complaints?status=&q=&page=&size=` | A | Complaints from customers and vendors | P7 |
-| PATCH | `/api/admin/complaints/{id}` | A | `{ action: TAKE \| RESOLVE \| CLOSE \| REOPEN, note }` (logged) | P7 |
-| GET | `/api/admin/reports/{signups \| bookings \| revenue \| categories \| cities}?months=&excludeDemo=` | A | Report data for the charts | P7 |
-| GET · PUT | `/api/admin/settings` | A | Platform settings: `PUT { values: { key: value } }` with only the changed keys (logged) | P7 |
-| GET | `/api/admin/activity-logs?action=&targetType=&page=&size=` | A | Audit log, newest first | P7 |
+| GET | `/api/admin/users?q=&role=&status=&page=&size=` | A | Users of every role, with search | ✅ |
+| PATCH | `/api/admin/users/{id}/status` | A | Suspend or reactivate: `{ status: ACTIVE \| SUSPENDED, reason }` (logged) | ✅ |
+| GET | `/api/admin/vendors?status=&q=&page=&size=` | A | Verification queue. No `status` means all | ✅ |
+| GET | `/api/admin/vendors/{id}` | A | Full vendor profile, bookings by status and its audit history | ✅ |
+| POST | `/api/admin/vendors/{id}/approve` · `/reject` · `/suspend` · `/reinstate` | A | Verification actions: `{ reason }` (logged). The vendor gets a `VENDOR_STATUS_CHANGED` notification | ✅ |
+| GET · POST | `/api/admin/categories/events` · `/vendors` | A | List and create categories | ✅ |
+| PUT · DELETE | `/api/admin/categories/events/{id}` · `/vendors/{id}` | A | Edit, or delete when unused | ✅ |
+| GET | `/api/admin/bookings?status=&q=&page=&size=` | A | All bookings, read only | ✅ |
+| GET | `/api/admin/payments?status=&method=&page=&size=` | A | Payment records and totals, read only | ✅ |
+| GET | `/api/admin/reviews?status=&q=&page=&size=` | A | Reviews, reported first | ✅ |
+| PATCH | `/api/admin/reviews/{id}/status` | A | Hide or publish: `{ status: HIDDEN \| PUBLISHED, note }` (logged) | ✅ |
+| GET | `/api/admin/complaints?status=&q=&page=&size=` | A | Complaints from customers and vendors | ✅ |
+| PATCH | `/api/admin/complaints/{id}` | A | `{ action: TAKE \| RESOLVE \| CLOSE \| REOPEN, note }` (logged) | ✅ |
+| GET | `/api/admin/reports/{signups \| bookings \| revenue \| categories \| cities}?months=&excludeDemo=` | A | Report data for the charts | ✅ |
+| GET · PUT | `/api/admin/settings` | A | Platform settings: `PUT { values: { key: value } }` with only the changed keys (logged) | ✅ |
+| GET | `/api/admin/activity-logs?action=&targetType=&page=&size=` | A | Audit log, newest first | ✅ |
 
-The frontend for these is built (`/admin/*`, linked from the admin sidebar and the overview). Until an endpoint exists, its page shows "This admin tool isn't available on this server yet" and changes nothing. The shapes it expects are in `frontend/src/app/core/api/admin.models.ts`. In short:
+The pages are `/admin/*`, linked from the admin sidebar and the overview. On a server without an endpoint, its page shows "This admin tool isn't available on this server yet" and changes nothing. The shapes are in `frontend/src/app/core/api/admin.models.ts`. In short:
 
 - Lists use the usual page envelope `{ items, page, size, totalItems, totalPages }` (zero-based `page`, `size` 20). `q` is trimmed and at most 100 characters. Payments add `totals: { confirmed, refunded, awaitingConfirmation }`.
+  - `q` matches users by name, email, phone or business name; vendors by business name, owner name, email or city; bookings by reference, customer name or email, business name or event title; complaints by subject, description, or the name or email of who raised it; reviews by title, text, business name, the customer's name or email, or the booking reference.
 - Every row that can be acted on carries `actions`, the actions the server allows right now. The page shows only those buttons.
   - Vendors: `APPROVE`, `REJECT`, `SUSPEND`, `REINSTATE`.
   - Complaints: `TAKE`, `RESOLVE`, `CLOSE`, `REOPEN`.
+- Vendors: a pending vendor can be approved or rejected, a rejected one approved later, an approved one suspended and a suspended one reinstated. Any other move gives 409 `INVALID_VERIFICATION_TRANSITION`. Only approved vendors are in the marketplace. The vendor's notification carries the reason.
+- Complaints: `TAKE` assigns the complaint to the caller, also from another admin. `RESOLVE` needs a note, which becomes the resolution. `CLOSE` takes an optional one. `REOPEN` clears the assignment and the resolution, and makes it OPEN again.
+- Users: suspending ends all of the account's sign-ins at once; the access token it already has keeps working until it expires (at most 15 minutes). An admin can't change their own account (409 `CANNOT_CHANGE_SELF`). Setting the status an account already has changes nothing and isn't logged.
+- Categories: the code can't change once created (400 `fields.code`). A category in use (events of that type, or vendors offering that service) can't be deleted (409 `CATEGORY_IN_USE`); `active: false` hides it from the catalogue instead. Deleting a service category takes it out of the event types that suggested it.
+- Reports: `months` is 1–24 (default 6), counted in India time.
 - Reasons and notes are 3–500 characters.
   - Required for rejecting or suspending a vendor, suspending a user, hiding a review and resolving a complaint.
   - Optional (`null`) otherwise.
-- Reviews carry `reportCount` and `lastReportReason`, from `POST /api/reviews/{id}/flag`. Publishing a reported review clears its reports.
+- Reviews: each row carries `reportCount` and `lastReportReason` (open reports only, from `POST /api/reviews/{id}/flag`), `verified` (the booking is COMPLETED) and the vendor's reply.
+  - `FLAGGED` reviews are still shown and counted in the vendor's rating until an admin decides. `HIDDEN` ones are not shown and not counted.
+  - Either answer resolves the open reports: publishing keeps the review, hiding takes it down (with a note). The vendor's rating and review count are worked out again in the same transaction.
+  - Setting the status a review already has gives 409 `INVALID_REVIEW_STATUS`. `FLAGGED` can't be set by hand (400 `fields.status`).
 - Rows from demo data carry `demo: true` and are labelled on screen.
   - Reports accept `excludeDemo=true`. The page sends it by default, so reports count real activity unless the admin includes sample data.
   - Each report returns `demoRows`, the number of sample rows counted in it. It is 0 when `excludeDemo=true`.
-- Revenue reports and payment totals are amounts recorded in Eventora. No money moves through the app.
+- Revenue reports and payment totals are amounts recorded in Eventora. No money moves through the app. A payment counts in the month it was confirmed, as in the vendor's earnings.
 - Settings are `{ key, value (string), type: BOOLEAN | NUMBER | TEXT, description, min, max, maxLength, updatedAt, updatedBy }`.
-  - The backend decides which keys exist; the page edits whatever it returns.
+  - The backend decides which keys exist; the page edits whatever it returns. `description` is in the language of `Accept-Language`.
+  - The keys: `registration.customersOpen` and `registration.vendorsOpen` (BOOLEAN, `true`: new sign-ups of that kind are open; existing accounts aren't affected), `complaints.maxOpen` (NUMBER 1–20, `5`), and `ai.dailyLimit` (NUMBER 0–200, `20`: the AI assistant's model answers per customer per day, India time; 0 turns the model off, and the quick tools still answer). A change to `ai.dailyLimit` applies at once to [`/api/ai`](#apiai). A server started with `EVENTORA_AI_DAILY_LIMIT=0` keeps the model off whatever the setting says.
   - `SETTING_INVALID` names each refused key in `fields`, keyed by the setting key. `values.<key>` is accepted too.
 - Every change writes an activity-log row `{ admin, action, targetType, targetId, targetLabel, details, ipAddress, createdAt }`.
   - Action codes: `VENDOR_APPROVED`, `VENDOR_REJECTED`, `VENDOR_SUSPENDED`, `VENDOR_REINSTATED`, `USER_SUSPENDED`, `USER_REACTIVATED`, `CATEGORY_CREATED`, `CATEGORY_UPDATED`, `CATEGORY_DELETED`, `REVIEW_HIDDEN`, `REVIEW_PUBLISHED`, `COMPLAINT_TAKEN`, `COMPLAINT_RESOLVED`, `COMPLAINT_CLOSED`, `COMPLAINT_REOPENED`, `SETTINGS_UPDATED`.

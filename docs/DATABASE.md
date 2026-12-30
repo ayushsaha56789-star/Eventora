@@ -93,9 +93,10 @@ Each guest's reply is kept on their own row, through their private RSVP link, so
 | 24 | `ai_conversations` (AiConversation, V16) | user_id, event_id (null: a general chat, or the event was deleted), title (from the first question, at most 80 characters), message_count, last_message_at | `CHECK` a title that isn't blank, `CHECK message_count BETWEEN 0 AND 100`; index(user_id, last_message_at DESC, id DESC), partial index(event_id). The user cascades; deleting the event keeps the chat without its link | ✅ |
 | — | `ai_messages` (AiMessage, V16) | conversation_id, role (USER/ASSISTANT), content, action (the quick tool), result_json (a quick tool's structured answer, as text), source (AI/FALLBACK), applied_at | `CHECK`s: the role and action, content up to 4000 characters, only answers have a source, only quick tool answers have a result, only a checklist answer can be applied; index(conversation_id, id). Cascades with its chat | ✅ |
 | — | `ai_usage` (V16) | user_id, day (India time), used | `PRIMARY KEY(user_id, day)`, `CHECK used >= 0`. The model's answers per customer per day: a slot is taken before the model is asked and given back when no answer came | ✅ |
-| 25 | `admin_activity_logs` (AdminActivityLog) | admin_id, action, target_type, target_id, details JSONB, ip_address, created_at | index(admin_id, created_at), index(target_type, target_id) | P7 |
-| — | `complaints` | raised_by, booking_id, vendor_profile_id, subject, description, status (OPEN/IN_REVIEW/RESOLVED/CLOSED), assigned_admin_id, resolution | index(status) | P7 |
-| — | `platform_settings` | key (PK), value, description, updated_by | — | P7 |
+| 25 | `admin_activity_logs` (AdminActivityLog, V13) | admin_id, action, target_type (VENDOR/USER/CATEGORY/REVIEW/COMPLAINT/SETTING), target_id, target_label, details (a flat JSON object, as text), ip_address, created_at | index(created_at DESC, id DESC), index(target_type, target_id, created_at DESC), index(action, created_at DESC); `CHECK` that details is a JSON object. Written in the same transaction as the change | ✅ |
+| — | `complaints` (Complaint, V13) | raised_by_id, booking_id (optional, one of the raiser's own), subject, description, status (OPEN/IN_REVIEW/RESOLVED/CLOSED), assigned_admin_id, resolution, version | index(raised_by_id, created_at DESC, id DESC), index(status, created_at DESC, id DESC), partial index(booking_id); `CHECK`s on the lengths, that a RESOLVED one has a resolution, and that an OPEN one has no admin or resolution | ✅ |
+| — | `platform_settings` (V13) | setting_key (PK), value, updated_at, updated_by_id, version. Which keys exist, their type and limits are in the code (`PlatformSettingKey`); the descriptions are in `i18n/settings.properties`. Seeded with the four settings | `CHECK` on the key's form | ✅ |
+| — | `review_reports` (V13) | review_id, reporter_id, reason, created_at, resolved_at, resolved_by_id. A report is open until an admin publishes or hides the review | `UNIQUE(review_id, reporter_id)`: one report a person; `CHECK` a reason of 3 to 500 characters, `CHECK` that only a resolved report names who resolved it; partial index on open reports (review_id, created_at DESC), index(reporter_id) | ✅ |
 
 ## Relationship diagrams
 
@@ -151,6 +152,8 @@ erDiagram
   events ||--o| invitations : publishes
   bookings ||--o| reviews : "reviewed by"
   vendor_profiles ||--o{ reviews : receives
+  reviews ||--o{ review_reports : "reported in"
+  users ||--o{ review_reports : reports
   users ||--o{ ai_conversations : chats
   events |o..o{ ai_conversations : "about (set null)"
   ai_conversations ||--o{ ai_messages : contains

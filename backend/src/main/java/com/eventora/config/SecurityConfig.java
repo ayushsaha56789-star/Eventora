@@ -40,7 +40,8 @@ import tools.jackson.databind.json.JsonMapper;
  *   <li>CUSTOMER: {@code /api/favourites/**}, {@code /api/events/**}, sending a booking request,
  *       answering a quotation ({@code /api/quotations/**}) and writing a review</li>
  *   <li>CUSTOMER or VENDOR: the rest of {@code /api/bookings/**}. The services then check that the
- *       caller is the booking's customer or vendor and that the action belongs to that side.</li>
+ *       caller is the booking's customer or vendor and that the action belongs to that side. Also
+ *       {@code /api/complaints/**} and reporting a review.</li>
  * </ul>
  * Everything else needs a valid token. Spring's CSRF protection is off because the API reads bearer
  * tokens, not cookies. The one cookie, the refresh token, is SameSite=Strict, is sent only to
@@ -84,6 +85,7 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.DELETE, "/api/packages/*").hasRole("VENDOR")
                         .requestMatchers(HttpMethod.POST, "/api/reviews").hasRole("CUSTOMER")
                         .requestMatchers(HttpMethod.PUT, "/api/reviews/*/reply").hasRole("VENDOR")
+                        .requestMatchers(HttpMethod.POST, "/api/reviews/*/flag").hasAnyRole("CUSTOMER", "VENDOR")
                         .requestMatchers("/api/favourites", "/api/favourites/**").hasRole("CUSTOMER")
                         // An invitation to plan an event can be seen and declined without an account
                         // (rate-limited); accepting it needs a customer account (the rule below).
@@ -96,6 +98,7 @@ class SecurityConfig {
                         .requestMatchers("/api/bookings", "/api/bookings/**").hasAnyRole("CUSTOMER", "VENDOR")
                         .requestMatchers("/api/quotations/**").hasRole("CUSTOMER")
                         .requestMatchers("/api/payments/**").hasRole("VENDOR")
+                        .requestMatchers("/api/complaints", "/api/complaints/**").hasAnyRole("CUSTOMER", "VENDOR")
                         .requestMatchers(HttpMethod.GET, "/api/categories/**", "/api/home", "/api/vendors", "/api/vendors/*",
                                 "/api/vendors/*/availability", "/api/packages/compare").permitAll()
                         // Guests reply through their private link without an account (rate-limited).

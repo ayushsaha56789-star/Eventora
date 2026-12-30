@@ -19,8 +19,8 @@ The designed version of this plan, and the architecture document it builds on, a
 
 | | |
 |---|---|
-| Live on `main` | Phases 0–5, follow-ups 1–5 and Phase 8: identity, catalog, vendors, favourites, events, bookings, quotations, payment records, booking chat, notifications, emails, UPI, deployment settings, the planning tools (budget, expenses, checklist, guests, RSVP, invitation, calendar files), the vendor studio and verified reviews (B2), planning together (B4), map pins (B5) and the AI assistant (B6). **123 endpoints**, migrations V1–V12 and V14–V16. 378 backend tests |
-| To build | Phases 7 and 9: **about 33 endpoints** in two backend phases (B3, B7) |
+| Live on `main` | Phases 0–8 and follow-ups 1–5: identity, catalog, vendors, favourites, events, bookings, quotations, payment records, booking chat, notifications, emails, UPI, deployment settings, the planning tools (budget, expenses, checklist, guests, RSVP, invitation, calendar files), the vendor studio and verified reviews (B2), the admin tools, review moderation and complaints (B3), planning together (B4), map pins (B5) and the AI assistant (B6). **156 endpoints**, migrations V1–V16. 403 backend tests |
+| To build | Phase 9: the final checks (B7), with no new endpoints |
 
 ## The phases at a glance
 
@@ -29,7 +29,7 @@ The designed version of this plan, and the architecture document it builds on, a
 | B0 | – | This plan and the architecture document | 0 | – |
 | B1 ✓ | 4 · Planning tools | Ship the parked budget, checklist, guest and RSVP work (done) | 29 | V7 |
 | B2 ✓ | 5 · Vendor studio | Profile, photos, services and packages, calendar, earnings, verified reviews (done) | 23 | V12 |
-| B3 | 7 · Admin and complaints | Users, vendor checks, categories, monitoring, moderation, complaints, reports, settings, activity log | 33 | V13 |
+| B3 ✓ | 7 · Admin and complaints | Users, vendor checks, categories, monitoring, moderation, complaints, reports, settings, activity log (done) | 33 | V13 |
 | B4 ✓ | 8 · Planning together | Event team and invitations, shortlist with votes, who paid (done) | 13 | V14 |
 | B5 ✓ | 8 · Maps | Vendor location from the address, map pins (done) | 1 (+1 field) | V15 |
 | B6 ✓ | 6 · AI assistant | Optional free AI with fallbacks, a daily quota, saved conversations (done) | 7 | V16 |
@@ -175,7 +175,7 @@ The order follows the dependencies:
 
 ---
 
-## B3 · Admin and complaints (product phase 7)
+## B3 · Admin and complaints (product phase 7) · done
 
 **Goal.** Admins can run the platform, and customers and vendors can raise complaints. The full contract is in [API.md § /api/admin](API.md#apiadmin) and `admin.models.ts`.
 
@@ -200,8 +200,9 @@ The order follows the dependencies:
 - An admin can't suspend themselves (`409 CANNOT_CHANGE_SELF`).
 - A suspended user's refresh tokens are revoked, so they are signed out within 15 minutes.
 - Reasons and notes are 3–500 characters, and are required where API.md says so.
-- Every admin change writes an activity-log row in the same transaction, with the action code, target and a flat `details` object. The IP address comes from the forwarded header that Render sets.
+- Every admin change writes an activity-log row in the same transaction, with the action code, target and a flat `details` object. The IP address is the request's address, which behind a proxy such as Render's comes from its forwarded header (see [DEPLOYMENT.md](DEPLOYMENT.md)).
 - A category in use can't be deleted (`409 CATEGORY_IN_USE`), and codes are unique (`409 CATEGORY_CODE_TAKEN`).
+- Reviews: a customer or vendor reports a review once (`409 ALREADY_REPORTED`), never their own. A report turns a published review `FLAGGED`, which is still shown. Publishing or hiding it (hiding needs a note) resolves its reports and works the vendor's rating out again in the same transaction.
 - Complaints:
   - `TAKE` assigns one to the admin and moves it from `OPEN` to `IN_REVIEW`;
   - `RESOLVE` (with the resolution) or `CLOSE` ends it, and `REOPEN` brings it back to `OPEN`;
@@ -210,7 +211,7 @@ The order follows the dependencies:
   - grouped in SQL by India-time month, over `months` (1–24);
   - `excludeDemo=true` leaves sample rows out, and each report returns `demoRows`;
   - revenue is recorded payments, because no money moves through Eventora.
-- Settings are typed (`BOOLEAN`, `NUMBER`, `TEXT`) with limits. Unknown keys give `400 SETTING_UNKNOWN`, and wrong values give `400 SETTING_INVALID`, with the key in `fields`.
+- Settings are typed (`BOOLEAN`, `NUMBER`, `TEXT`) with limits. Unknown keys give `400 SETTING_UNKNOWN`, and wrong values give `400 SETTING_INVALID`, with the key in `fields`. `ai.dailyLimit` is B6's daily limit, through the `AiDailyLimit` bean `SettingsAiDailyLimit`; `EVENTORA_AI_DAILY_LIMIT=0` still keeps the model off.
 
 **Tests.**
 - Each verification move and each refused move.
@@ -319,7 +320,7 @@ _Done on 2026-12-30. What was built is in [PROGRESS.md](PROGRESS.md#backend-phas
   - Money in `BUDGET` and `BUDGET_EXPLANATION` comes from B1's budget service.
   - `VENDORS` picks are real approved vendors from the catalog, and the model only writes the reason.
   - Every model answer is parsed as JSON against a schema, and is never shown half-parsed. A bad chat answer is `502 AI_BAD_RESPONSE`; a quick tool uses its built-in answer instead.
-- A daily quota per user (default 20, `EVENTORA_AI_DAILY_LIMIT`) gives `429 AI_QUOTA_EXCEEDED`, with `resetsAt` at India midnight. It is read through an `AiDailyLimit` bean, so B3 can supply it from a platform setting without changing B6.
+- A daily quota per user (default 20, `EVENTORA_AI_DAILY_LIMIT`) gives `429 AI_QUOTA_EXCEEDED`, with `resetsAt` at India midnight. It is read through an `AiDailyLimit` bean, which B3 supplies from the platform setting `ai.dailyLimit` (`EVENTORA_AI_DAILY_LIMIT=0` still keeps the model off).
 - Applying a `CHECKLIST` answer adds its tasks once (`409 AI_ALREADY_APPLIED`), and only for an event editor.
 - Conversations are private to their owner (404 otherwise). The user can delete one.
 
