@@ -24,12 +24,18 @@ import org.springframework.web.multipart.MultipartFile;
  * A vendor's photo gallery (docs/PHASE5_API.md, section 2). Photos are checked by their content,
  * stripped of metadata ({@link ImageFiles}) and kept in the database ({@link MediaStorage}). The
  * cover is also copied to the vendor's {@code coverImageUrl} for vendor cards.
+ *
+ * <p>Approved vendors may have {@value #MAX_PHOTOS} photos; vendors still waiting for approval
+ * {@value #MAX_PHOTOS_WAITING}, from a smaller shared pool (see {@link MediaProperties}). Rejected
+ * and suspended vendors can't add photos; they can still change and delete the ones they have.
  */
 @Service
 @RequiredArgsConstructor
 public class MediaService {
 
     static final int MAX_PHOTOS = 24;
+    /** Photos a vendor may have before an admin approves the business. */
+    static final int MAX_PHOTOS_WAITING = 3;
     static final int MAX_BYTES = 5 * 1024 * 1024;
     static final int CAPTION_MAX = 140;
 
@@ -60,13 +66,36 @@ public class MediaService {
         ImageFiles.Cleaned image = clean(read(file));
         VendorProfile vendor = studio.lockedVendor(userId);
         Long vendorId = vendor.getId();
-        if (media.countByVendorProfileId(vendorId) >= MAX_PHOTOS) {
+        boolean waiting = switch (vendor.getVerificationStatus()) {
+            case APPROVED -> false;
+            case PENDING -> true;
+            // Their photos stay up for an admin to see, but no new ones are taken, so a vendor who
+            // was turned down or suspended can't keep filling the database.
+            case REJECTED, SUSPENDED -> throw ApiException.conflict("MEDIA_NOT_ALLOWED",
+                    "You can't add photos while your business is rejected or suspended. "
+                            + "You can still change or delete the photos you have.");
+        };
+        long count = media.countByVendorProfileId(vendorId);
+        if (count >= MAX_PHOTOS) {
             throw ApiException.conflict("MEDIA_LIMIT",
                     "You already have the most photos allowed (" + MAX_PHOTOS + "). Delete one to add another.");
         }
-        if (media.totalBytes() + image.bytes().length > properties.maxTotalBytes()) {
+        if (waiting && count >= MAX_PHOTOS_WAITING) {
+            throw ApiException.conflict("MEDIA_LIMIT_UNTIL_APPROVED",
+                    "Until an admin approves your business, you can add up to " + MAX_PHOTOS_WAITING
+                            + " photos. After that you can have up to " + MAX_PHOTOS + ".");
+        }
+        int size = image.bytes().length;
+        if (media.totalBytes() + size > properties.maxTotalBytes()) {
             throw ApiException.conflict("MEDIA_STORAGE_FULL",
                     "Photo storage on this server is full, so no more photos can be added for now.");
+        }
+        // Registering is free: photos from vendors still waiting for approval share a smaller
+        // pool, so new accounts can't use up the space approved vendors need.
+        if (waiting && media.waitingBytes() + size > properties.waitingMaxTotalBytes()) {
+            throw ApiException.conflict("MEDIA_WAITING_STORAGE_FULL",
+                    "The photo space for businesses still waiting for approval is full right now. "
+                            + "You can add photos once an admin approves your business.");
         }
         boolean cover = media.findGallery(vendorId).stream().noneMatch(VendorMedia::isCover);
         String key = storage.store(image.bytes());

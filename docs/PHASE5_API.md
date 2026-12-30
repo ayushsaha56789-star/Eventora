@@ -77,15 +77,18 @@ Already live and used as they are:
 Rules:
 - JPEG, PNG or WebP only, checked on the server by the file's content, not by its name;
 - at most 5 MB a file and 24 photos a vendor;
+- until an admin approves the business, at most 3 photos; a rejected or suspended vendor can't add photos (they can still change captions, pick the cover and delete);
 - the server strips EXIF/GPS data and keeps the photo in the PostgreSQL database (table `media_blobs`), so no paid file storage is needed;
 - a photo can be at most 12,000 pixels a side and 64 megapixels;
 - all photos together are capped by `EVENTORA_MEDIA_MAX_TOTAL_MB` (300 MB by default), so a free database never fills up;
+- of that, the photos of vendors still waiting for approval may take at most `EVENTORA_MEDIA_WAITING_MAX_TOTAL_MB` (50 MB by default, never more than the total), so new accounts can't use up the space approved vendors need. Rejected and suspended vendors' photos don't count toward it;
 - the first photo becomes the cover; deleting the cover promotes the next one.
 
 Errors:
 - `413 FILE_TOO_LARGE` and `415 UNSUPPORTED_MEDIA_TYPE`;
 - `400 IMAGE_TOO_LARGE` (too many pixels) and `400 UPLOAD_FAILED` (the file did not arrive whole or can't be read);
-- `409 MEDIA_LIMIT` (24 photos already) and `409 MEDIA_STORAGE_FULL` (the server-wide cap is reached).
+- `409 MEDIA_LIMIT` (24 photos already) and `409 MEDIA_STORAGE_FULL` (the server-wide cap is reached);
+- `409 MEDIA_LIMIT_UNTIL_APPROVED` (3 photos already while waiting for approval), `409 MEDIA_WAITING_STORAGE_FULL` (the pool for vendors waiting for approval is full) and `409 MEDIA_NOT_ALLOWED` (the vendor is rejected or suspended).
 
 `GET /api/media/{id}` serves the photo file to anyone, with an `ETag` and a long cache.
 

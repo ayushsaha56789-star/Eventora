@@ -21,4 +21,17 @@ public interface VendorMediaRepository extends JpaRepository<VendorMedia, Long> 
     /** Bytes taken by every vendor's photos together. */
     @Query("select coalesce(sum(m.sizeBytes), 0) from VendorMedia m")
     long totalBytes();
+
+    /**
+     * Bytes taken by the photos of vendors still waiting for approval. Rejected and suspended
+     * vendors can't add photos, so theirs don't count: one suspended vendor's full gallery can't
+     * fill the pool for everyone new.
+     */
+    @Query("""
+            select coalesce(sum(m.sizeBytes), 0) from VendorMedia m
+            where m.vendorProfileId in (
+                select v.id from VendorProfile v
+                where v.verificationStatus = com.eventora.vendor.VerificationStatus.PENDING)
+            """)
+    long waitingBytes();
 }

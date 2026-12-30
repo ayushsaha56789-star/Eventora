@@ -57,8 +57,11 @@ eventora:
     enabled: ${EVENTORA_DEMO_DATA:false}
   # Vendor photos are kept in the database (no paid file storage). Uploads stop, with a clear
   # message, once all photos together reach this size, so the database never fills up.
+  # Vendors an admin hasn't approved yet may add 3 photos each, and their photos together may
+  # take at most waiting-max-total-mb of that, so new accounts can't use up approved vendors' space.
   media:
     max-total-mb: ${EVENTORA_MEDIA_MAX_TOTAL_MB:300}
+    waiting-max-total-mb: ${EVENTORA_MEDIA_WAITING_MAX_TOTAL_MB:50}
   # Notification emails, optional (docs/EMAIL.md). off: none are sent; log: written to the server
   # log instead (local runs); smtp: sent through the mail server below. The app works the same
   # without them: notifications always appear in the app.

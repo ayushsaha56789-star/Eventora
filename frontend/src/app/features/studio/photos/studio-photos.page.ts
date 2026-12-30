@@ -16,6 +16,7 @@ import { LucideDynamicIcon } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Subscription } from 'rxjs';
 import { ApiError, isEndpointPending, toApiError } from '../../../core/api/api-error';
+import { VerificationStatus } from '../../../core/api/api.models';
 import { StudioApi } from '../../../core/api/studio-api';
 import { MEDIA_LIMITS, VendorMedia } from '../../../core/api/studio.models';
 import { LanguageService } from '../../../core/i18n/language.service';
@@ -36,10 +37,27 @@ const TIPS = [
   { key: 'privacy', icon: 'shield-check' },
 ] as const;
 
+/** Refusals that would be the same for every photo still waiting, so the queue stops. */
+const STOPS_THE_QUEUE: ReadonlySet<string> = new Set([
+  'MEDIA_LIMIT',
+  'MEDIA_STORAGE_FULL',
+  'MEDIA_LIMIT_UNTIL_APPROVED',
+  'MEDIA_WAITING_STORAGE_FULL',
+  'MEDIA_NOT_ALLOWED',
+]);
+
+/** Refusals that depend on whether an admin has approved the business, which may have changed. */
+const DEPENDS_ON_APPROVAL: ReadonlySet<string> = new Set([
+  'MEDIA_LIMIT_UNTIL_APPROVED',
+  'MEDIA_WAITING_STORAGE_FULL',
+  'MEDIA_NOT_ALLOWED',
+]);
+
 /**
  * The vendor's photo gallery: drag photos in (or pick them), watch them go up one at a time, then
- * caption them, choose the cover and tidy up. The browser checks type, size and the 24-photo limit
- * first; the server checks the real content and removes location data.
+ * caption them, choose the cover and tidy up. The browser checks type, size and the photo limit
+ * first (24, or 3 until an admin approves the business; none can be added while it is rejected or
+ * suspended); the server checks all of that again, plus the real content, and removes location data.
  */
 @Component({
   selector: 'ev-studio-photos-page',
@@ -71,6 +89,24 @@ export class StudioPhotosPage {
   protected readonly tips = TIPS;
   protected readonly maxSize = computed(() => formatFileSize(MEDIA_LIMITS.maxBytes, this.language.current()));
 
+  // ---- What the vendor may add ----
+
+  /** Whether an admin has approved the business. Until it loads (or if it fails) the full limit shows. */
+  private readonly profile = rxResource({ stream: () => this.studio.profile() });
+  private readonly status = computed<VerificationStatus | null>(() =>
+    this.profile.hasValue() ? this.profile.value().verificationStatus : null,
+  );
+  /** Waiting for approval: a few photos until an admin approves the business. */
+  protected readonly waitingForApproval = computed(() => this.status() === 'PENDING');
+  /** Rejected or suspended: photos can be changed and deleted, not added. */
+  protected readonly stoppedStatus = computed(() => {
+    const status = this.status();
+    return status === 'REJECTED' || status === 'SUSPENDED' ? status : null;
+  });
+  protected readonly maxPhotos = computed(() =>
+    this.waitingForApproval() ? MEDIA_LIMITS.maxPhotosWaiting : MEDIA_LIMITS.maxPhotos,
+  );
+
   // ---- The gallery ----
 
   protected readonly media = rxResource({ stream: () => this.studio.media() });
@@ -84,7 +120,7 @@ export class StudioPhotosPage {
   /** Cover first, then the newest. */
   protected readonly photos = computed(() => (this.media.hasValue() ? sortGallery(this.media.value()) : []));
   protected readonly capacity = computed(() =>
-    Math.min(100, Math.round((this.photos().length / MEDIA_LIMITS.maxPhotos) * 100)),
+    Math.min(100, Math.round((this.photos().length / this.maxPhotos()) * 100)),
   );
 
   // ---- The upload queue ----
@@ -99,9 +135,11 @@ export class StudioPhotosPage {
   protected readonly waiting = computed(() => this.queue().filter((i) => i.state !== 'failed'));
   protected readonly failedCount = computed(() => this.queue().length - this.waiting().length);
   protected readonly slotsLeft = computed(() =>
-    Math.max(0, MEDIA_LIMITS.maxPhotos - this.photos().length - this.waiting().length),
+    this.stoppedStatus() ? 0 : Math.max(0, this.maxPhotos() - this.photos().length - this.waiting().length),
   );
-  protected readonly canQueue = computed(() => this.media.hasValue() && !this.uploadPending());
+  protected readonly canQueue = computed(
+    () => this.media.hasValue() && !this.uploadPending() && this.stoppedStatus() === null,
+  );
   protected readonly full = computed(() => this.media.hasValue() && this.slotsLeft() === 0);
 
   private nextId = 1;
@@ -166,7 +204,7 @@ export class StudioPhotosPage {
     for (const file of Array.from(files)) {
       let error = checkFile(file, lang);
       if (error === null && slots <= 0) {
-        error = { key: 'studioPhotos.errors.limit', params: { max: MEDIA_LIMITS.maxPhotos } };
+        error = this.limitMessage();
       }
       if (error === null) {
         slots--;
@@ -209,10 +247,7 @@ export class StudioPhotosPage {
       return;
     }
     if (this.slotsLeft() === 0) {
-      this.patch(item.id, {
-        error: { key: 'studioPhotos.errors.limit', params: { max: MEDIA_LIMITS.maxPhotos } },
-        retryable: false,
-      });
+      this.patch(item.id, { error: this.limitMessage(), retryable: false });
       return;
     }
     this.patch(item.id, { state: 'queued', percent: 0, error: null, retryable: false });
@@ -286,19 +321,31 @@ export class StudioPhotosPage {
       this.focusAfterRender('#ph-upload-pending');
       return;
     }
-    if (error.code === 'MEDIA_LIMIT' || error.code === 'MEDIA_STORAGE_FULL') {
+    if (STOPS_THE_QUEUE.has(error.code)) {
       // The server's count is the truth: stop here and load the gallery again. When the server's
-      // photo storage is full, the photos still waiting would fail the same way.
+      // photo storage is full, or the business can't add more yet, the photos still waiting would
+      // fail the same way.
       const full: FieldMessage = { key: `errors.${error.code}` };
       this.queue.update((q) =>
         q.map((i) => (i.state === 'failed' ? i : { ...i, state: 'failed', percent: 0, error: full, retryable: false })),
       );
       this.media.reload();
+      if (DEPENDS_ON_APPROVAL.has(error.code)) {
+        // An admin may have changed the business's status since the page loaded.
+        this.profile.reload();
+      }
       this.finishBatchIfIdle();
       return;
     }
     this.patch(item.id, { state: 'failed', percent: 0, ...this.describe(error) });
     this.pump();
+  }
+
+  /** Why a photo didn't fit in the gallery. */
+  private limitMessage(): FieldMessage {
+    return this.waitingForApproval()
+      ? { key: 'studioPhotos.errors.limitWaiting', params: { max: this.maxPhotos() } }
+      : { key: 'studioPhotos.errors.limit', params: { max: this.maxPhotos() } };
   }
 
   private describe(error: ApiError): Pick<QueueItem, 'error' | 'retryable'> {

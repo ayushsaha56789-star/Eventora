@@ -120,10 +120,13 @@ test.describe('vendor studio', () => {
     await test.step('photos: an uploaded photo becomes the cover and is served back', async () => {
       await page.goto('/vendor/photos');
       await expectNotPending(page);
+      // A new business is waiting for approval: a few photos until an admin approves it.
+      await expect(page.getByTestId('waiting-limit')).toContainText(t('studioPhotos.waitingLimit', { max: 3, total: 24 }));
       await page.locator('#ph-file').setInputFiles({ name: 'buffet.png', mimeType: 'image/png', buffer: png() });
 
       const gallery = page.locator('[data-testid="gallery"] > li');
       await expect(gallery).toHaveCount(1);
+      await expect(page.getByText(t('studioPhotos.gallery.count', { count: 1, max: 3 }), { exact: true })).toBeVisible();
       await expect(page.getByRole('heading', { name: t('studioPhotos.card.titleCover', { n: 1 }) })).toBeAttached();
       const image = page.getByRole('img', { name: t('studioPhotos.card.alt', { n: 1 }) });
       await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);

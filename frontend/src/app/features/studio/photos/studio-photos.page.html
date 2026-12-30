@@ -77,6 +77,17 @@
             <ev-form-alert tone="info">{{ 'pending.body' | translate }}</ev-form-alert>
           </div>
         }
+        @if (stoppedStatus(); as status) {
+          <div class="mb-4" data-testid="adding-stopped">
+            <ev-form-alert tone="info">{{ 'studioPhotos.stopped.' + status | translate }}</ev-form-alert>
+          </div>
+        } @else if (waitingForApproval()) {
+          <div class="mb-4" data-testid="waiting-limit">
+            <ev-form-alert tone="info">
+              {{ 'studioPhotos.waitingLimit' | translate: { max: maxPhotos(), total: limits.maxPhotos } }}
+            </ev-form-alert>
+          </div>
+        }
 
         <div
           data-testid="drop-zone"
@@ -98,11 +109,19 @@
             [class]="dragging() && canQueue() ? 'motion-safe:-rotate-6 motion-safe:scale-110' : ''"
             aria-hidden="true"
           >
-            <svg [lucideIcon]="full() ? 'images' : 'image-plus'" [size]="28"></svg>
+            <svg [lucideIcon]="stoppedStatus() ? 'ban' : full() ? 'images' : 'image-plus'" [size]="28"></svg>
           </span>
-          @if (full()) {
+          @if (stoppedStatus()) {
+            <p class="font-display text-lg font-semibold text-ink">{{ 'studioPhotos.drop.stoppedTitle' | translate }}</p>
+          } @else if (full()) {
             <p class="font-display text-lg font-semibold text-ink">{{ 'studioPhotos.drop.fullTitle' | translate }}</p>
-            <p class="max-w-sm text-sm text-ink-soft">{{ 'studioPhotos.drop.fullBody' | translate: { max: limits.maxPhotos } }}</p>
+            <p class="max-w-sm text-sm text-ink-soft">
+              @if (waitingForApproval()) {
+                {{ 'studioPhotos.drop.fullWaitingBody' | translate: { max: maxPhotos(), total: limits.maxPhotos } }}
+              } @else {
+                {{ 'studioPhotos.drop.fullBody' | translate: { max: maxPhotos() } }}
+              }
+            </p>
           } @else {
             <p class="font-display text-lg font-semibold text-ink">
               {{ (dragging() && canQueue() ? 'studioPhotos.drop.release' : 'studioPhotos.drop.title') | translate }}
@@ -258,14 +277,14 @@
             <p class="mb-1.5 flex justify-between text-xs font-semibold text-ink-mute">
               <span>{{ 'studioPhotos.gallery.capacity' | translate }}</span>
               <span class="text-ink tabular-nums">
-                {{ 'studioPhotos.gallery.count' | translate: { count: photos().length, max: limits.maxPhotos } }}
+                {{ 'studioPhotos.gallery.count' | translate: { count: photos().length, max: maxPhotos() } }}
               </span>
             </p>
             <div
               class="h-2 overflow-hidden rounded-full bg-lavender"
               role="progressbar"
               aria-valuemin="0"
-              [attr.aria-valuemax]="limits.maxPhotos"
+              [attr.aria-valuemax]="maxPhotos()"
               [attr.aria-valuenow]="photos().length"
               [attr.aria-label]="'studioPhotos.gallery.capacity' | translate"
             >

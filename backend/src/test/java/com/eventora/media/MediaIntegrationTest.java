@@ -15,6 +15,7 @@ import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
@@ -24,6 +25,9 @@ import org.springframework.test.web.servlet.ResultActions;
 class MediaIntegrationTest extends StudioTestSupport {
 
     private static final String LOCATION = "GPS-18.5204N-73.8567E";
+
+    @Autowired
+    private VendorMediaRepository media;
 
     @Test
     void uploadsAPhotoWithoutItsLocationAndServesItToAnyone() throws Exception {
@@ -155,6 +159,63 @@ class MediaIntegrationTest extends StudioTestSupport {
         upload(vendor.auth(), "one-more.png", ImageFilesTest.png(4, 4), null)
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error.code").value("MEDIA_LIMIT"));
+    }
+
+    @Test
+    void aVendorWaitingForApprovalMayAddThreePhotosAndMoreOnceApproved() throws Exception {
+        NewVendor vendor = newVendor("photographers");
+        jdbc().update("update vendor_profiles set verification_status = 'PENDING', verified_at = null where id = ?",
+                vendor.id());
+        for (int i = 0; i < MediaService.MAX_PHOTOS_WAITING; i++) {
+            upload(vendor.auth(), "p" + i + ".png", ImageFilesTest.png(4 + i, 4), null).andExpect(status().isCreated());
+        }
+        upload(vendor.auth(), "one-more.png", ImageFilesTest.png(4, 4), null)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error.code").value("MEDIA_LIMIT_UNTIL_APPROVED"))
+                .andExpect(jsonPath("$.error.message").value(containsString("up to 3 photos")));
+
+        jdbc().update("update vendor_profiles set verification_status = 'APPROVED', verified_at = now() where id = ?",
+                vendor.id());
+        upload(vendor.auth(), "one-more.png", ImageFilesTest.png(4, 4), null).andExpect(status().isCreated());
+    }
+
+    @Test
+    void aVendorWhoWasApprovedAndIsNowSuspendedDoesNotFillTheWaitingPool() throws Exception {
+        NewVendor vendor = newVendor("photographers");
+        long first = 0;
+        for (int i = 0; i < MediaService.MAX_PHOTOS_WAITING + 2; i++) {
+            long added = id(upload(vendor.auth(), "p" + i + ".png", ImageFilesTest.png(4 + i, 4), null)
+                    .andExpect(status().isCreated()));
+            first = i == 0 ? added : first;
+        }
+        long waiting = media.waitingBytes();
+
+        // Suspended or rejected, the gallery stays but doesn't count as waiting, and no photo is added.
+        for (String status : new String[] {"SUSPENDED", "REJECTED"}) {
+            jdbc().update("update vendor_profiles set verification_status = ? where id = ?", status, vendor.id());
+            assertThat(media.waitingBytes()).isEqualTo(waiting);
+            upload(vendor.auth(), "one-more.png", ImageFilesTest.png(4, 4), null)
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.error.code").value("MEDIA_NOT_ALLOWED"));
+        }
+        // The photos they have can still be changed or deleted.
+        mvc.perform(patch("/api/vendors/me/media/" + first).header(HttpHeaders.AUTHORIZATION, vendor.auth())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"caption\":\"Old work\"}"))
+                .andExpect(status().isOk());
+        deleteAs("/api/vendors/me/media/" + first, vendor.auth()).andExpect(status().isOk());
+
+        // A vendor still waiting can add photos, and those do count.
+        NewVendor newcomer = newVendor("decorators");
+        jdbc().update("update vendor_profiles set verification_status = 'PENDING', verified_at = null where id = ?",
+                newcomer.id());
+        String body = upload(newcomer.auth(), "a.png", ImageFilesTest.png(8, 8), null)
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(media.waitingBytes()).isEqualTo(waiting + JsonPath.<Integer>read(body, "$.data.sizeBytes"));
+
+        // Reinstated, the vendor may add photos again.
+        jdbc().update("update vendor_profiles set verification_status = 'APPROVED' where id = ?", vendor.id());
+        upload(vendor.auth(), "back.png", ImageFilesTest.png(4, 4), null).andExpect(status().isCreated());
     }
 
     private ResultActions upload(String auth, String name, byte[] bytes, String caption) throws Exception {

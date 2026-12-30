@@ -85,6 +85,8 @@ export interface VendorProfileRequest {
 
 export const MEDIA_LIMITS = {
   maxPhotos: 24,
+  /** Until an admin approves the business. */
+  maxPhotosWaiting: 3,
   maxBytes: 5 * 1024 * 1024,
   types: ['image/jpeg', 'image/png', 'image/webp'] as readonly string[],
   caption: 140,

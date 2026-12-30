@@ -2,13 +2,15 @@ import { HttpEventType, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { testMedia } from '../../../../testing/studio-fixtures';
+import { testMedia, testProfileForm } from '../../../../testing/studio-fixtures';
 import { fail, ok, provideTestUi } from '../../../../testing/test-providers';
+import { VerificationStatus } from '../../../core/api/api.models';
 import { VendorMedia } from '../../../core/api/studio.models';
 import { NoticeService } from '../../../core/notice/notice.service';
 import { StudioPhotosPage } from './studio-photos.page';
 
 const MEDIA_URL = '/api/vendors/me/media';
+const PROFILE_URL = '/api/vendors/me/profile';
 const PENDING = fail('NOT_FOUND', 'No endpoint matches this path.');
 const MB = 1024 * 1024;
 
@@ -30,7 +32,11 @@ describe('StudioPhotosPage', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  async function load(photos: VendorMedia[] = [testMedia(1), testMedia(2), testMedia(3)]): Promise<HTMLElement> {
+  async function load(
+    photos: VendorMedia[] = [testMedia(1), testMedia(2), testMedia(3)],
+    verificationStatus: VerificationStatus = 'APPROVED',
+  ): Promise<HTMLElement> {
+    http.expectOne(PROFILE_URL).flush(ok(testProfileForm({ verificationStatus })));
     http.expectOne(MEDIA_URL).flush(ok(photos));
     return render();
   }
@@ -89,6 +95,8 @@ describe('StudioPhotosPage', () => {
   });
 
   afterEach(() => {
+    // Tests that never get past loading the gallery leave the business's status unanswered.
+    http.match(PROFILE_URL);
     http.verify();
     Reflect.deleteProperty(URL, 'createObjectURL');
     Reflect.deleteProperty(URL, 'revokeObjectURL');
@@ -313,6 +321,85 @@ describe('StudioPhotosPage', () => {
     expect(uploads()).toHaveLength(0);
     http.expectOne((r) => r.method === 'GET' && r.url === MEDIA_URL).flush(ok([testMedia(1), testMedia(2)]));
     await render();
+  });
+
+  it('lets a business waiting for approval add 3 photos and says why', async () => {
+    const root = await load([testMedia(1)], 'PENDING');
+
+    expect(root.querySelector('[data-testid="waiting-limit"]')?.textContent).toContain(
+      "Until an admin approves your business, you can add up to 3 photos. Once it's approved you can have up to 24.",
+    );
+    expect(root.textContent).toContain('1 of 3');
+    expect(root.querySelector('[role="progressbar"]')?.getAttribute('aria-valuemax')).toBe('3');
+    expect(root.textContent).toContain('2 spots left');
+
+    await choose(root, [photo('a.jpg'), photo('b.jpg'), photo('c.jpg')]);
+    const items = queueItems(root);
+    expect(items.map((li) => li.dataset['state'])).toEqual(['uploading', 'queued', 'failed']);
+    expect(items[2].textContent).toContain(
+      'No room left: until an admin approves your business, you can add up to 3 photos.',
+    );
+
+    uploads()[0].flush(ok(testMedia(10)));
+    await render();
+    uploads()[0].flush(ok(testMedia(11)));
+    await render();
+    expect(root.textContent).toContain('Your gallery is full');
+    expect(root.textContent).toContain(
+      "That's the most photos you can have (3) until an admin approves your business. After that you can add up to 24.",
+    );
+    expect(chooser(root).disabled).toBe(true);
+  });
+
+  it('stops the queue and checks the business again when the server says it is still waiting', async () => {
+    const root = await load();
+    await choose(root, [photo('a.jpg'), photo('b.jpg')]);
+
+    uploads()[0].flush(fail('MEDIA_LIMIT_UNTIL_APPROVED', 'Waiting for approval.'), {
+      status: 409,
+      statusText: 'Conflict',
+    });
+    await render();
+    const items = queueItems(root);
+    expect(items.map((li) => li.dataset['state'])).toEqual(['failed', 'failed']);
+    expect(items[1].textContent).toContain('Until an admin approves your business, you can add up to 3 photos.');
+    expect(root.querySelector('[aria-label="Try b.jpg again"]')).toBeNull();
+    expect(uploads()).toHaveLength(0);
+
+    http.expectOne((r) => r.method === 'GET' && r.url === MEDIA_URL).flush(ok([testMedia(1), testMedia(2), testMedia(3)]));
+    http.expectOne(PROFILE_URL).flush(ok(testProfileForm({ verificationStatus: 'PENDING' })));
+    await render();
+    expect(root.textContent).toContain('3 of 3');
+    expect(root.querySelector('[data-testid="waiting-limit"]')).not.toBeNull();
+  });
+
+  it('keeps the gallery but takes no new photos while the business is suspended', async () => {
+    const root = await load(undefined, 'SUSPENDED');
+
+    expect(root.querySelector('[data-testid="adding-stopped"]')?.textContent).toContain(
+      "Your business is suspended, so you can't add photos until an admin reinstates it.",
+    );
+    expect(root.textContent).toContain('Adding photos is paused');
+    expect(root.textContent).toContain('0 spots left');
+    expect(chooser(root).disabled).toBe(true);
+    expect(root.querySelector<HTMLInputElement>('#ph-file')!.disabled).toBe(true);
+    expect(cards(root)).toHaveLength(3);
+
+    // A photo dropped anyway is not queued or sent.
+    const event = new Event('drop', { cancelable: true });
+    Object.defineProperty(event, 'dataTransfer', { value: { files: [photo('a.jpg')], dropEffect: 'none' } });
+    root.querySelector('[data-testid="drop-zone"]')!.dispatchEvent(event);
+    await render();
+    expect(uploads()).toHaveLength(0);
+    expect(queueItems(root)).toHaveLength(0);
+  });
+
+  it('says why a rejected business can add no photos', async () => {
+    const root = await load(undefined, 'REJECTED');
+    expect(root.querySelector('[data-testid="adding-stopped"]')?.textContent).toContain(
+      "Your business wasn't approved, so you can't add photos for now.",
+    );
+    expect(chooser(root).disabled).toBe(true);
   });
 
   it('refuses a photo with too many pixels without a retry and goes on with the next', async () => {
