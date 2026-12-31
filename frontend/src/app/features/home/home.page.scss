@@ -2,23 +2,9 @@
   display: block;
 }
 
-/* Brand-coloured light leaking into the hero video from the corners. */
-.hero-glow {
-  background:
-    radial-gradient(40rem 28rem at 8% 12%, color-mix(in oklab, var(--color-brand-600) 38%, transparent), transparent 70%),
-    radial-gradient(34rem 26rem at 92% 88%, color-mix(in oklab, var(--color-accent-600) 32%, transparent), transparent 70%);
-  mix-blend-mode: screen;
-}
-
-.hero-sticker {
-  position: absolute;
-  font-size: 1rem;
-  padding: 0.55rem 1.05rem;
-}
-
 .scroll-row {
   scrollbar-width: thin;
-  scrollbar-color: var(--color-brand-300) transparent;
+  scrollbar-color: var(--color-edge) transparent;
   scroll-padding-inline: 0.25rem;
 }
 

@@ -9,16 +9,15 @@ import { AuthService } from '../../core/auth/auth.service';
   imports: [RouterLink, TranslatePipe, LucideDynamicIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="relative isolate grid min-h-[70dvh] place-items-center overflow-hidden py-16 text-center">
-      <div class="aurora -z-10" aria-hidden="true"></div>
+    <section class="grid min-h-[70dvh] place-items-center py-16 text-center">
       <div class="container-page max-w-xl">
         <p
-          class="text-gradient animate-gradient-pan font-display text-[clamp(6rem,3rem+14vw,11rem)] leading-none font-extrabold tracking-tighter"
+          class="font-display text-[clamp(5rem,3rem+9vw,8.5rem)] leading-none font-normal tracking-[-0.02em] text-ink-mute tabular-nums"
           aria-hidden="true"
         >
           404
         </p>
-        <h1 class="section-title mt-2">{{ 'notFound.title' | translate }}</h1>
+        <h1 class="section-title mt-4">{{ 'notFound.title' | translate }}</h1>
         <p class="section-lead mx-auto">{{ 'notFound.body' | translate }}</p>
         <div class="mt-8 flex flex-wrap justify-center gap-3">
           <a routerLink="/" class="btn btn-primary">
@@ -30,7 +29,9 @@ import { AuthService } from '../../core/auth/auth.service';
             {{ 'nav.vendors' | translate }}
           </a>
           @if (auth.isAuthenticated()) {
-            <a [routerLink]="auth.homeRoute()" class="btn btn-ghost">{{ 'nav.dashboard' | translate }}</a>
+            <a [routerLink]="auth.homeRoute()" class="btn btn-ghost">{{
+              'nav.dashboard' | translate
+            }}</a>
           }
         </div>
       </div>

@@ -16,7 +16,7 @@ describe('ThemePicker', () => {
   }
 
   function panel(): HTMLElement | null {
-    return render().querySelector('[role="group"][aria-label="Your vibe"]');
+    return render().querySelector('[role="group"][aria-label="Look and feel"]');
   }
 
   function radio(label: string): HTMLInputElement {

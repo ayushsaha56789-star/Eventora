@@ -29,7 +29,7 @@ interface Media {
   video: string | null;
 }
 
-/** "Pick your vibe" cards. Each opens the guide for a real event type (`/events/:code`). */
+/** "Start with the occasion" cards. Each opens the guide for a real event type (`/events/:code`). */
 interface Vibe extends Media {
   key: string;
   event: string;
@@ -51,7 +51,7 @@ const BENTO_SPANS: Record<number, string> = {
   9: 'col-span-2',
 };
 
-const TOOL_TINTS = ['bg-lavender', 'bg-blush', 'bg-peach', 'bg-brand-100'];
+const TOOL_TINTS = ['bg-brand-50', 'bg-raised', 'bg-peach', 'bg-blush'];
 
 @Component({
   selector: 'ev-home-page',

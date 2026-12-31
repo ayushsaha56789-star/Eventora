@@ -11,6 +11,7 @@ import { InvitePreview } from '../../core/api/team.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { NoticeService } from '../../core/notice/notice.service';
 import { EvDatePipe } from '../../shared/pipes/date-time.pipes';
+import { DateTile } from '../../shared/ui/date-tile';
 import { DemoBadge } from '../../shared/ui/demo-badge';
 import { PendingFeature } from '../../shared/ui/pending-feature';
 import { EmptyState, ErrorState, FormAlert } from '../../shared/ui/status-blocks';
@@ -26,7 +27,7 @@ export type Viewer = 'GUEST' | 'CUSTOMER' | 'OTHER_ROLE';
  */
 @Component({
   selector: 'ev-join-page',
-  imports: [RouterLink, LucideDynamicIcon, TranslatePipe, EvDatePipe, DemoBadge, PendingFeature, EmptyState, ErrorState, FormAlert],
+  imports: [RouterLink, LucideDynamicIcon, TranslatePipe, EvDatePipe, DateTile, DemoBadge, PendingFeature, EmptyState, ErrorState, FormAlert],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './join.page.html',
 })

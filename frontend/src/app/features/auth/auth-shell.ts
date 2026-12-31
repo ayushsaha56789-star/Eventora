@@ -87,11 +87,10 @@ const WIDE_QUERY = '(min-width: 64rem)';
   styles: `
     .wall {
       position: absolute;
-      inset: -22% -14%;
+      inset: 0;
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 0.75rem;
-      transform: rotate(-8deg);
     }
     .wall-track {
       display: flex;
@@ -115,22 +114,10 @@ const WIDE_QUERY = '(min-width: 64rem)';
     .strip-tile {
       padding-right: 0.625rem;
     }
-    .reel {
-      animation: reel-float 6s ease-in-out infinite;
-    }
-    .reel.late {
-      animation-delay: -3s;
-    }
-    .glow {
-      animation: glow-drift 14s ease-in-out infinite alternate;
-    }
-    .glow.late {
-      animation-delay: -7s;
-    }
     .word {
-      animation: word-in 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+      animation: word-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
-    .motion-paused :is(.wall-track, .strip-track, .reel, .glow, .sticker) {
+    .motion-paused :is(.wall-track, .strip-track) {
       animation-play-state: paused;
     }
     @keyframes wall-up {
@@ -143,45 +130,21 @@ const WIDE_QUERY = '(min-width: 64rem)';
         transform: translateX(-50%);
       }
     }
-    @keyframes reel-float {
-      0%,
-      100% {
-        transform: translateY(0) rotate(var(--tilt, 0deg));
-      }
-      50% {
-        transform: translateY(-12px) rotate(var(--tilt, 0deg));
-      }
-    }
-    @keyframes glow-drift {
-      from {
-        transform: translate3d(0, 0, 0) scale(1);
-      }
-      to {
-        transform: translate3d(12%, 10%, 0) scale(1.15);
-      }
-    }
     @keyframes word-in {
       from {
         opacity: 0;
-        transform: translateY(0.4em) scale(0.96);
-        filter: blur(6px);
+        transform: translateY(0.25em);
       }
       to {
         opacity: 1;
         transform: none;
-        filter: none;
       }
     }
     @media (prefers-reduced-motion: reduce) {
       .wall-track,
       .strip-track,
-      .reel,
-      .glow,
       .word {
         animation: none;
-      }
-      .reel {
-        transform: rotate(var(--tilt, 0deg));
       }
     }
   `,
@@ -199,9 +162,7 @@ const WIDE_QUERY = '(min-width: 64rem)';
               <ul class="strip-track">
                 @for (tile of stripTiles; track $index) {
                   <li class="strip-tile">
-                    <span
-                      class="relative block h-24 w-20 overflow-hidden rounded-2xl bg-night shadow-pop-sm"
-                    >
+                    <span class="relative block h-24 w-20 overflow-hidden rounded-control bg-night">
                       <img
                         [src]="tile.src"
                         alt=""
@@ -214,7 +175,7 @@ const WIDE_QUERY = '(min-width: 64rem)';
                         class="absolute inset-0 bg-linear-to-t from-night/80 to-transparent"
                       ></span>
                       <span
-                        class="absolute inset-x-1.5 bottom-1.5 truncate text-[0.6875rem] font-bold text-white"
+                        class="absolute inset-x-1.5 bottom-1.5 truncate text-[0.6875rem] font-medium text-white"
                       >
                         {{ 'auth.side.words.' + tile.word | translate }}
                       </span>
@@ -226,19 +187,19 @@ const WIDE_QUERY = '(min-width: 64rem)';
             @if (motionAllowed) {
               <button
                 type="button"
-                class="glass absolute top-1/2 right-3 grid size-9 -translate-y-1/2 place-items-center rounded-full border border-line text-ink shadow-pop-sm"
+                class="absolute top-1/2 right-3 grid size-9 -translate-y-1/2 place-items-center rounded-full border border-line bg-surface/90 text-ink backdrop-blur-sm"
                 [attr.aria-label]="(paused() ? 'auth.side.play' : 'auth.side.pause') | translate"
                 [attr.aria-pressed]="paused()"
                 (click)="togglePaused()"
               >
-                <svg [lucideIcon]="paused() ? 'play' : 'pause'" [size]="15"></svg>
+                <svg [lucideIcon]="paused() ? 'play' : 'pause'" [size]="16"></svg>
               </button>
             }
           </div>
         }
 
         <h1
-          class="font-display text-4xl leading-tight font-semibold tracking-tight text-ink sm:text-5xl"
+          class="font-display text-4xl leading-[1.08] font-normal tracking-[-0.015em] text-ink sm:text-5xl"
         >
           {{ titleKey() | translate }}
         </h1>
@@ -252,7 +213,7 @@ const WIDE_QUERY = '(min-width: 64rem)';
         @if (wide()) {
           <div class="sticky top-24">
             <div
-              class="dark @container relative isolate flex h-[min(46rem,calc(100dvh-8rem))] min-h-[36rem] flex-col overflow-hidden rounded-5xl border-2 border-edge bg-night p-6 shadow-pop"
+              class="dark @container relative isolate flex h-[min(46rem,calc(100dvh-8rem))] min-h-[36rem] flex-col overflow-hidden rounded-panel border border-line bg-night p-6"
               [class.motion-paused]="paused()"
               data-testid="auth-wall"
             >
@@ -267,7 +228,7 @@ const WIDE_QUERY = '(min-width: 64rem)';
                     >
                       @for (tile of column; track $index) {
                         <div class="wall-tile">
-                          <div class="relative aspect-[4/5] overflow-hidden rounded-3xl bg-ink/10">
+                          <div class="relative aspect-[4/5] overflow-hidden rounded-card bg-ink/10">
                             <img
                               [src]="tile.src"
                               alt=""
@@ -277,7 +238,7 @@ const WIDE_QUERY = '(min-width: 64rem)';
                               class="size-full object-cover"
                             />
                             <span
-                              class="absolute bottom-2.5 left-2.5 rounded-full bg-night/70 px-2.5 py-1 text-xs font-bold text-white backdrop-blur-sm"
+                              class="absolute bottom-2.5 left-2.5 rounded-full bg-night/70 px-2.5 py-1 text-xs font-medium text-white backdrop-blur-sm"
                             >
                               {{ 'auth.side.words.' + tile.word | translate }}
                             </span>
@@ -288,25 +249,18 @@ const WIDE_QUERY = '(min-width: 64rem)';
                   }
                 </div>
                 <div
-                  class="glow absolute -top-1/4 -left-1/4 size-[70%] rounded-full bg-brand-600/35 blur-3xl"
-                ></div>
-                <div
-                  class="glow late absolute -right-1/4 -bottom-1/4 size-[70%] rounded-full bg-accent-600/30 blur-3xl"
-                ></div>
-                <div
                   class="absolute inset-0 bg-linear-to-b from-night/90 via-night/35 to-night/95"
                 ></div>
               </div>
 
               <div class="flex items-start justify-between gap-3">
-                <p class="chip glass border-line text-sm text-ink">
-                  <svg lucideIcon="sparkles" [size]="15" class="text-pop-400"></svg>
+                <p class="pt-2 text-[0.9375rem] font-medium text-pop-400">
                   {{ 'home.hero.eyebrow' | translate }}
                 </p>
                 @if (motionAllowed) {
                   <button
                     type="button"
-                    class="glass grid size-10 shrink-0 place-items-center rounded-full border border-line text-ink transition-transform hover:scale-105"
+                    class="grid size-10 shrink-0 place-items-center rounded-full border border-line bg-night/60 text-ink backdrop-blur-sm transition-colors hover:bg-night/80"
                     [attr.aria-label]="
                       (paused() ? 'auth.side.play' : 'auth.side.pause') | translate
                     "
@@ -321,12 +275,12 @@ const WIDE_QUERY = '(min-width: 64rem)';
 
               <p class="sr-only">{{ 'auth.side.summary' | translate }}</p>
               <div class="mt-6" aria-hidden="true">
-                <p class="text-lg font-bold text-ink-soft">{{ 'auth.side.kicker' | translate }}</p>
+                <p class="text-lg text-ink-soft">{{ 'auth.side.kicker' | translate }}</p>
                 <p
-                  class="mt-1 font-display text-[clamp(2rem,10cqi,3.6rem)] leading-[0.95] font-extrabold tracking-[-0.04em]"
+                  class="mt-1 font-display text-[clamp(2rem,9cqi,3.4rem)] leading-[1.02] font-normal tracking-[-0.02em]"
                 >
                   @for (word of [currentWord()]; track word) {
-                    <span class="word text-gradient block pb-[0.08em] whitespace-nowrap">{{
+                    <span class="word block pb-[0.08em] whitespace-nowrap text-pop-400">{{
                       'auth.side.words.' + word | translate
                     }}</span>
                   }
@@ -341,10 +295,8 @@ const WIDE_QUERY = '(min-width: 64rem)';
               >
                 @for (reel of reels; track reel.video; let first = $first) {
                   <div
-                    class="reel relative aspect-[9/16] h-full max-h-60 overflow-hidden rounded-3xl border-2 border-white/25 bg-night shadow-glow"
-                    [class.late]="!first"
+                    class="relative aspect-[9/16] h-full max-h-60 overflow-hidden rounded-card border border-white/15 bg-night"
                     [class.mt-10]="!first"
-                    [style.--tilt]="first ? '-5deg' : '6deg'"
                   >
                     <video
                       class="size-full object-cover"
@@ -364,21 +316,15 @@ const WIDE_QUERY = '(min-width: 64rem)';
                       class="absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-night/80 to-transparent"
                     ></span>
                     <span
-                      class="sticker absolute bottom-3 left-2 animate-none text-xs"
-                      style="--sticker-tilt: -4deg"
+                      class="badge absolute bottom-3 left-2 border border-white/20 bg-white/10 text-ink backdrop-blur-sm"
                       >{{ reel.tag | translate }}</span
                     >
                   </div>
                 }
-                <span class="sticker absolute top-4 right-0 text-xs" style="--sticker-tilt: 8deg">
-                  <svg lucideIcon="party-popper" [size]="14" class="text-brand-700"></svg>
-                  {{ 'home.cta.sticker' | translate }}
-                </span>
               </div>
 
-              <div class="glass rounded-3xl border border-line p-5">
-                <p id="auth-side-title" class="flex items-center gap-2 font-bold text-ink">
-                  <svg lucideIcon="sparkles" [size]="18" class="text-pop-400"></svg>
+              <div class="rounded-card border border-line bg-night/70 p-5 backdrop-blur-md">
+                <p id="auth-side-title" class="font-medium text-ink">
                   {{ 'auth.side.title' | translate }}
                 </p>
                 <ul class="mt-3 flex flex-col gap-2 text-sm text-ink-soft">

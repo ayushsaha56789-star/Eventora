@@ -346,7 +346,7 @@
     "listBusiness": "List your business",
     "rights": "A student project. All rights reserved.",
     "madeIn": "Made in India for every kind of celebration.",
-    "tagline": "Plan it. Vibe it. Live it."
+    "tagline": "Plan the celebration and book its vendors in one place"
   },
   "home": {
     "loadError": "We couldn't load the home page",
@@ -504,7 +504,7 @@
       }
     },
     "cta": {
-      "title": "Ready to throw something iconic?",
+      "title": "Start planning your next celebration",
       "lead": "Create a free account to start planning, or list your business and reach people planning their next celebration.",
       "customer": "Start planning",
       "vendor": "List your business",
@@ -515,9 +515,9 @@
       "play": "Play videos"
     },
     "vibes": {
-      "eyebrow": "Pick your vibe",
+      "eyebrow": "Start with the occasion",
       "title": "What's the plan?",
-      "lead": "Tap a vibe to see what it needs, a sample budget split and vendors who cover it.",
+      "lead": "Pick one to see what it needs, a sample budget split and vendors who cover it.",
       "cta": "Explore",
       "shaadi": {
         "tag": "#ShaadiSzn",
@@ -527,7 +527,7 @@
       "party": {
         "tag": "#PartyMode",
         "title": "Birthday bash",
-        "body": "Cake, DJ, decor. The whole vibe, minus the chaos."
+        "body": "Cake, DJ and decor, without the chaos."
       },
       "festive": {
         "tag": "#FestiveFeels",
@@ -1092,7 +1092,7 @@
     "home": "Back to home"
   },
   "theme": {
-    "title": "Your vibe",
+    "title": "Look and feel",
     "open": "Theme and colours",
     "modeLabel": "Mode",
     "mode": {
