@@ -28,7 +28,7 @@ describe('SiteHeader', () => {
 
   /** Labels of the desktop nav links that show as active. */
   function activeLinks(root: Element | null): string[] {
-    return [...(root?.querySelectorAll('nav ul a.bg-lavender') ?? [])].map((a) =>
+    return [...(root?.querySelectorAll('nav ul a.bg-raised') ?? [])].map((a) =>
       a.textContent!.trim(),
     );
   }

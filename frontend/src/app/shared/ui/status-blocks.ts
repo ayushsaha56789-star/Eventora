@@ -11,12 +11,12 @@ import { ApiError } from '../../core/api/api-error';
   template: `
     <div
       role="alert"
-      class="flex flex-col items-center gap-3 rounded-3xl border-2 border-dashed border-danger/40 bg-danger-soft/60 px-6 py-8 text-center"
+      class="flex flex-col items-center gap-3 rounded-card border border-danger/25 bg-danger-soft/60 px-6 py-8 text-center"
     >
-      <span class="grid size-12 place-items-center rounded-full bg-surface text-danger shadow-card">
-        <svg lucideIcon="circle-x" [size]="24"></svg>
+      <span class="grid size-11 place-items-center rounded-full border border-danger/20 bg-surface text-danger">
+        <svg lucideIcon="circle-x" [size]="20"></svg>
       </span>
-      <p class="font-bold text-ink">{{ titleKey() | translate }}</p>
+      <p class="font-medium text-ink">{{ titleKey() | translate }}</p>
       <p class="max-w-md text-sm text-ink-soft">{{ messageKey() | translate }}</p>
       @if (error()?.requestId; as requestId) {
         <p class="text-xs text-ink-mute">{{ 'errors.reference' | translate: { id: requestId } }}</p>
@@ -49,12 +49,12 @@ export class ErrorState {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
-      class="flex flex-col items-center gap-3 rounded-3xl border-2 border-dashed border-line bg-surface/70 px-6 py-10 text-center"
+      class="flex flex-col items-center gap-3 rounded-card border border-dashed border-edge bg-surface px-6 py-12 text-center"
     >
-      <span class="grid size-14 place-items-center rounded-full bg-lavender text-brand-700">
-        <svg [lucideIcon]="icon()" [size]="26"></svg>
+      <span class="grid size-12 place-items-center rounded-full bg-raised text-ink-soft">
+        <svg [lucideIcon]="icon()" [size]="22" [strokeWidth]="1.5"></svg>
       </span>
-      <p class="font-display text-xl font-semibold text-ink">{{ heading() }}</p>
+      <p class="font-display text-xl font-medium text-ink">{{ heading() }}</p>
       @if (body()) {
         <p class="max-w-md text-sm text-ink-soft">{{ body() }}</p>
       }
@@ -76,13 +76,13 @@ export class EmptyState {
   template: `
     <div
       role="alert"
-      class="flex items-start gap-3 rounded-2xl border px-4 py-3 text-sm font-medium"
+      class="flex items-start gap-3 rounded-control border px-4 py-3 text-sm"
       [class]="
         tone() === 'danger'
           ? 'border-danger/30 bg-danger-soft text-danger'
           : tone() === 'success'
             ? 'border-success/30 bg-success-soft text-success'
-            : 'border-brand-300 bg-brand-50 text-brand-800'
+            : 'border-brand-200 bg-brand-50 text-brand-800'
       "
     >
       <svg

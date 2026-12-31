@@ -9,7 +9,7 @@ import { TranslatePipe } from '@ngx-translate/core';
   host: { class: 'inline-flex' },
   template: `
     <span
-      class="badge border border-edge/80 bg-peach text-ink uppercase"
+      class="badge border border-peach-strong/60 bg-peach text-ink-soft"
       [attr.title]="'demo.tooltip' | translate"
     >
       {{ 'demo.badge' | translate }}

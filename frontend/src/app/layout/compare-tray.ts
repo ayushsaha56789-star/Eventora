@@ -18,17 +18,17 @@ import { COMPARE_LIMIT, CompareStore } from '../core/compare/compare.store';
   template: `
     @if (visible()) {
       <section
-        class="border-t-2 border-edge bg-surface/95 backdrop-blur"
+        class="border-t border-edge bg-surface/95 shadow-[0_-4px_16px_-8px_var(--color-shadow)] backdrop-blur-md"
         [attr.aria-label]="'compare.trayLabel' | translate"
       >
         <div class="container-page flex flex-col gap-3 py-3 sm:flex-row sm:items-center">
-          <p class="flex shrink-0 items-center gap-2 text-sm font-bold text-ink">
+          <p class="flex shrink-0 items-center gap-2 text-sm font-medium text-ink">
             <svg lucideIcon="git-compare-arrows" [size]="18" class="text-brand-700"></svg>
             {{ 'compare.trayCount' | translate: { count: store.count(), max: limit } }}
           </p>
           <ul class="flex min-w-0 flex-1 flex-wrap gap-2">
             @for (item of store.items(); track item.id) {
-              <li class="chip max-w-full bg-lavender py-1 pr-1 text-sm">
+              <li class="chip max-w-full bg-raised py-1 pr-1 text-sm">
                 <span class="truncate">{{ item.name }} · {{ item.vendorName }}</span>
                 <button
                   type="button"

@@ -21,14 +21,14 @@ import { DemoBadge } from './demo-badge';
   template: `
     @let p = pkg();
     <article
-      class="card-hover flex h-full flex-col gap-4 rounded-4xl border border-line bg-surface p-5 shadow-card"
+      class="card-hover flex h-full flex-col gap-4 rounded-card border border-line bg-surface p-5 shadow-card"
       [attr.aria-label]="p.name"
     >
       <div class="flex items-start justify-between gap-3">
         <span
-          class="grid size-11 shrink-0 place-items-center rounded-2xl bg-linear-135 from-brand-600 to-accent-600 text-white shadow-pop-sm"
+          class="grid size-10 shrink-0 place-items-center rounded-control bg-brand-50 text-brand-700"
         >
-          <svg [lucideIcon]="p.vendor.category.icon" [size]="20"></svg>
+          <svg [lucideIcon]="p.vendor.category.icon" [size]="18"></svg>
         </span>
         @if (p.demo) {
           <ev-demo-badge />
@@ -36,25 +36,25 @@ import { DemoBadge } from './demo-badge';
       </div>
 
       <div>
-        <h3 class="font-display text-lg leading-snug font-extrabold tracking-tight text-ink">{{ p.name }}</h3>
+        <h3 class="font-display text-xl leading-snug font-medium text-ink">{{ p.name }}</h3>
         <p class="mt-1 text-sm text-ink-soft">
           <a
             [routerLink]="['/vendors', p.vendor.slug]"
-            class="font-semibold text-brand-700 underline-offset-2 hover:underline"
+            class="font-medium text-brand-700 underline-offset-2 hover:underline"
             >{{ p.vendor.businessName }}</a
           >
           · {{ p.vendor.city }}
         </p>
       </div>
 
-      <div class="rounded-2xl bg-linear-120 from-lavender to-blush px-4 py-3">
-        <p class="text-xs font-semibold text-ink-mute">
+      <div class="rounded-control bg-raised px-4 py-3">
+        <p class="text-xs text-ink-mute">
           {{ (p.demo ? 'price.samplePrice' : 'price.price') | translate }}
         </p>
-        <p class="font-display text-2xl font-extrabold tracking-tight text-ink">{{ p.price | price: p.priceUnit }}</p>
+        <p class="text-2xl font-semibold text-ink tabular-nums">{{ p.price | price: p.priceUnit }}</p>
         @if (guestKey(); as key) {
-          <p class="mt-0.5 flex items-center gap-1 text-xs font-semibold text-ink-soft">
-            <svg lucideIcon="users-round" [size]="13"></svg>
+          <p class="mt-1 flex items-center gap-1.5 text-xs text-ink-soft">
+            <svg lucideIcon="users-round" [size]="14"></svg>
             {{ key | translate: { min: p.minGuests, max: p.maxGuests } }}
           </p>
         }

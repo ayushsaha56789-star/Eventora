@@ -13,13 +13,13 @@ import { TranslatePipe } from '@ngx-translate/core';
   template: `
     <div
       role="status"
-      class="flex flex-col items-center gap-3 rounded-3xl border-2 border-dashed border-brand-300 bg-brand-50/60 px-6 py-10 text-center"
+      class="flex flex-col items-center gap-3 rounded-card border border-dashed border-edge bg-surface px-6 py-12 text-center"
     >
-      <span class="grid size-14 place-items-center rounded-full bg-surface text-brand-700 shadow-card">
-        <svg [lucideIcon]="icon()" [size]="26"></svg>
+      <span class="grid size-12 place-items-center rounded-full bg-raised text-ink-soft">
+        <svg [lucideIcon]="icon()" [size]="22" [strokeWidth]="1.5"></svg>
       </span>
-      <span class="badge bg-lavender text-brand-800">{{ 'pending.badge' | translate }}</span>
-      <p class="font-display text-xl font-semibold text-ink">{{ heading() || ('pending.title' | translate) }}</p>
+      <span class="badge bg-brand-50 text-brand-700">{{ 'pending.badge' | translate }}</span>
+      <p class="font-display text-xl font-medium text-ink">{{ heading() || ('pending.title' | translate) }}</p>
       <p class="max-w-md text-sm text-ink-soft">{{ 'pending.body' | translate }}</p>
       <ng-content />
     </div>

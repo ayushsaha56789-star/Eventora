@@ -4,7 +4,7 @@ import { BookingStatus, PaymentStatus } from '../../core/api/api.models';
 
 const STATUS_TONES: Record<BookingStatus, string> = {
   REQUESTED: 'bg-warning-soft text-warning',
-  QUOTATION_SENT: 'bg-lavender text-brand-700',
+  QUOTATION_SENT: 'bg-brand-50 text-brand-700',
   ACCEPTED: 'bg-brand-100 text-brand-800',
   CONFIRMED: 'bg-success-soft text-success',
   COMPLETED: 'bg-success-strong text-white',
@@ -13,12 +13,12 @@ const STATUS_TONES: Record<BookingStatus, string> = {
 };
 
 const PAYMENT_TONES: Record<PaymentStatus, string> = {
-  NOT_REQUIRED: 'bg-cream text-ink-mute ring-1 ring-line',
+  NOT_REQUIRED: 'bg-raised text-ink-mute',
   PENDING: 'bg-warning-soft text-warning',
-  ADVANCE_PAID: 'bg-lavender text-brand-700',
-  PARTIALLY_PAID: 'bg-lavender text-brand-700',
+  ADVANCE_PAID: 'bg-brand-50 text-brand-700',
+  PARTIALLY_PAID: 'bg-brand-50 text-brand-700',
   FULLY_PAID: 'bg-success-soft text-success',
-  REFUNDED: 'bg-blush text-ink',
+  REFUNDED: 'bg-raised text-ink-soft',
 };
 
 /** A booking's status as a coloured label. */

@@ -6,16 +6,16 @@ export const DEFAULT_THEME: ThemeName = 'grape';
 
 /** Page background per theme and mode, for <meta name="theme-color">. */
 export const PAGE_COLORS: Record<ThemeName, { light: string; dark: string }> = {
-  grape: { light: '#faf8ff', dark: '#0d0a14' },
-  sunset: { light: '#fff7f5', dark: '#140907' },
-  ocean: { light: '#f5f9ff', dark: '#070d15' },
-  matcha: { light: '#f3fcf4', dark: '#060f08' },
+  grape: { light: '#f9f5f1', dark: '#13110e' },
+  sunset: { light: '#f9f5f1', dark: '#13110e' },
+  ocean: { light: '#f9f5f1', dark: '#13110e' },
+  matcha: { light: '#f9f5f1', dark: '#13110e' },
 };
 
 /** Three colours per theme for the picker's swatch (brand, accent, pop). */
 export const THEME_SWATCHES: Record<ThemeName, readonly [string, string, string]> = {
-  grape: ['#7f46d7', '#d84497', '#ff9b51'],
-  sunset: ['#c23500', '#d94393', '#efa831'],
-  ocean: ['#006cd2', '#0098a4', '#1ed5a9'],
-  matcha: ['#00853c', '#009a94', '#b5c242'],
+  grape: ['#8d419a', '#b25fac', '#f0b04f'],
+  sunset: ['#ad3a20', '#c96135', '#e4b74a'],
+  ocean: ['#0067ba', '#4d81d9', '#f0b04f'],
+  matcha: ['#007b3d', '#009c66', '#ebb34b'],
 };

@@ -17,7 +17,7 @@ import { NoticeService } from '../../core/notice/notice.service';
     <div aria-live="polite" aria-atomic="true" class="w-full max-w-md">
       @if (notices.current(); as n) {
         <div
-          class="pointer-events-auto flex items-start gap-3 rounded-2xl border-2 border-edge px-4 py-3 text-sm font-semibold shadow-pop-sm"
+          class="pointer-events-auto flex items-start gap-3 rounded-control border border-line px-4 py-3 text-sm font-medium shadow-pop"
           [class]="n.tone === 'danger' ? 'bg-danger-soft text-ink' : n.tone === 'success' ? 'bg-success-soft text-ink' : 'bg-surface text-ink'"
         >
           <svg
@@ -32,7 +32,7 @@ import { NoticeService } from '../../core/notice/notice.service';
               <a
                 [routerLink]="action.link"
                 [queryParams]="action.queryParams"
-                class="ml-1 font-bold text-brand-700 underline underline-offset-2"
+                class="ml-1 font-medium text-brand-700 underline underline-offset-2"
                 (click)="notices.dismiss(n.id)"
                 >{{ action.key | translate }}</a
               >
@@ -40,7 +40,7 @@ import { NoticeService } from '../../core/notice/notice.service';
           </p>
           <button
             type="button"
-            class="-m-1 grid size-7 shrink-0 place-items-center rounded-full hover:bg-ink/10"
+            class="-m-1 grid size-7 shrink-0 place-items-center rounded-md text-ink-mute hover:bg-ink/10 hover:text-ink"
             [attr.aria-label]="'common.dismiss' | translate"
             (click)="notices.dismiss(n.id)"
           >

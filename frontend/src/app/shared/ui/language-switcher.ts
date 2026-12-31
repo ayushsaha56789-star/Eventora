@@ -12,12 +12,12 @@ import { LanguageService } from '../../core/i18n/language.service';
     <div
       role="group"
       [attr.aria-label]="'lang.label' | translate"
-      class="inline-flex items-center rounded-full border-[1.5px] border-edge bg-surface p-0.5 text-sm font-bold"
+      class="inline-flex items-center rounded-control border border-edge bg-surface p-0.5 text-sm font-medium"
     >
       @for (option of options; track option.code) {
         <button
           type="button"
-          class="min-h-9 min-w-11 cursor-pointer rounded-full px-3 text-ink transition-colors hover:bg-lavender aria-pressed:bg-ink aria-pressed:text-cream aria-pressed:hover:bg-ink"
+          class="min-h-9 min-w-11 cursor-pointer rounded-md px-3 text-ink-soft transition-colors hover:bg-raised hover:text-ink aria-pressed:bg-raised aria-pressed:text-ink aria-pressed:shadow-[inset_0_0_0_1px_var(--color-edge)]"
           [attr.aria-pressed]="language.current() === option.code"
           [attr.lang]="option.code"
           [attr.title]="option.name"

@@ -15,7 +15,7 @@ import { CategoryVisual } from './category-visual';
     @let c = category();
     <a
       [routerLink]="['/events', c.code]"
-      class="group card-hover flex h-full flex-col overflow-hidden rounded-4xl border border-line bg-surface shadow-card"
+      class="group card-hover flex h-full flex-col overflow-hidden rounded-card border border-line bg-surface shadow-card"
     >
       <div class="relative aspect-[4/3] overflow-hidden">
         <ev-category-visual
@@ -26,17 +26,16 @@ import { CategoryVisual } from './category-visual';
           [compact]="compact()"
         />
         @if (c.trending && showTrending()) {
-          <span class="badge glass absolute top-3 left-3 border border-line text-ink">
-            <svg lucideIcon="flame" [size]="13" class="text-accent-700"></svg>
+          <span class="badge absolute top-3 left-3 border border-line bg-surface/90 text-ink backdrop-blur-sm">
             {{ 'home.events.trending' | translate }}
           </span>
         }
       </div>
       <div class="flex flex-1 flex-col gap-1 p-4">
-        <span class="text-xs font-bold tracking-wide text-brand-700 uppercase">
+        <span class="text-sm text-ink-mute">
           {{ 'groups.' + c.group | translate }}
         </span>
-        <h3 class="font-display text-lg leading-snug font-extrabold tracking-tight text-ink">
+        <h3 class="font-display text-xl leading-snug font-medium text-ink">
           {{ 'cat.event.' + c.code | translate: { fallback: c.name } }}
         </h3>
         @if (!compact()) {
@@ -45,10 +44,10 @@ import { CategoryVisual } from './category-visual';
           </p>
         }
         <span
-          class="mt-auto inline-flex items-center gap-1 pt-2 text-sm font-bold text-brand-700 transition-all group-hover:gap-2"
+          class="mt-auto inline-flex items-center gap-1.5 pt-3 text-sm font-medium text-brand-700"
         >
           {{ 'home.events.openGuide' | translate }}
-          <svg lucideIcon="arrow-right" [size]="15"></svg>
+          <svg lucideIcon="arrow-right" [size]="16" class="transition-transform duration-200 ease-out group-hover:translate-x-0.5"></svg>
         </span>
       </div>
     </a>

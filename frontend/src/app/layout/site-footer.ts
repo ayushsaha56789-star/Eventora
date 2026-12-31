@@ -8,48 +8,43 @@ import { Logo } from '../shared/ui/logo';
   imports: [RouterLink, TranslatePipe, Logo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // .dark gives the footer the dark tokens in both modes.
-  host: { class: 'dark relative block overflow-hidden bg-night text-ink' },
+  host: { class: 'dark block bg-night text-ink' },
   template: `
-    <div class="aurora opacity-25" aria-hidden="true"></div>
-    <div class="container-page relative pt-16">
-      <p class="font-display text-[clamp(2.75rem,1.4rem+6vw,6.5rem)] leading-[0.92] font-extrabold tracking-[-0.045em]">
-        <span class="text-gradient animate-gradient-pan">{{ 'footer.tagline' | translate }}</span>
-      </p>
-    </div>
-    <footer class="container-page relative grid gap-10 py-14 md:grid-cols-[1.4fr_1fr_1fr]">
+    <div class="container-page grid gap-12 py-16 md:grid-cols-[1.4fr_1fr_1fr]">
       <div class="max-w-sm">
         <ev-logo />
-        <p class="mt-4 text-sm leading-relaxed text-ink-soft">{{ 'footer.blurb' | translate }}</p>
-        <p class="mt-4 rounded-2xl border border-line bg-surface/60 px-4 py-3 text-xs leading-relaxed text-ink-mute">
+        <p class="mt-6 font-display text-[1.75rem] leading-tight font-normal text-ink">{{ 'footer.tagline' | translate }}</p>
+        <p class="mt-3 text-[0.9375rem] leading-relaxed text-ink-soft">{{ 'footer.blurb' | translate }}</p>
+        <p class="mt-6 rounded-control border border-line px-4 py-3 text-[0.8125rem] leading-relaxed text-ink-mute">
           {{ 'footer.demoNote' | translate }}
         </p>
       </div>
 
       <div>
-        <h2 class="text-xs font-extrabold tracking-[0.14em] text-ink-mute uppercase">{{ 'footer.explore' | translate }}</h2>
-        <ul class="mt-4 flex flex-col gap-2.5 text-[0.9375rem] font-semibold text-ink-soft">
-          <li><a class="transition-colors hover:text-ink hover:underline" routerLink="/vendors">{{ 'nav.vendors' | translate }}</a></li>
-          <li><a class="transition-colors hover:text-ink hover:underline" routerLink="/" fragment="events">{{ 'nav.events' | translate }}</a></li>
-          <li><a class="transition-colors hover:text-ink hover:underline" routerLink="/" fragment="packages">{{ 'footer.packages' | translate }}</a></li>
-          <li><a class="transition-colors hover:text-ink hover:underline" routerLink="/" fragment="faq">{{ 'nav.faq' | translate }}</a></li>
+        <h2 class="text-sm font-medium text-ink-mute">{{ 'footer.explore' | translate }}</h2>
+        <ul class="mt-4 flex flex-col gap-3 text-[0.9375rem] text-ink-soft">
+          <li><a class="transition-colors duration-150 hover:text-ink" routerLink="/vendors">{{ 'nav.vendors' | translate }}</a></li>
+          <li><a class="transition-colors duration-150 hover:text-ink" routerLink="/" fragment="events">{{ 'nav.events' | translate }}</a></li>
+          <li><a class="transition-colors duration-150 hover:text-ink" routerLink="/" fragment="packages">{{ 'footer.packages' | translate }}</a></li>
+          <li><a class="transition-colors duration-150 hover:text-ink" routerLink="/" fragment="faq">{{ 'nav.faq' | translate }}</a></li>
         </ul>
       </div>
 
       <div>
-        <h2 class="text-xs font-extrabold tracking-[0.14em] text-ink-mute uppercase">{{ 'footer.account' | translate }}</h2>
-        <ul class="mt-4 flex flex-col gap-2.5 text-[0.9375rem] font-semibold text-ink-soft">
-          <li><a class="transition-colors hover:text-ink hover:underline" routerLink="/register">{{ 'footer.planEvent' | translate }}</a></li>
+        <h2 class="text-sm font-medium text-ink-mute">{{ 'footer.account' | translate }}</h2>
+        <ul class="mt-4 flex flex-col gap-3 text-[0.9375rem] text-ink-soft">
+          <li><a class="transition-colors duration-150 hover:text-ink" routerLink="/register">{{ 'footer.planEvent' | translate }}</a></li>
           <li>
-            <a class="transition-colors hover:text-ink hover:underline" routerLink="/register" [queryParams]="{ as: 'vendor' }">{{
+            <a class="transition-colors duration-150 hover:text-ink" routerLink="/register" [queryParams]="{ as: 'vendor' }">{{
               'footer.listBusiness' | translate
             }}</a>
           </li>
-          <li><a class="transition-colors hover:text-ink hover:underline" routerLink="/login">{{ 'nav.login' | translate }}</a></li>
+          <li><a class="transition-colors duration-150 hover:text-ink" routerLink="/login">{{ 'nav.login' | translate }}</a></li>
         </ul>
       </div>
-    </footer>
-    <div class="relative border-t border-line">
-      <div class="container-page flex flex-col gap-2 py-5 text-xs text-ink-mute sm:flex-row sm:items-center sm:justify-between">
+    </div>
+    <div class="border-t border-line">
+      <div class="container-page flex flex-col gap-2 py-6 text-xs text-ink-mute sm:flex-row sm:items-center sm:justify-between">
         <p>© {{ year }} Eventora · {{ 'footer.rights' | translate }}</p>
         <p>{{ 'footer.madeIn' | translate }}</p>
       </div>

@@ -21,13 +21,13 @@ import { FavouritesStore } from '../../core/favourites/favourites.store';
       @if (variant() === 'icon') {
         <button
           type="button"
-          class="relative z-10 grid size-10 place-items-center rounded-full border-2 border-edge bg-surface text-ink shadow-pop-sm transition-transform hover:-translate-y-0.5 disabled:cursor-wait"
+          class="relative z-10 grid size-10 place-items-center rounded-full border border-line bg-surface/95 text-ink shadow-pop-sm transition-colors hover:bg-surface hover:text-blush-strong disabled:cursor-wait"
           [attr.aria-pressed]="saved()"
           [attr.aria-label]="'favourites.toggle' | translate: { name: vendor().businessName }"
           [disabled]="pending()"
           (click)="store.toggle(vendor())"
         >
-          <svg lucideIcon="heart" [size]="19" [class]="saved() ? 'fill-current text-blush-strong' : ''"></svg>
+          <svg lucideIcon="heart" [size]="18" [class]="saved() ? 'fill-current text-blush-strong' : ''"></svg>
         </button>
       } @else {
         <button

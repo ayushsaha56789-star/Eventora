@@ -45,7 +45,7 @@ type DayState = 'past' | 'blocked' | 'booked' | 'free';
       >
         <svg lucideIcon="chevron-left" [size]="20"></svg>
       </button>
-      <h3 class="font-display text-lg font-semibold text-ink" aria-live="polite">{{ monthLabel() }}</h3>
+      <h3 class="font-display text-lg font-medium text-ink" aria-live="polite">{{ monthLabel() }}</h3>
       <button
         type="button"
         class="btn btn-icon btn-ghost"
@@ -58,7 +58,7 @@ type DayState = 'past' | 'blocked' | 'booked' | 'free';
     </div>
 
     @if (availability.error()) {
-      <div role="alert" class="mt-3 flex flex-wrap items-center gap-3 rounded-2xl bg-danger-soft px-4 py-3 text-sm text-danger">
+      <div role="alert" class="mt-3 flex flex-wrap items-center gap-3 rounded-control bg-danger-soft px-4 py-3 text-sm text-danger">
         <svg lucideIcon="circle-exclamation-point" [size]="16"></svg>
         <span class="flex-1">{{ 'calendar.loadFailed' | translate }}</span>
         <button type="button" class="btn btn-secondary btn-sm" (click)="availability.reload()">
@@ -72,7 +72,7 @@ type DayState = 'past' | 'blocked' | 'booked' | 'free';
       <thead>
         <tr>
           @for (w of weekdays(); track w.date) {
-            <th scope="col" class="pb-1 text-xs font-bold text-ink-mute">
+            <th scope="col" class="pb-1 text-xs font-medium text-ink-mute">
               <abbr [attr.title]="w.long" class="no-underline">{{ w.short }}</abbr>
             </th>
           }
@@ -85,7 +85,7 @@ type DayState = 'past' | 'blocked' | 'booked' | 'free';
               @if (cell.inMonth) {
                 @let state = stateOf(cell.date);
                 <td
-                  class="h-11 rounded-xl text-sm font-bold"
+                  class="h-11 rounded-control text-sm font-medium tabular-nums"
                   [class]="cellClass(state, cell.date === selectedDate())"
                   [attr.aria-current]="cell.date === selectedDate() ? 'date' : null"
                 >
@@ -115,11 +115,11 @@ type DayState = 'past' | 'blocked' | 'booked' | 'free';
 
     @if (availability.hasValue()) {
       @if (busyDays().length > 0) {
-        <h4 class="mt-5 text-sm font-bold text-ink">{{ 'calendar.busyTitle' | translate }}</h4>
+        <h4 class="mt-5 text-sm font-medium text-ink">{{ 'calendar.busyTitle' | translate }}</h4>
         <ul class="mt-2 flex flex-col gap-2 text-sm">
           @for (day of busyDays(); track day.date) {
-            <li class="flex flex-wrap items-baseline gap-x-2 rounded-2xl bg-cream px-3 py-2">
-              <span class="font-bold text-ink">{{ day.date | evDate: 'short' }}</span>
+            <li class="flex flex-wrap items-baseline gap-x-2 rounded-control bg-raised px-3 py-2">
+              <span class="font-medium text-ink">{{ day.date | evDate: 'short' }}</span>
               @if (day.blocked) {
                 <span class="text-danger">{{ 'calendar.blockedDay' | translate }}</span>
               } @else {

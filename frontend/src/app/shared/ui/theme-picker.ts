@@ -34,13 +34,13 @@ let nextId = 0;
   template: `
     <ng-template #controls>
       <fieldset>
-        <legend class="mb-2 text-xs font-extrabold tracking-wider text-ink-mute uppercase">
+        <legend class="mb-2 text-sm font-medium text-ink-mute">
           {{ 'theme.modeLabel' | translate }}
         </legend>
-        <div class="grid grid-cols-3 gap-1 rounded-2xl border border-line bg-cream p-1">
+        <div class="grid grid-cols-3 gap-1 rounded-control border border-line bg-raised p-1">
           @for (m of modes; track m) {
             <label
-              class="flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-2 text-sm font-bold text-ink-soft transition-colors hover:text-ink has-checked:bg-surface has-checked:text-ink has-checked:shadow-card has-focus-visible:ring-2 has-focus-visible:ring-brand-500"
+              class="flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-md px-2 text-sm font-medium text-ink-soft transition-colors hover:text-ink has-checked:bg-surface has-checked:text-ink has-checked:shadow-card has-focus-visible:ring-2 has-focus-visible:ring-brand-500"
             >
               <input
                 type="radio"
@@ -58,13 +58,13 @@ let nextId = 0;
       </fieldset>
 
       <fieldset class="mt-4">
-        <legend class="mb-2 text-xs font-extrabold tracking-wider text-ink-mute uppercase">
+        <legend class="mb-2 text-sm font-medium text-ink-mute">
           {{ 'theme.colourLabel' | translate }}
         </legend>
         <div class="grid grid-cols-2 gap-2">
           @for (t of names; track t) {
             <label
-              class="flex cursor-pointer items-center gap-2.5 rounded-2xl border-[1.5px] border-line bg-surface p-2 text-sm font-bold text-ink transition hover:border-brand-400 has-checked:border-brand-500 has-checked:bg-brand-50 has-focus-visible:ring-2 has-focus-visible:ring-brand-500"
+              class="flex cursor-pointer items-center gap-2.5 rounded-control border border-line bg-surface p-2 text-sm font-medium text-ink transition-colors hover:border-edge has-checked:border-brand-600 has-checked:bg-brand-50 has-focus-visible:ring-2 has-focus-visible:ring-brand-500"
             >
               <input
                 type="radio"
@@ -75,12 +75,12 @@ let nextId = 0;
                 (change)="setTheme(t, $event)"
               />
               <span
-                class="grid size-8 shrink-0 place-items-center rounded-full text-white shadow-pop-sm"
+                class="grid size-7 shrink-0 place-items-center rounded-full text-white ring-1 ring-black/10 ring-inset"
                 [style.background]="swatch(t)"
                 aria-hidden="true"
               >
                 @if (themes.theme() === t) {
-                  <svg lucideIcon="check" [size]="16" [strokeWidth]="3"></svg>
+                  <svg lucideIcon="check" [size]="14" [strokeWidth]="2.5"></svg>
                 }
               </span>
               {{ 'theme.name.' + t | translate }}
@@ -112,10 +112,9 @@ let nextId = 0;
           [id]="id"
           role="group"
           [attr.aria-label]="'theme.title' | translate"
-          class="absolute top-full right-0 z-50 bg-surface mt-3 w-[19rem] animate-pop-in rounded-3xl border border-edge p-4 shadow-pop"
+          class="absolute top-full right-0 z-50 mt-2 w-[19rem] animate-pop-in rounded-card border border-line bg-surface p-4 shadow-pop"
         >
-          <p class="mb-3 flex items-center gap-2 font-display text-lg font-extrabold text-ink">
-            <svg lucideIcon="palette" [size]="18" class="text-brand-700"></svg>
+          <p class="mb-3 text-base font-medium text-ink">
             {{ 'theme.title' | translate }}
           </p>
           <ng-container [ngTemplateOutlet]="controls" />
@@ -141,7 +140,8 @@ export class ThemePicker {
 
   protected swatch(theme: ThemeName): string {
     const [a, b, c] = THEME_SWATCHES[theme];
-    return `linear-gradient(135deg, ${a}, ${b} 60%, ${c})`;
+    // Two hard halves (brand | accent) with a marigold dot: a key, not a gradient.
+    return `radial-gradient(circle at 70% 70%, ${c} 0 22%, transparent 23%), linear-gradient(135deg, ${a} 50%, ${b} 50%)`;
   }
 
   protected toggle(): void {

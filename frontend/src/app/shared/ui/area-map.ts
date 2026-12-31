@@ -154,14 +154,14 @@ let nextId = 0;
     @switch (phase()) {
       @case ('consent') {
         <div
-          class="flex flex-col items-center justify-center gap-3 rounded-3xl border-2 border-dashed border-brand-300 bg-brand-50/60 p-6 text-center"
+          class="flex flex-col items-center justify-center gap-3 rounded-card border border-dashed border-edge bg-surface p-6 text-center"
           [style.min-height]="height()"
           data-testid="map-consent"
         >
           <span class="grid size-12 place-items-center rounded-full bg-surface text-brand-700 shadow-card">
             <svg lucideIcon="map" [size]="24"></svg>
           </span>
-          <p class="font-display text-lg font-semibold text-ink">{{ 'map.consent.title' | translate }}</p>
+          <p class="font-display text-lg font-medium text-ink">{{ 'map.consent.title' | translate }}</p>
           <p class="max-w-sm text-sm text-ink-soft">{{ 'map.consent.body' | translate }}</p>
           <button #showButton type="button" class="btn btn-primary btn-sm" (click)="show()">
             <svg lucideIcon="map-pinned" [size]="16"></svg>
@@ -173,24 +173,24 @@ let nextId = 0;
       @case ('offline') {
         <div
           role="status"
-          class="flex flex-col items-center justify-center gap-2 rounded-3xl border-2 border-dashed border-edge bg-surface p-6 text-center"
+          class="flex flex-col items-center justify-center gap-2 rounded-card border border-dashed border-edge bg-surface p-6 text-center"
           [style.min-height]="height()"
           data-testid="map-offline"
         >
           <svg lucideIcon="wifi-off" [size]="26" class="text-ink-mute"></svg>
-          <p class="font-bold text-ink">{{ 'map.offline.title' | translate }}</p>
+          <p class="font-medium text-ink">{{ 'map.offline.title' | translate }}</p>
           <p class="max-w-sm text-sm text-ink-soft">{{ 'map.offline.body' | translate }}</p>
         </div>
       }
       @case ('failed') {
         <div
           role="alert"
-          class="flex flex-col items-center justify-center gap-2 rounded-3xl border-2 border-dashed border-edge bg-surface p-6 text-center"
+          class="flex flex-col items-center justify-center gap-2 rounded-card border border-dashed border-edge bg-surface p-6 text-center"
           [style.min-height]="height()"
           data-testid="map-failed"
         >
           <svg lucideIcon="circle-alert" [size]="26" class="text-ink-mute"></svg>
-          <p class="font-bold text-ink">{{ 'map.failed.title' | translate }}</p>
+          <p class="font-medium text-ink">{{ 'map.failed.title' | translate }}</p>
           <p class="max-w-sm text-sm text-ink-soft">{{ 'map.failed.body' | translate }}</p>
           <button type="button" class="btn btn-secondary btn-sm" (click)="retry()">
             <svg lucideIcon="refresh-cw" [size]="16"></svg>
@@ -202,7 +202,7 @@ let nextId = 0;
         <div
           #frame
           tabindex="-1"
-          class="relative overflow-hidden rounded-3xl border-2 border-edge outline-none"
+          class="relative overflow-hidden rounded-card border border-line outline-none"
           [style.height]="height()"
         >
           <div
@@ -215,7 +215,7 @@ let nextId = 0;
           ></div>
           @if (phase() === 'loading') {
             <div class="absolute inset-0 z-1000 grid place-items-center bg-surface/85" role="status">
-              <span class="flex items-center gap-2 text-sm font-semibold text-ink-soft">
+              <span class="flex items-center gap-2 text-sm font-medium text-ink-soft">
                 <svg lucideIcon="loader-circle" [size]="18" class="animate-spin motion-reduce:animate-none"></svg>
                 {{ 'map.loading' | translate }}
               </span>
@@ -226,7 +226,7 @@ let nextId = 0;
         @if (tilesFailed()) {
           <div
             role="status"
-            class="mt-2 flex flex-wrap items-center gap-2 rounded-2xl border-2 border-edge bg-surface p-3 text-sm text-ink"
+            class="mt-2 flex flex-wrap items-center gap-2 rounded-control border border-line bg-surface p-3 text-sm text-ink"
             data-testid="map-tiles-failed"
           >
             <svg lucideIcon="wifi-off" [size]="16" class="shrink-0"></svg>

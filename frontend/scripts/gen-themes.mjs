@@ -7,55 +7,65 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+// brand: the one colour of the chrome (buttons, links, selection). accent sits 8 degrees away, so a
+// brand-to-accent fill reads as one colour with a slight tone shift, never as a rainbow. pop is
+// marigold, the festive touch in small doses (the date tile, a rating star, the logo dot).
 const THEMES = {
-  grape: { label: 'Grape', brand: 297, accent: 350, pop: 55 },
-  sunset: { label: 'Sunset', brand: 36, accent: 352, pop: 75 },
-  ocean: { label: 'Ocean', brand: 255, accent: 205, pop: 170 },
-  matcha: { label: 'Matcha', brand: 150, accent: 190, pop: 115 },
+  grape: { label: 'Grape', brand: 322, accent: 330, pop: 75 },
+  sunset: { label: 'Sunset', brand: 34, accent: 42, pop: 86 },
+  ocean: { label: 'Ocean', brand: 252, accent: 260, pop: 75 },
+  matcha: { label: 'Matcha', brand: 152, accent: 160, pop: 80 },
 };
 const DEFAULT_THEME = 'grape';
 
-// [lightness, chroma] per step. Chroma is the most we ask for; the gamut fit lowers it.
+// [lightness, chroma] per step. Chroma is the most we ask for; the gamut fit lowers it. Chroma is
+// capped low on purpose: deep, inky colours instead of neon.
 const RAMP = {
   light: {
-    50: [0.975, 0.016], 100: [0.945, 0.036], 200: [0.895, 0.07], 300: [0.82, 0.12],
-    400: [0.71, 0.17], 500: [0.62, 0.2], 600: [0.54, 0.21], 700: [0.46, 0.19],
-    800: [0.38, 0.15], 900: [0.29, 0.11], 950: [0.21, 0.07],
+    50: [0.972, 0.012], 100: [0.945, 0.026], 200: [0.9, 0.05], 300: [0.82, 0.085],
+    400: [0.71, 0.12], 500: [0.61, 0.145], 600: [0.51, 0.155], 700: [0.44, 0.14],
+    800: [0.37, 0.115], 900: [0.29, 0.085], 950: [0.22, 0.055],
   },
   // Dark mode: low steps become dark tints, 700+ become light tints for text on dark surfaces,
   // and 600 stays a mid-tone so white text on brand fills keeps AA contrast.
   dark: {
-    50: [0.24, 0.05], 100: [0.28, 0.07], 200: [0.34, 0.09], 300: [0.44, 0.12],
-    400: [0.6, 0.16], 500: [0.66, 0.17], 600: [0.54, 0.19], 700: [0.82, 0.11],
-    800: [0.87, 0.08], 900: [0.92, 0.05], 950: [0.96, 0.03],
+    50: [0.255, 0.03], 100: [0.29, 0.045], 200: [0.35, 0.065], 300: [0.45, 0.09],
+    400: [0.63, 0.12], 500: [0.69, 0.125], 600: [0.53, 0.14], 700: [0.82, 0.085],
+    800: [0.87, 0.062], 900: [0.92, 0.04], 950: [0.96, 0.02],
   },
 };
 
+// Neutrals are the same warm paper ramp in every theme (hue 75, very low chroma), so the pages read
+// like an invitation card or a planner's notebook and only the brand colour changes per theme.
+// lavender is kept as a name for the raised step, so older templates still get a quiet panel.
+const PAPER = 75;
 function neutrals(mode, t) {
-  const b = t.brand;
+  const p = PAPER;
   if (mode === 'light') {
     return {
-      cream: [0.982, 0.014, b], surface: [1, 0, 0], ink: [0.22, 0.03, b], 'ink-soft': [0.38, 0.035, b],
-      'ink-mute': [0.48, 0.03, b], line: [0.91, 0.025, b], edge: [0.84, 0.04, b],
-      lavender: [0.95, 0.03, b], peach: [0.955, 0.035, 60], 'peach-strong': [0.86, 0.08, 52],
-      blush: [0.945, 0.035, 355], 'blush-strong': [0.8, 0.11, 355], night: [0.19, 0.04, b],
-      success: [0.5, 0.12, 155], 'success-soft': [0.95, 0.04, 155], 'success-strong': [0.5, 0.12, 155],
-      warning: [0.5, 0.11, 65], 'warning-soft': [0.96, 0.05, 85], danger: [0.5, 0.18, 27],
-      'danger-soft': [0.94, 0.04, 20], 'danger-strong': [0.5, 0.18, 27],
-      shadow: [0.3, 0.08, b], glow: [0.6, 0.2, b],
-      'pop-400': [0.78, 0.15, t.pop], 'pop-600': [0.62, 0.17, t.pop],
+      cream: [0.973, 0.007, p], surface: [0.993, 0.003, p], raised: [0.948, 0.009, p],
+      ink: [0.225, 0.012, 60], 'ink-soft': [0.415, 0.015, 65], 'ink-mute': [0.5, 0.014, 65],
+      line: [0.912, 0.008, p], edge: [0.85, 0.011, p],
+      lavender: [0.948, 0.009, p], peach: [0.955, 0.022, 72], 'peach-strong': [0.86, 0.06, 68],
+      blush: [0.952, 0.016, 15], 'blush-strong': [0.62, 0.16, 18], night: [0.2, 0.009, 60],
+      success: [0.5, 0.11, 155], 'success-soft': [0.952, 0.03, 155], 'success-strong': [0.5, 0.11, 155],
+      warning: [0.5, 0.1, 65], 'warning-soft': [0.958, 0.04, 85], danger: [0.5, 0.165, 27],
+      'danger-soft': [0.948, 0.03, 20], 'danger-strong': [0.5, 0.165, 27],
+      shadow: [0.25, 0.01, 60], glow: [0.25, 0.01, 60],
+      'pop-400': [0.8, 0.135, t.pop], 'pop-600': [0.6, 0.13, t.pop - 10],
     };
   }
   return {
-    cream: [0.155, 0.02, b], surface: [0.205, 0.025, b], ink: [0.965, 0.01, b], 'ink-soft': [0.86, 0.02, b],
-    'ink-mute': [0.74, 0.025, b], line: [0.29, 0.03, b], edge: [0.38, 0.04, b],
-    lavender: [0.27, 0.05, b], peach: [0.28, 0.04, 50], 'peach-strong': [0.4, 0.08, 50],
-    blush: [0.27, 0.05, 355], 'blush-strong': [0.72, 0.14, 355], night: [0.19, 0.04, b],
-    success: [0.8, 0.14, 155], 'success-soft': [0.27, 0.05, 155], 'success-strong': [0.5, 0.12, 155],
-    warning: [0.83, 0.13, 80], 'warning-soft': [0.28, 0.05, 70], danger: [0.74, 0.15, 22],
-    'danger-soft': [0.27, 0.06, 20], 'danger-strong': [0.5, 0.18, 27],
-    shadow: [0.05, 0.02, b], glow: [0.62, 0.2, b],
-    'pop-400': [0.6, 0.14, t.pop], 'pop-600': [0.8, 0.14, t.pop],
+    cream: [0.178, 0.006, p], surface: [0.212, 0.007, p], raised: [0.252, 0.008, p],
+    ink: [0.94, 0.012, p], 'ink-soft': [0.79, 0.012, p], 'ink-mute': [0.69, 0.012, p],
+    line: [0.29, 0.008, p], edge: [0.37, 0.01, p],
+    lavender: [0.252, 0.008, p], peach: [0.265, 0.02, 65], 'peach-strong': [0.4, 0.05, 62],
+    blush: [0.262, 0.02, 15], 'blush-strong': [0.72, 0.13, 15], night: [0.2, 0.009, 60],
+    success: [0.8, 0.12, 155], 'success-soft': [0.27, 0.04, 155], 'success-strong': [0.5, 0.11, 155],
+    warning: [0.83, 0.11, 80], 'warning-soft': [0.28, 0.04, 70], danger: [0.75, 0.13, 22],
+    'danger-soft': [0.27, 0.045, 20], 'danger-strong': [0.5, 0.165, 27],
+    shadow: [0.05, 0.004, 60], glow: [0.05, 0.004, 60],
+    'pop-400': [0.7, 0.12, t.pop], 'pop-600': [0.8, 0.12, t.pop],
   };
 }
 
@@ -119,7 +129,7 @@ function check(theme, mode, c) {
     const r = contrast(c[fg] ?? fg, c[bg] ?? bg);
     if (r < min) failures.push(`${theme}/${mode}: ${what} ${fg} on ${bg} = ${r.toFixed(2)} (< ${min})`);
   };
-  for (const bg of ['surface', 'cream', 'lavender', 'peach', 'blush', 'brand-50', 'brand-100']) {
+  for (const bg of ['surface', 'cream', 'raised', 'lavender', 'peach', 'blush', 'brand-50', 'brand-100']) {
     for (const fg of ['ink', 'ink-soft', 'ink-mute', 'brand-700', 'brand-800']) need(fg, bg, 4.5, 'text');
   }
   for (const s of ['success', 'warning', 'danger']) {
@@ -131,6 +141,9 @@ function check(theme, mode, c) {
   need('pop-600', 'cream', 3, 'large');
   need('night', 'pop-400', 4.5, 'text');
   need('accent-700', 'surface', 4.5, 'text');
+  need('blush-strong', 'surface', 3, 'icon');
+  // In light mode brand-600 is also link and icon ink on the page.
+  if (mode === 'light') need('brand-600', 'cream', 4.5, 'text');
 }
 
 const header = `/*

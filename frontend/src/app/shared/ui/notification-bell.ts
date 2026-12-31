@@ -69,7 +69,7 @@ const KNOWN_TYPES: ReadonlySet<string> = new Set([
       <svg [lucideIcon]="store.hasUnread() ? 'bell-dot' : 'bell'" [size]="20"></svg>
       @if (store.unread() > 0) {
         <span
-          class="absolute -top-1.5 -right-1.5 grid h-5 min-w-5 place-items-center rounded-full border-2 border-cream bg-danger-strong px-1 text-[0.6875rem] leading-none font-extrabold text-white"
+          class="absolute -top-1.5 -right-1.5 grid h-5 min-w-5 place-items-center rounded-full border-2 border-cream bg-danger-strong px-1 text-[0.6875rem] leading-none font-semibold text-white tabular-nums"
           aria-hidden="true"
           >{{ badge() }}</span
         >
@@ -81,11 +81,11 @@ const KNOWN_TYPES: ReadonlySet<string> = new Set([
         #panel
         id="notification-panel"
         tabindex="-1"
-        class="absolute right-0 z-40 mt-2 w-[min(23rem,calc(100vw-2rem))] overflow-hidden rounded-3xl border-2 border-edge bg-surface shadow-card outline-none"
+        class="absolute right-0 z-40 mt-2 w-[min(23rem,calc(100vw-2rem))] overflow-hidden rounded-card border border-line bg-surface shadow-pop outline-none"
         aria-labelledby="notification-panel-title"
       >
         <header class="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
-          <h2 id="notification-panel-title" class="font-display text-lg font-semibold text-ink">
+          <h2 id="notification-panel-title" class="text-base font-medium text-ink">
             {{ 'notifications.title' | translate }}
           </h2>
           @if (store.unread() > 0) {
@@ -112,10 +112,10 @@ const KNOWN_TYPES: ReadonlySet<string> = new Set([
             @case ('ready') {
               @if (store.items().length === 0) {
                 <div class="flex flex-col items-center gap-2 px-6 py-10 text-center">
-                  <span class="grid size-12 place-items-center rounded-full bg-lavender text-brand-700">
+                  <span class="grid size-12 place-items-center rounded-full bg-raised text-ink-soft">
                     <svg lucideIcon="inbox" [size]="22"></svg>
                   </span>
-                  <p class="font-bold text-ink">{{ 'notifications.emptyTitle' | translate }}</p>
+                  <p class="font-medium text-ink">{{ 'notifications.emptyTitle' | translate }}</p>
                   <p class="text-sm text-ink-soft">{{ 'notifications.emptyBody' | translate }}</p>
                 </div>
               } @else {
@@ -125,7 +125,7 @@ const KNOWN_TYPES: ReadonlySet<string> = new Set([
                       @if (linkOf(n); as link) {
                         <a
                           [routerLink]="link"
-                          class="flex gap-3 px-4 py-3 text-left hover:bg-lavender focus-visible:bg-lavender"
+                          class="flex gap-3 px-4 py-3 text-left hover:bg-raised focus-visible:bg-raised"
                           [class]="n.read ? '' : 'bg-brand-50/70'"
                           (click)="openNotification(n)"
                         >
@@ -134,7 +134,7 @@ const KNOWN_TYPES: ReadonlySet<string> = new Set([
                       } @else {
                         <button
                           type="button"
-                          class="flex w-full gap-3 px-4 py-3 text-left hover:bg-lavender"
+                          class="flex w-full gap-3 px-4 py-3 text-left hover:bg-raised"
                           [class]="n.read ? '' : 'bg-brand-50/70'"
                           (click)="store.markRead(n)"
                         >
@@ -157,17 +157,17 @@ const KNOWN_TYPES: ReadonlySet<string> = new Set([
 
         <ng-template #item let-n>
           <span
-            class="mt-1.5 size-2.5 shrink-0 rounded-full"
+            class="mt-1.5 size-2 shrink-0 rounded-full"
             [class]="n.read ? 'bg-transparent' : 'bg-brand-600'"
             aria-hidden="true"
           ></span>
           <span class="min-w-0 flex-1">
             @if (typeKey(n); as key) {
-              <span class="block text-xs font-extrabold tracking-wide text-brand-700 uppercase">{{
+              <span class="block text-xs font-medium text-ink-mute">{{
                 key | translate
               }}</span>
             }
-            <span class="block font-bold text-ink">{{ n.title }}</span>
+            <span class="block font-medium text-ink">{{ n.title }}</span>
             <span class="mt-0.5 line-clamp-2 block text-sm text-ink-soft">{{ n.body }}</span>
             <span class="mt-1 block text-xs text-ink-mute">
               <time [attr.datetime]="n.createdAt">{{ n.createdAt | evDateTime: 'relative' }}</time>

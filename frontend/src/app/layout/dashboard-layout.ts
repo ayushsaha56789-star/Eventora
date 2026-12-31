@@ -81,7 +81,7 @@ const NAV: Record<Role, DashNavItem[]> = {
     <a
       href="#dash-main"
       evSkipLink="dash-main"
-      class="sr-only-focusable fixed top-3 left-3 z-50 rounded-full bg-ink px-4 py-2 text-sm font-bold text-cream"
+      class="sr-only-focusable fixed top-3 left-3 z-50 rounded-control bg-ink px-4 py-2 text-sm font-medium text-cream"
       >{{ 'nav.skip' | translate }}</a
     >
 
@@ -101,7 +101,7 @@ const NAV: Record<Role, DashNavItem[]> = {
         [class.-translate-x-full]="!navOpen()"
         [class.translate-x-0]="navOpen()"
       >
-        <div class="flex h-[4.5rem] items-center justify-between px-5">
+        <div class="flex h-16 items-center justify-between px-5">
           <a routerLink="/" [attr.aria-label]="'nav.homeAria' | translate"><ev-logo [size]="30" /></a>
           <button
             type="button"
@@ -109,25 +109,25 @@ const NAV: Record<Role, DashNavItem[]> = {
             [attr.aria-label]="'nav.closeMenu' | translate"
             (click)="navOpen.set(false)"
           >
-            <svg lucideIcon="x" [size]="20"></svg>
+            <svg lucideIcon="x" [size]="18"></svg>
           </button>
         </div>
 
-        <p class="px-5 pt-2 pb-3 text-xs font-extrabold tracking-wider text-ink-mute uppercase">
+        <p class="px-5 pt-4 pb-2 text-sm font-medium text-ink-mute">
           {{ 'roles.' + (auth.role() ?? 'CUSTOMER') | translate }}
         </p>
 
         <nav class="flex-1 overflow-y-auto px-3" [attr.aria-label]="'dash.nav.label' | translate">
-          <ul class="flex flex-col gap-1">
+          <ul class="flex flex-col gap-0.5">
             @for (item of nav(); track item.labelKey) {
               <li>
                 @if (item.link) {
                   <a
                     [routerLink]="item.link"
-                    routerLinkActive="!bg-brand-600 bg-linear-120 from-brand-600 to-accent-600 !text-white shadow-pop-sm"
+                    routerLinkActive="bg-raised !text-ink [&>svg]:text-brand-700"
                     [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
                     ariaCurrentWhenActive="page"
-                    class="flex items-center gap-3 rounded-2xl px-3 py-2.5 text-[0.9375rem] font-semibold text-ink transition-[background-color,transform] duration-200 hover:translate-x-0.5 hover:bg-lavender"
+                    class="flex h-10 items-center gap-3 rounded-control px-3 text-[0.9375rem] font-medium text-ink-soft transition-colors duration-150 hover:bg-raised hover:text-ink"
                     (click)="navOpen.set(false)"
                   >
                     <svg [lucideIcon]="item.icon" [size]="18"></svg>
@@ -135,12 +135,12 @@ const NAV: Record<Role, DashNavItem[]> = {
                   </a>
                 } @else {
                   <span
-                    class="flex cursor-not-allowed items-center gap-3 rounded-2xl px-3 py-2.5 text-[0.9375rem] font-semibold text-ink-mute"
+                    class="flex h-10 cursor-not-allowed items-center gap-3 rounded-control px-3 text-[0.9375rem] font-medium text-ink-mute"
                     aria-disabled="true"
                   >
                     <svg [lucideIcon]="item.icon" [size]="18"></svg>
                     {{ item.labelKey | translate }}
-                    <span class="badge ml-auto bg-lavender text-brand-700">{{ 'common.soon' | translate }}</span>
+                    <span class="badge ml-auto bg-raised text-ink-mute">{{ 'common.soon' | translate }}</span>
                   </span>
                 }
               </li>
@@ -151,9 +151,9 @@ const NAV: Record<Role, DashNavItem[]> = {
         <div class="border-t border-line p-3">
           <a
             routerLink="/account"
-            routerLinkActive="!bg-lavender"
+            routerLinkActive="bg-raised !text-ink"
             ariaCurrentWhenActive="page"
-            class="flex items-center gap-3 rounded-2xl px-3 py-2.5 text-[0.9375rem] font-semibold text-ink hover:bg-lavender"
+            class="flex h-10 items-center gap-3 rounded-control px-3 text-[0.9375rem] font-medium text-ink-soft transition-colors duration-150 hover:bg-raised hover:text-ink"
             (click)="navOpen.set(false)"
           >
             <svg lucideIcon="settings" [size]="18"></svg>
@@ -161,7 +161,7 @@ const NAV: Record<Role, DashNavItem[]> = {
           </a>
           <button
             type="button"
-            class="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-[0.9375rem] font-semibold text-ink hover:bg-lavender"
+            class="flex h-10 w-full items-center gap-3 rounded-control px-3 text-left text-[0.9375rem] font-medium text-ink-soft transition-colors duration-150 hover:bg-raised hover:text-ink"
             (click)="auth.logout('/')"
           >
             <svg lucideIcon="log-out" [size]="18"></svg>
@@ -172,17 +172,17 @@ const NAV: Record<Role, DashNavItem[]> = {
 
       <div class="flex min-w-0 flex-col">
         <header
-          class="glass sticky top-0 z-20 flex h-[4.5rem] items-center gap-3 border-b border-line/70 px-4 sm:px-8"
+          class="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-line bg-cream/90 px-4 backdrop-blur-md sm:px-8"
         >
           <button
             type="button"
-            class="btn btn-icon btn-secondary lg:hidden"
+            class="btn btn-icon btn-ghost lg:hidden"
             aria-controls="dash-nav"
             [attr.aria-expanded]="navOpen()"
             [attr.aria-label]="'nav.openMenu' | translate"
             (click)="navOpen.set(true)"
           >
-            <svg lucideIcon="menu" [size]="20"></svg>
+            <svg lucideIcon="menu" [size]="18"></svg>
           </button>
           <div class="ml-auto flex items-center gap-3">
             <ev-language-switcher />
@@ -193,12 +193,12 @@ const NAV: Record<Role, DashNavItem[]> = {
             @if (auth.user(); as user) {
               <div class="hidden items-center gap-3 sm:flex">
                 <span
-                  class="grid size-10 place-items-center rounded-full bg-linear-135 from-brand-600 to-accent-600 font-extrabold text-white shadow-pop-sm"
+                  class="grid size-9 place-items-center rounded-full bg-brand-100 text-sm font-medium text-brand-700"
                   aria-hidden="true"
                   >{{ initials() }}</span
                 >
                 <div class="leading-tight">
-                  <p class="text-sm font-bold text-ink">{{ user.fullName }}</p>
+                  <p class="text-sm font-medium text-ink">{{ user.fullName }}</p>
                   <p class="text-xs text-ink-mute">{{ user.email }}</p>
                 </div>
                 @if (user.demo) {

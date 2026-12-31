@@ -16,7 +16,7 @@ import { SiteHeader } from './site-header';
     <a
       href="#main"
       evSkipLink="main"
-      class="sr-only-focusable fixed top-3 left-3 z-50 rounded-full bg-ink px-4 py-2 text-sm font-bold text-cream"
+      class="sr-only-focusable fixed top-3 left-3 z-50 rounded-control bg-ink px-4 py-2 text-sm font-medium text-cream"
       >{{ 'nav.skip' | translate }}</a
     >
     <ev-site-header />

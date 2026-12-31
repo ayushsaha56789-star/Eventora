@@ -21,7 +21,7 @@ import { FavouriteButton } from './favourite-button';
   template: `
     @let v = vendor();
     <article
-      class="group card-hover relative flex h-full flex-col overflow-hidden rounded-4xl border border-line bg-surface shadow-card has-[a:focus-visible]:outline-4 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-brand-500"
+      class="group card-hover relative flex h-full flex-col overflow-hidden rounded-card border border-line bg-surface shadow-card has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-brand-500"
       [attr.aria-label]="v.businessName"
     >
       <div class="relative aspect-[16/10] overflow-hidden">
@@ -38,8 +38,7 @@ import { FavouriteButton } from './favourite-button';
           </span>
           <div class="flex gap-1.5">
             @if (v.featured) {
-              <span class="badge bg-linear-120 from-brand-600 to-accent-600 text-white shadow-pop-sm">
-                <svg lucideIcon="sparkles" [size]="12"></svg>
+              <span class="badge bg-brand-600 text-white">
                 {{ 'vendor.featured' | translate }}
               </span>
             }
@@ -56,7 +55,7 @@ import { FavouriteButton } from './favourite-button';
       </div>
 
       <div class="flex flex-1 flex-col gap-2 p-5">
-        <h3 class="font-display text-xl leading-tight font-extrabold tracking-tight text-ink">
+        <h3 class="font-display text-xl leading-snug font-medium text-ink">
           <a
             [routerLink]="['/vendors', v.slug]"
             class="outline-none after:absolute after:inset-0 after:content-[''] hover:text-brand-700"
@@ -64,7 +63,7 @@ import { FavouriteButton } from './favourite-button';
           >
         </h3>
         <p class="flex items-center gap-1.5 text-sm font-medium text-ink-soft">
-          <svg lucideIcon="map-pin" [size]="15" class="text-brand-700"></svg>
+          <svg lucideIcon="map-pin" [size]="16" class="text-ink-mute"></svg>
           {{ v.city }}
         </p>
         @if (v.tagline) {
@@ -74,26 +73,26 @@ import { FavouriteButton } from './favourite-button';
         <div class="mt-auto flex flex-wrap items-end justify-between gap-3 border-t border-line pt-4">
           <div>
             @if (v.startingPrice !== null) {
-              <p class="text-xs font-semibold text-ink-mute">
+              <p class="text-xs text-ink-mute">
                 {{ (v.demo ? 'price.fromSample' : 'price.from') | translate }}
               </p>
-              <p class="text-lg font-extrabold text-ink">
+              <p class="text-lg font-semibold text-ink tabular-nums">
                 {{ v.startingPrice | price: v.startingPriceUnit }}
               </p>
             } @else {
-              <p class="text-sm font-semibold text-ink-mute">{{ 'price.onRequest' | translate }}</p>
+              <p class="text-sm text-ink-mute">{{ 'price.onRequest' | translate }}</p>
             }
           </div>
           @if (v.ratingAvg !== null && v.reviewCount > 0) {
-            <p class="flex items-center gap-1 text-sm font-bold text-ink">
+            <p class="flex items-center gap-1 text-sm font-medium text-ink tabular-nums">
               <svg lucideIcon="star" [size]="16" class="fill-current text-warning"></svg>
               {{ v.ratingAvg.toFixed(1) }}
-              <span class="font-medium text-ink-mute">
+              <span class="font-normal text-ink-mute">
                 ({{ 'vendor.reviews' | translate: { count: v.reviewCount } }})
               </span>
             </p>
           } @else {
-            <p class="text-xs font-semibold text-ink-mute">{{ 'vendor.noReviews' | translate }}</p>
+            <p class="text-xs text-ink-mute">{{ 'vendor.noReviews' | translate }}</p>
           }
         </div>
       </div>
