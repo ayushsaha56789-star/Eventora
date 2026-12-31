@@ -4,6 +4,7 @@ import com.eventora.availability.AvailabilityService.BusyDay;
 import com.eventora.availability.AvailabilityService.Range;
 import com.eventora.common.exception.ApiException;
 import com.eventora.common.time.IndiaTime;
+import com.eventora.common.validation.PlainText;
 import com.eventora.vendor.StudioAccess;
 import com.eventora.vendor.VendorProfile;
 import jakarta.validation.constraints.Size;
@@ -28,7 +29,7 @@ public class StudioCalendarService {
     public record CalendarDto(LocalDate from, LocalDate to, List<BusyDay> days) {
     }
 
-    public record BlockRequest(@Size(max = NOTE_MAX, message = "Use at most 200 characters.") String note) {
+    public record BlockRequest(@Size(max = NOTE_MAX, message = "Use at most 200 characters.") @PlainText String note) {
     }
 
     private final StudioAccess studio;

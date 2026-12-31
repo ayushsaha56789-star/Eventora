@@ -1,6 +1,7 @@
 package com.eventora.auth;
 
 import com.eventora.common.validation.MaxUtf8Bytes;
+import com.eventora.common.validation.PlainText;
 import com.eventora.user.UserDtos.UserSummaryDto;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -31,18 +32,19 @@ public final class AuthDtos {
     public record RegisterRequest(
             @NotNull(message = "Choose customer or vendor.") AccountType accountType,
             @NotBlank(message = "Enter your name.") @Size(max = 120, message = "Use at most 120 characters.")
-            @Pattern(regexp = ".*\\S.*", message = "Enter your name on one line.") String fullName,
+            @Pattern(regexp = ".*\\S.*", message = "Enter your name on one line.") @PlainText(lines = false)
+            String fullName,
             @NotBlank(message = "Enter your email.") @Email(message = "Enter a valid email address.")
-            @Size(max = 254, message = "Use at most 254 characters.") String email,
+            @Size(max = 254, message = "Use at most 254 characters.") @PlainText(lines = false) String email,
             @NotBlank(message = "Enter a password.")
             @Size(min = 8, max = 72, message = "Use 8 to 72 characters.")
             @MaxUtf8Bytes(value = 72, message = PASSWORD_TOO_LONG)
             @Pattern(regexp = "^(?=.*[A-Za-z])(?=.*\\d).+$", message = "Use at least one letter and one number.")
             String password,
             @Pattern(regexp = "^[+0-9 ()-]{7,20}$", message = "Enter a valid phone number.") String phone,
-            @Size(max = 80, message = "Use at most 80 characters.") String city,
+            @Size(max = 80, message = "Use at most 80 characters.") @PlainText(lines = false) String city,
             @Pattern(regexp = "^(en|hi)$", message = "Language must be en or hi.") String preferredLanguage,
-            @Size(max = 120, message = "Use at most 120 characters.") String businessName,
+            @Size(max = 120, message = "Use at most 120 characters.") @PlainText(lines = false) String businessName,
             @Size(max = 40) String vendorCategory,
             Boolean rememberMe) {}
 

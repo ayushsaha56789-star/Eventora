@@ -7,6 +7,7 @@ import com.eventora.catalog.EventGroup;
 import com.eventora.catalog.VendorCategory;
 import com.eventora.catalog.VendorCategoryRepository;
 import com.eventora.common.exception.ApiException;
+import com.eventora.common.validation.PlainText;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -54,8 +55,8 @@ public class AdminCategoryService {
     public record EventCategoryRequest(
             @NotBlank @Size(min = 2, max = 40) @Pattern(regexp = CODE_PATTERN, message = CODE_MESSAGE) String code,
             @NotNull EventGroup groupCode,
-            @NotBlank @Size(max = 80) String name,
-            @Size(max = 300) String description,
+            @NotBlank @Size(max = 80) @PlainText(lines = false) String name,
+            @Size(max = 300) @PlainText String description,
             @NotBlank @Size(max = 40) @Pattern(regexp = CODE_PATTERN, message = CODE_MESSAGE) String icon,
             @NotNull Boolean trending,
             @NotNull @Min(0) @Max(999) Integer sortOrder,
@@ -63,8 +64,8 @@ public class AdminCategoryService {
 
     public record VendorCategoryRequest(
             @NotBlank @Size(min = 2, max = 40) @Pattern(regexp = CODE_PATTERN, message = CODE_MESSAGE) String code,
-            @NotBlank @Size(max = 80) String name,
-            @Size(max = 300) String description,
+            @NotBlank @Size(max = 80) @PlainText(lines = false) String name,
+            @Size(max = 300) @PlainText String description,
             @NotBlank @Size(max = 40) @Pattern(regexp = CODE_PATTERN, message = CODE_MESSAGE) String icon,
             @NotNull @Min(0) @Max(999) Integer sortOrder,
             @NotNull Boolean active) {}

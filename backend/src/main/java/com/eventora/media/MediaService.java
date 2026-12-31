@@ -1,6 +1,7 @@
 package com.eventora.media;
 
 import com.eventora.common.exception.ApiException;
+import com.eventora.common.validation.PlainText;
 import com.eventora.config.MediaProperties;
 import com.eventora.media.MediaDtos.VendorMediaDto;
 import com.eventora.vendor.StudioAccess;
@@ -170,6 +171,9 @@ public class MediaService {
         String trimmed = caption.strip();
         if (trimmed.length() > CAPTION_MAX) {
             throw ApiException.invalidFields(Map.of("caption", "Use at most " + CAPTION_MAX + " characters."));
+        }
+        if (!PlainText.Validator.isPlain(trimmed, false)) {
+            throw ApiException.invalidFields(Map.of("caption", PlainText.MESSAGE));
         }
         return trimmed;
     }

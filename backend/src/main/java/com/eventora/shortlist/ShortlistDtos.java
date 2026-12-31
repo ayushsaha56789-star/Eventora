@@ -1,6 +1,7 @@
 package com.eventora.shortlist;
 
 import com.eventora.catalog.CatalogDtos.VendorCategoryDto;
+import com.eventora.common.validation.PlainText;
 import com.eventora.vendor.PriceUnit;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotBlank;
@@ -46,7 +47,7 @@ public final class ShortlistDtos {
     public record AddRequest(
             @NotBlank @Size(max = 160) String vendorSlug,
             @Positive Long packageId,
-            @Size(max = 300) String note) {
+            @Size(max = 300) @PlainText String note) {
     }
 
     /** {@code vote} null takes the member's vote back. */

@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.eventora.common.validation.PlainText;
 import com.eventora.vendor.StudioTestSupport;
 import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;
@@ -148,6 +149,31 @@ class MediaIntegrationTest extends StudioTestSupport {
         Integer blobs = jdbc().queryForObject(
                 "select count(*) from vendor_media where vendor_profile_id = ?", Integer.class, vendor.id());
         assertThat(blobs).isZero();
+    }
+
+    @Test
+    void captionsRefuseHiddenCharactersWhenAddedOrChanged() throws Exception {
+        NewVendor vendor = newVendor("photographers");
+
+        upload(vendor.auth(), "photo.png", ImageFilesTest.png(8, 8), "Stage ‮thgin ta")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.fields.caption").value(PlainText.MESSAGE));
+        upload(vendor.auth(), "photo.png", ImageFilesTest.png(8, 8), "Stage\nat night")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.fields.caption").value(PlainText.MESSAGE));
+        getAs("/api/vendors/me/media", vendor.auth()).andExpect(jsonPath("$.data.length()").value(0));
+
+        String body = upload(vendor.auth(), "photo.png", ImageFilesTest.png(8, 8), "मंच at night")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.caption").value("मंच at night"))
+                .andReturn().getResponse().getContentAsString();
+        long photo = ((Number) JsonPath.read(body, "$.data.id")).longValue();
+        mvc.perform(patch("/api/vendors/me/media/" + photo).header(HttpHeaders.AUTHORIZATION, vendor.auth())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"caption\":\"Entrance\\u2066\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.fields.caption").value(PlainText.MESSAGE));
+        getAs("/api/vendors/me/media", vendor.auth())
+                .andExpect(jsonPath("$.data[0].caption").value("मंच at night"));
     }
 
     @Test

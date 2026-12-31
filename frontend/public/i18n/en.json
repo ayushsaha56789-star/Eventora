@@ -176,6 +176,7 @@
     "NETWORK": "We can't reach Eventora right now. Check your connection and try again.",
     "UNKNOWN": "Something went wrong. Please try again.",
     "VALIDATION_FAILED": "Some details need fixing. Check the highlighted fields.",
+    "HIDDEN_CHARACTERS": "Some text has hidden formatting or control characters, often picked up when copying from elsewhere. Type that text again instead of pasting it.",
     "MALFORMED_REQUEST": "The request couldn't be read. Please reload the page and try again.",
     "UNAUTHENTICATED": "Please sign in to continue.",
     "TOKEN_INVALID": "Your session has ended. Please sign in again.",

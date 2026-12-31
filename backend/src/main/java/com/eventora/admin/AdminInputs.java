@@ -1,6 +1,7 @@
 package com.eventora.admin;
 
 import com.eventora.common.exception.ApiException;
+import com.eventora.common.validation.PlainText;
 import java.util.Locale;
 import java.util.Map;
 
@@ -15,7 +16,8 @@ public final class AdminInputs {
     }
 
     /**
-     * A reason or note, trimmed: 3–500 characters, or null when it is optional and left empty.
+     * A reason or note, trimmed: 3–500 characters of {@link PlainText} (line breaks allowed), or null
+     * when it is optional and left empty.
      * Refused as a field error on {@code field} otherwise.
      */
     public static String note(String field, String raw, boolean required) {
@@ -28,6 +30,9 @@ public final class AdminInputs {
         }
         if (value.length() < NOTE_MIN || value.length() > NOTE_MAX) {
             throw ApiException.invalidFields(Map.of(field, "Use 3 to 500 characters."));
+        }
+        if (!PlainText.Validator.isPlain(value, true)) {
+            throw ApiException.invalidFields(Map.of(field, PlainText.MESSAGE));
         }
         return value;
     }

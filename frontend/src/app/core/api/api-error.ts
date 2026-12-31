@@ -1,5 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 
+/** The backend's field message for text with control or hidden formatting characters (`@PlainText`). */
+export const HIDDEN_CHARACTERS_MESSAGE = 'Remove the control or hidden formatting characters from this text.';
+
 /**
  * A failed API call in a single, predictable shape.
  * `code` is the backend's stable error code (for example `EMAIL_TAKEN`), or `NETWORK` when the
@@ -18,8 +21,20 @@ export class ApiError extends Error {
     this.name = 'ApiError';
   }
 
-  /** i18n key for this error, e.g. `errors.INVALID_CREDENTIALS`. */
+  /**
+   * i18n key for this error, e.g. `errors.INVALID_CREDENTIALS`. When every field was refused only
+   * for control or hidden formatting characters, it is `errors.HIDDEN_CHARACTERS`, which says what
+   * to do; such characters can't be seen, and many forms have no highlighted field to look at.
+   */
   get i18nKey(): string {
+    const messages = Object.values(this.fields);
+    if (
+      this.code === 'VALIDATION_FAILED' &&
+      messages.length > 0 &&
+      messages.every((message) => message === HIDDEN_CHARACTERS_MESSAGE)
+    ) {
+      return 'errors.HIDDEN_CHARACTERS';
+    }
     return `errors.${this.code}`;
   }
 }

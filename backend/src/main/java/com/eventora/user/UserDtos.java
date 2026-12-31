@@ -1,5 +1,6 @@
 package com.eventora.user;
 
+import com.eventora.common.validation.PlainText;
 import com.eventora.vendor.VerificationStatus;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import jakarta.validation.constraints.Pattern;
@@ -43,9 +44,9 @@ public final class UserDtos {
      */
     public record UpdateProfileRequest(
             @Size(min = 1, max = 120, message = "Use 1 to 120 characters.")
-            @Pattern(regexp = ".*\\S.*", message = "Enter your name.") String fullName,
+            @Pattern(regexp = ".*\\S.*", message = "Enter your name.") @PlainText(lines = false) String fullName,
             @Pattern(regexp = "^$|^[+0-9 ()-]{7,20}$", message = "Enter a valid phone number.") String phone,
-            @Size(max = 80, message = "Use at most 80 characters.") String city,
+            @Size(max = 80, message = "Use at most 80 characters.") @PlainText(lines = false) String city,
             @Pattern(regexp = "^(en|hi)$", message = "Language must be en or hi.") String preferredLanguage,
             Boolean emailNotifications,
             @Pattern(regexp = UPI_ID_OR_EMPTY, message = "Enter a UPI ID such as name@okaxis.") String upiId) {}

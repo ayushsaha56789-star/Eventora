@@ -2,6 +2,7 @@ package com.eventora.budget;
 
 import com.eventora.booking.BookingStatus;
 import com.eventora.budget.BudgetCalculator.AlertType;
+import com.eventora.common.validation.PlainText;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
@@ -39,18 +40,18 @@ public final class BudgetDtos {
     /** {@code serviceCode} is a vendor service type (for example "caterers"): its bookings count here. */
     public record CategoryRequest(
             Long id,
-            @NotBlank @Size(max = 80) String name,
+            @NotBlank @Size(max = 80) @PlainText(lines = false) String name,
             @Size(max = 40) String serviceCode,
             @NotNull @DecimalMin("0") @DecimalMax("100000000") @Digits(integer = 10, fraction = 2) BigDecimal allocated) {
     }
 
     /** {@code paidAmount} defaults to 0 and can't be more than {@code amount}. */
     public record ExpenseRequest(
-            @NotBlank @Size(max = 120) String title,
+            @NotBlank @Size(max = 120) @PlainText(lines = false) String title,
             @NotNull @DecimalMin("0.01") @DecimalMax("100000000") @Digits(integer = 10, fraction = 2) BigDecimal amount,
             @DecimalMin("0") @DecimalMax("100000000") @Digits(integer = 10, fraction = 2) BigDecimal paidAmount,
             LocalDate dueDate,
-            @Size(max = 500) String note,
+            @Size(max = 500) @PlainText String note,
             Long categoryId) {
     }
 

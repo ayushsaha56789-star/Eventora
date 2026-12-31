@@ -40,6 +40,10 @@ class PlainTextTest {
         assertThat(oneLine("UPI\tref")).isTrue();
         assertThat(oneLine("UPI\nref")).isFalse();
         assertThat(oneLine("UPI\rref")).isFalse();
+        // The Unicode line and paragraph separators break a line too.
+        assertThat(plain("Line one Line two Next")).isTrue();
+        assertThat(oneLine("UPI ref")).isFalse();
+        assertThat(oneLine("UPI ref")).isFalse();
     }
 
     @ParameterizedTest
@@ -52,6 +56,12 @@ class PlainTextTest {
     void bidiControlsInvisibleCharactersAndControlCharactersAreRefused(String bad) {
         assertThat(plain("Ref " + bad + "1234")).isFalse();
         assertThat(oneLine("Ref " + bad + "1234")).isFalse();
+    }
+
+    @Test
+    void theMessageIsTheOneTheFrontendLooksFor() {
+        // frontend/src/app/core/api/api-error.ts (HIDDEN_CHARACTERS_MESSAGE) shows errors.HIDDEN_CHARACTERS for it.
+        assertThat(PlainText.MESSAGE).isEqualTo("Remove the control or hidden formatting characters from this text.");
     }
 
     @Test

@@ -2,6 +2,7 @@ package com.eventora.vendor;
 
 import com.eventora.catalog.CatalogDtos.VendorCategoryDto;
 import com.eventora.catalog.VendorCategory;
+import com.eventora.common.validation.PlainText;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
@@ -60,16 +61,17 @@ public final class StudioDtos {
      */
     public record VendorProfileRequest(
             @NotBlank(message = "Enter your business name.") @Size(max = 120, message = "Use at most 120 characters.")
-            String businessName,
-            @Size(max = 160, message = "Use at most 160 characters.") String tagline,
-            @Size(max = 4000, message = "Use at most 4000 characters.") String description,
+            @PlainText(lines = false) String businessName,
+            @Size(max = 160, message = "Use at most 160 characters.") @PlainText(lines = false)
+            String tagline,
+            @Size(max = 4000, message = "Use at most 4000 characters.") @PlainText String description,
             @NotBlank(message = "Enter your base city.") @Size(max = 80, message = "Use at most 80 characters.")
-            String city,
-            @Size(max = 300, message = "Use at most 300 characters.") String address,
+            @PlainText(lines = false) String city,
+            @Size(max = 300, message = "Use at most 300 characters.") @PlainText String address,
             @Size(max = 20, message = "Use at most 20 characters.") String phone,
             @Email(message = "Enter a valid email address.") @Size(max = 254, message = "Use at most 254 characters.")
-            String email,
-            @Size(max = 300, message = "Use at most 300 characters.") String website,
+            @PlainText(lines = false) String email,
+            @Size(max = 300, message = "Use at most 300 characters.") @PlainText(lines = false) String website,
             @Size(max = 100, message = "Use at most 100 characters.") String instagram,
             @Min(value = 0, message = "Use 0 to 100.") @Max(value = 100, message = "Use 0 to 100.")
             Integer yearsInBusiness,
@@ -77,8 +79,9 @@ public final class StudioDtos {
             @Size(max = 6, message = "Choose at most 6 categories.")
             List<@NotBlank(message = "Choose a category.") @Size(max = 40) String> categories,
             @Size(max = 20, message = "List at most 20 cities.")
-            List<@Size(max = 80, message = "Use at most 80 characters for a city.") String> serviceAreas,
-            @Size(max = 2000, message = "Use at most 2000 characters.") String cancellationPolicy,
+            List<@Size(max = 80, message = "Use at most 80 characters for a city.") @PlainText(lines = false) String>
+                    serviceAreas,
+            @Size(max = 2000, message = "Use at most 2000 characters.") @PlainText String cancellationPolicy,
             @NotNull(message = "Reload the profile and try again.") Long version,
             String locationPrecision) {
     }
@@ -108,16 +111,18 @@ public final class StudioDtos {
     }
 
     public record ServiceRequest(
-            @NotBlank(message = "Enter a title.") @Size(max = 120, message = "Use at most 120 characters.") String title,
-            @Size(max = 2000, message = "Use at most 2000 characters.") String description,
+            @NotBlank(message = "Enter a title.") @Size(max = 120, message = "Use at most 120 characters.")
+            @PlainText(lines = false) String title,
+            @Size(max = 2000, message = "Use at most 2000 characters.") @PlainText String description,
             @NotBlank(message = "Choose a category.") @Size(max = 40) String categoryCode,
             @NotNull(message = "Say whether the service is active.") Boolean active) {
     }
 
     public record PackageRequest(
             @NotNull(message = "Choose a service.") Long serviceId,
-            @NotBlank(message = "Enter a name.") @Size(max = 120, message = "Use at most 120 characters.") String name,
-            @Size(max = 2000, message = "Use at most 2000 characters.") String description,
+            @NotBlank(message = "Enter a name.") @Size(max = 120, message = "Use at most 120 characters.")
+            @PlainText(lines = false) String name,
+            @Size(max = 2000, message = "Use at most 2000 characters.") @PlainText String description,
             @NotNull(message = "Enter a price.")
             @DecimalMin(value = "1", message = "Use ₹1 to ₹10,00,00,000.")
             @DecimalMax(value = "100000000", message = "Use ₹1 to ₹10,00,00,000.")
@@ -130,9 +135,9 @@ public final class StudioDtos {
             @DecimalMin(value = "0.5", message = "Use 0.5 to 999.5 hours.")
             @DecimalMax(value = "999.5", message = "Use 0.5 to 999.5 hours.") BigDecimal durationHours,
             @Size(max = 20, message = "List at most 20 inclusions.")
-            List<@Size(max = 120, message = "Use at most 120 characters.") String> inclusions,
-            @Size(max = 1000, message = "Use at most 1000 characters.") String extraCharges,
-            @Size(max = 2000, message = "Use at most 2000 characters.") String cancellationPolicy,
+            List<@Size(max = 120, message = "Use at most 120 characters.") @PlainText(lines = false) String> inclusions,
+            @Size(max = 1000, message = "Use at most 1000 characters.") @PlainText String extraCharges,
+            @Size(max = 2000, message = "Use at most 2000 characters.") @PlainText String cancellationPolicy,
             @NotNull(message = "Say whether the package is active.") Boolean active) {
     }
 }

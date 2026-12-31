@@ -1,5 +1,6 @@
 package com.eventora.guest;
 
+import com.eventora.common.validation.PlainText;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Max;
@@ -27,10 +28,10 @@ public final class GuestDtos {
      * stored as digits with the country code (see {@link Phones}). {@code partySize} defaults to 1.
      */
     public record GuestRequest(
-            @NotBlank(message = "Enter the guest's name.") @Size(max = 120) String name,
+            @NotBlank(message = "Enter the guest's name.") @Size(max = 120) @PlainText(lines = false) String name,
             @Size(max = 25) String phone,
-            @Email(message = "Enter a valid email address.") @Size(max = 254) String email,
-            @Size(max = 60) String groupLabel,
+            @Email(message = "Enter a valid email address.") @Size(max = 254) @PlainText(lines = false) String email,
+            @Size(max = 60) @PlainText(lines = false) String groupLabel,
             @Min(value = 1, message = "A party has 1 to 50 people.")
             @Max(value = 50, message = "A party has 1 to 50 people.") Integer partySize) {
     }
@@ -46,7 +47,7 @@ public final class GuestDtos {
             @NotNull(message = "Choose a reply.") RsvpResponse response,
             @Min(1) @Max(50) Integer attendeeCount,
             Dietary dietary,
-            @Size(max = 500) String note) {
+            @Size(max = 500) @PlainText String note) {
     }
 
     public record InvitedRequest(@NotNull Boolean invited) {
@@ -77,13 +78,14 @@ public final class GuestDtos {
     }
 
     public record InvitationRequest(
-            @NotBlank(message = "Enter a title for the invitation.") @Size(max = 120) String title,
+            @NotBlank(message = "Enter a title for the invitation.") @Size(max = 120) @PlainText(lines = false)
+            String title,
             @Pattern(regexp = "^(classic|floral|festive|minimal)$", message = "Choose classic, floral, festive or minimal.")
             String templateCode,
-            @Size(max = 120) String hostNames,
-            @Size(max = 1000) String message,
-            @Size(max = 300) String venueText,
-            @Size(max = 120) String dressCode,
+            @Size(max = 120) @PlainText(lines = false) String hostNames,
+            @Size(max = 1000) @PlainText String message,
+            @Size(max = 300) @PlainText String venueText,
+            @Size(max = 120) @PlainText(lines = false) String dressCode,
             LocalDate rsvpDeadline,
             Boolean collectDietary) {
     }
@@ -101,7 +103,7 @@ public final class GuestDtos {
             @NotNull(message = "Choose whether you will come.") RsvpResponse response,
             @Min(value = 1, message = "Enter how many people will come.") @Max(50) Integer attendeeCount,
             Dietary dietary,
-            @Size(max = 500, message = "Use at most 500 characters.") String note) {
+            @Size(max = 500, message = "Use at most 500 characters.") @PlainText String note) {
     }
 
     /** Why replies are no longer taken through the link. */

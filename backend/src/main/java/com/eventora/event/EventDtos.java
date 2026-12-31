@@ -2,6 +2,7 @@ package com.eventora.event;
 
 import com.eventora.booking.BookingStatus;
 import com.eventora.catalog.EventCategory;
+import com.eventora.common.validation.PlainText;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
@@ -24,15 +25,15 @@ public final class EventDtos {
 
     /** Create or replace an event. {@code customCategoryName} is needed only for the "custom" event type. */
     public record EventRequest(
-            @NotBlank @Size(max = 120) String title,
+            @NotBlank @Size(max = 120) @PlainText(lines = false) String title,
             @NotBlank @Size(max = 40) String eventType,
-            @Size(max = 80) String customCategoryName,
-            @Size(max = 2000) String description,
+            @Size(max = 80) @PlainText(lines = false) String customCategoryName,
+            @Size(max = 2000) @PlainText String description,
             @NotNull LocalDate eventDate,
             LocalTime startTime,
             LocalTime endTime,
-            @NotBlank @Size(max = 80) String city,
-            @Size(max = 300) String venueAddress,
+            @NotBlank @Size(max = 80) @PlainText(lines = false) String city,
+            @Size(max = 300) @PlainText String venueAddress,
             @Min(1) @Max(100_000) Integer guestCount,
             @DecimalMin("0") @DecimalMax("100000000") @Digits(integer = 10, fraction = 2) BigDecimal totalBudget) {
     }

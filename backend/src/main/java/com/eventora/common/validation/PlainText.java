@@ -32,7 +32,10 @@ public @interface PlainText {
 
     String MESSAGE = "Remove the control or hidden formatting characters from this text.";
 
-    /** Whether line breaks are allowed (false for a one-line field, such as a reference). */
+    /**
+     * Whether line breaks (CR, LF and the line and paragraph separators U+2028, U+2029) are
+     * allowed: false for a one-line field, such as a reference or a name.
+     */
     boolean lines() default true;
 
     String message() default MESSAGE;
@@ -77,7 +80,7 @@ public @interface PlainText {
         }
 
         private static boolean allowed(char c, boolean lines) {
-            if (c == '\n' || c == '\r') {
+            if (c == '\n' || c == '\r' || c == 0x2028 || c == 0x2029) {
                 return lines;
             }
             if (c == '\t') {

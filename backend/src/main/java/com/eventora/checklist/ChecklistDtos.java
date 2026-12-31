@@ -1,5 +1,6 @@
 package com.eventora.checklist;
 
+import com.eventora.common.validation.PlainText;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -18,8 +19,8 @@ public final class ChecklistDtos {
      * {@code serviceCode} is a vendor service type.
      */
     public record TaskRequest(
-            @NotBlank @Size(max = 160) String title,
-            @Size(max = 500) String note,
+            @NotBlank @Size(max = 160) @PlainText(lines = false) String title,
+            @Size(max = 500) @PlainText String note,
             LocalDate dueDate,
             TaskPriority priority,
             @Size(max = 40) String serviceCode,

@@ -1,5 +1,5 @@
 import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
-import { ApiError, toApiError, isEndpointPending } from './api-error';
+import { ApiError, HIDDEN_CHARACTERS_MESSAGE, toApiError, isEndpointPending } from './api-error';
 
 function httpError(status: number, error: unknown, requestId?: string): HttpErrorResponse {
   const headers = requestId ? new HttpHeaders({ 'X-Request-Id': requestId }) : new HttpHeaders();
@@ -26,6 +26,21 @@ describe('toApiError', () => {
     expect(err.fields).toEqual({ email: 'must be valid' });
     expect(err.requestId).toBe('req-123');
     expect(err.i18nKey).toBe('errors.VALIDATION_FAILED');
+  });
+
+  it('says what to do when every field was refused only for hidden characters', () => {
+    const hidden = (fields: Record<string, string>) =>
+      toApiError(httpError(400, { error: { code: 'VALIDATION_FAILED', message: 'Some fields are invalid.', fields } }));
+
+    expect(hidden({ businessName: HIDDEN_CHARACTERS_MESSAGE, 'guests[1].name': HIDDEN_CHARACTERS_MESSAGE }).i18nKey).toBe(
+      'errors.HIDDEN_CHARACTERS',
+    );
+    // Any other problem keeps the general message, which points at the highlighted fields.
+    expect(hidden({ businessName: HIDDEN_CHARACTERS_MESSAGE, phone: 'Enter a valid phone number.' }).i18nKey).toBe(
+      'errors.VALIDATION_FAILED',
+    );
+    expect(hidden({}).i18nKey).toBe('errors.VALIDATION_FAILED');
+    expect(new ApiError(409, 'CONFLICT', 'x', { note: HIDDEN_CHARACTERS_MESSAGE }).i18nKey).toBe('errors.CONFLICT');
   });
 
   it('treats status 0 as a network failure', () => {

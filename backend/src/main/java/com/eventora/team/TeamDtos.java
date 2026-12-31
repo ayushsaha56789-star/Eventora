@@ -1,5 +1,6 @@
 package com.eventora.team;
 
+import com.eventora.common.validation.PlainText;
 import com.eventora.event.EventDtos.EventTypeDto;
 import com.eventora.event.MemberRole;
 import com.eventora.event.MemberStatus;
@@ -36,7 +37,8 @@ public final class TeamDtos {
     public record InviteRequest(
             @NotBlank(message = "Enter an email address.")
             @Email(message = "Enter a valid email address.")
-            @Size(max = 254, message = "An email address has at most 254 characters.") String email,
+            @Size(max = 254, message = "An email address has at most 254 characters.") @PlainText(lines = false)
+            String email,
             @NotNull(message = "Choose a role.") MemberRole role) {
     }
 
