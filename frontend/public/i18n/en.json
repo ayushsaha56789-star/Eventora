@@ -1561,7 +1561,7 @@
       "declined": "You said you can't come."
     },
     "saved": {
-      "ATTENDING": "Thanks! Your host knows you're coming.",
+      "ATTENDING": "Thanks, your host knows you're coming.",
       "DECLINED": "Thanks for letting your host know."
     },
     "closed": {

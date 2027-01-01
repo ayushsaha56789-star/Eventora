@@ -5,8 +5,8 @@
 } @else if (profile.hasValue()) {
   @let p = profile.value();
   <div class="mt-8 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-    <section class="rounded-3xl border border-line bg-surface p-6 sm:p-8" aria-labelledby="acc-form-title">
-      <h2 id="acc-form-title" class="text-lg font-bold text-ink">{{ 'account.detailsTitle' | translate }}</h2>
+    <section class="rounded-card border border-line bg-surface p-6 sm:p-8" aria-labelledby="acc-form-title">
+      <h2 id="acc-form-title" class="font-display text-lg font-medium text-ink">{{ 'account.detailsTitle' | translate }}</h2>
 
       @if (saved()) {
         <div #alert tabindex="-1" class="mt-5 outline-none">
@@ -21,7 +21,7 @@
       <form [formGroup]="form" (ngSubmit)="save()" novalidate class="mt-6 flex flex-col gap-5">
         <div>
           <label for="acc-email" class="field-label">{{ 'auth.fields.email' | translate }}</label>
-          <input id="acc-email" class="input bg-cream text-ink-soft" [value]="p.email" readonly aria-describedby="acc-email-hint" />
+          <input id="acc-email" class="input bg-raised text-ink-soft" [value]="p.email" readonly aria-describedby="acc-email-hint" />
           <p id="acc-email-hint" class="field-hint">{{ 'account.emailHint' | translate }}</p>
         </div>
 
@@ -124,8 +124,8 @@
           <div class="flex gap-3">
             @for (lang of ['en', 'hi']; track lang) {
               <label
-                class="flex cursor-pointer items-center gap-2 rounded-full border-2 px-4 py-2 text-sm font-bold has-focus-visible:ring-4 has-focus-visible:ring-brand-300"
-                [class]="form.controls.preferredLanguage.value === lang ? 'border-edge bg-lavender' : 'border-line bg-surface'"
+                class="flex cursor-pointer items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition-colors duration-150 has-focus-visible:ring-2 has-focus-visible:ring-brand-500"
+                [class]="form.controls.preferredLanguage.value === lang ? 'border-brand-600 bg-raised text-ink' : 'border-edge bg-surface text-ink-soft hover:bg-raised'"
               >
                 <input type="radio" class="accent-brand-600" formControlName="preferredLanguage" [value]="lang" />
                 {{ 'lang.' + lang | translate }}
@@ -137,7 +137,7 @@
         <fieldset>
           <legend class="field-label">{{ 'account.emailTitle' | translate }}</legend>
           <label
-            class="flex items-start gap-3 rounded-2xl border border-line bg-cream p-4"
+            class="flex items-start gap-3 rounded-control border border-line bg-raised p-4"
             [class.cursor-pointer]="!p.demo"
             [class.opacity-70]="p.demo"
           >
@@ -149,7 +149,7 @@
               aria-describedby="acc-email-notify-hint"
             />
             <span>
-              <span class="block font-semibold text-ink">{{ 'account.emailToggle' | translate }}</span>
+              <span class="block font-medium text-ink">{{ 'account.emailToggle' | translate }}</span>
               <span id="acc-email-notify-hint" class="block text-sm text-ink-soft">{{ emailHintKey() | translate }}</span>
             </span>
           </label>
@@ -173,36 +173,36 @@
     </section>
 
     <aside class="flex flex-col gap-4">
-      <section class="rounded-3xl border border-line bg-surface p-6" aria-labelledby="acc-summary">
-        <h2 id="acc-summary" class="font-bold text-ink">{{ 'account.summaryTitle' | translate }}</h2>
+      <section class="rounded-card border border-line bg-surface p-6" aria-labelledby="acc-summary">
+        <h2 id="acc-summary" class="font-display text-lg font-medium text-ink">{{ 'account.summaryTitle' | translate }}</h2>
         <dl class="mt-4 flex flex-col gap-3 text-sm">
           <div class="flex justify-between gap-3">
             <dt class="text-ink-mute">{{ 'account.role' | translate }}</dt>
-            <dd class="font-bold text-ink">{{ 'roles.' + p.role | translate }}</dd>
+            <dd class="font-medium text-ink">{{ 'roles.' + p.role | translate }}</dd>
           </div>
           @if (p.vendor; as v) {
             <div class="flex justify-between gap-3">
               <dt class="text-ink-mute">{{ 'auth.fields.businessName' | translate }}</dt>
-              <dd class="text-right font-bold text-ink">{{ v.businessName }}</dd>
+              <dd class="text-right font-medium text-ink">{{ v.businessName }}</dd>
             </div>
             <div class="flex justify-between gap-3">
               <dt class="text-ink-mute">{{ 'dash.vendor.city' | translate }}</dt>
-              <dd class="font-bold text-ink">{{ v.city ?? '—' }}</dd>
+              <dd class="font-medium text-ink">{{ v.city ?? '—' }}</dd>
             </div>
             <div class="flex justify-between gap-3">
               <dt class="text-ink-mute">{{ 'account.verification' | translate }}</dt>
-              <dd class="font-bold text-ink">{{ 'status.' + v.verificationStatus | translate }}</dd>
+              <dd class="font-medium text-ink">{{ 'status.' + v.verificationStatus | translate }}</dd>
             </div>
           }
         </dl>
         @if (p.vendor) {
-          <p class="mt-4 flex items-start gap-2 rounded-2xl bg-cream px-3 py-2.5 text-xs text-ink-soft">
+          <p class="mt-4 flex items-start gap-2 rounded-control bg-raised px-3 py-2.5 text-xs text-ink-soft">
             <svg lucideIcon="info" [size]="14" class="mt-0.5 shrink-0"></svg>
             {{ 'account.vendorProfileSoon' | translate }}
           </p>
         }
       </section>
-      <section class="rounded-3xl border border-line bg-surface p-6" aria-labelledby="acc-security">
+      <section class="rounded-card border border-line bg-surface p-6" aria-labelledby="acc-security">
         <ev-password-form [demo]="p.demo" />
       </section>
     </aside>

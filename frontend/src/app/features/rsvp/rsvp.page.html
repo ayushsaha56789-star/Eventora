@@ -24,7 +24,7 @@
     }
 
     <div class="card mt-8 p-6 sm:p-8">
-      <h2 class="font-display text-2xl font-semibold text-ink">{{ 'rsvp.replyTitle' | translate }}</h2>
+      <h2 class="font-display text-2xl font-medium text-ink">{{ 'rsvp.replyTitle' | translate }}</h2>
 
       <div class="mt-4 flex flex-col gap-3" aria-live="polite">
         @if (saveError(); as err) {
@@ -39,7 +39,7 @@
       </div>
 
       @if (replied() && !showForm()) {
-        <div class="mt-4 flex items-start gap-3 rounded-2xl border border-line bg-cream p-4">
+        <div class="mt-4 flex items-start gap-3 rounded-control border border-line bg-raised p-4">
           <span
             class="grid size-10 shrink-0 place-items-center rounded-full"
             [class]="d.response === 'ATTENDING' ? 'bg-success-soft text-success' : 'bg-danger-soft text-danger'"
@@ -48,7 +48,7 @@
             <svg [lucideIcon]="d.response === 'ATTENDING' ? 'circle-check' : 'circle-x'" [size]="22"></svg>
           </span>
           <div class="min-w-0">
-            <p class="font-semibold text-ink">
+            <p class="font-medium text-ink">
               @if (d.response === 'ATTENDING') {
                 {{ 'rsvp.yourReply.attending' | translate: { count: d.attendeeCount ?? 1 } }}
               } @else {
@@ -86,14 +86,14 @@
             <legend class="field-label">{{ 'rsvp.question' | translate }}</legend>
             <div class="grid gap-3 sm:grid-cols-2">
               <label
-                class="flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-line bg-surface p-4 font-semibold text-ink transition-colors has-[:checked]:border-brand-600 has-[:checked]:bg-lavender has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-600 has-[:focus-visible]:ring-offset-2"
+                class="flex cursor-pointer items-center gap-3 rounded-card border border-line bg-surface p-4 font-medium text-ink transition-colors has-[:checked]:border-brand-600 has-[:checked]:bg-raised has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-600 has-[:focus-visible]:ring-offset-2"
               >
                 <input type="radio" class="sr-only" formControlName="response" value="ATTENDING" />
                 <svg lucideIcon="party-popper" [size]="22" class="shrink-0 text-brand-700" aria-hidden="true"></svg>
                 {{ 'rsvp.yes' | translate }}
               </label>
               <label
-                class="flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-line bg-surface p-4 font-semibold text-ink transition-colors has-[:checked]:border-brand-600 has-[:checked]:bg-lavender has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-600 has-[:focus-visible]:ring-offset-2"
+                class="flex cursor-pointer items-center gap-3 rounded-card border border-line bg-surface p-4 font-medium text-ink transition-colors has-[:checked]:border-brand-600 has-[:checked]:bg-raised has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-600 has-[:focus-visible]:ring-offset-2"
               >
                 <input type="radio" class="sr-only" formControlName="response" value="DECLINED" />
                 <svg lucideIcon="calendar-x" [size]="22" class="shrink-0 text-ink-soft" aria-hidden="true"></svg>
@@ -199,8 +199,8 @@
     }
   } @else {
     <div aria-busy="true" [attr.aria-label]="'planning.loading' | translate">
-      <div class="skeleton h-96 rounded-4xl"></div>
-      <div class="skeleton mt-8 h-56 rounded-3xl"></div>
+      <div class="skeleton h-96 rounded-panel"></div>
+      <div class="skeleton mt-8 h-56 rounded-card"></div>
     </div>
   }
 </section>

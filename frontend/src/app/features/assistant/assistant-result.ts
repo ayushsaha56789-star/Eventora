@@ -27,18 +27,18 @@ import { FormAlert } from '../../shared/ui/status-blocks';
         }
         <ol class="mt-3 flex flex-col gap-2">
           @for (step of r.steps; track $index) {
-            <li class="flex gap-3 rounded-2xl bg-cream p-3">
-              <span class="grid size-7 shrink-0 place-items-center rounded-full bg-brand-600 text-xs font-bold text-white">
+            <li class="flex gap-3 rounded-control bg-raised p-3">
+              <span class="grid size-7 shrink-0 place-items-center rounded-full bg-brand-600 text-xs font-medium text-white">
                 {{ $index + 1 }}
               </span>
               <div class="min-w-0">
-                <p class="font-bold text-ink">{{ step.title }}</p>
+                <p class="font-medium text-ink">{{ step.title }}</p>
                 @if (step.detail) {
                   <p class="text-sm text-ink-soft">{{ step.detail }}</p>
                 }
-                <p class="mt-1 flex flex-wrap gap-2 text-xs font-bold">
+                <p class="mt-1 flex flex-wrap gap-2 text-xs font-medium">
                   @if (step.weeksBefore !== null) {
-                    <span class="rounded-full bg-lavender px-2 py-0.5 text-brand-700">
+                    <span class="rounded-full bg-raised px-2 py-0.5 text-brand-700">
                       {{ (step.weeksBefore === 0 ? 'assistant.result.eventWeek' : 'assistant.result.weeksBefore') | translate: { count: step.weeksBefore } }}
                     </span>
                   }
@@ -46,7 +46,7 @@ import { FormAlert } from '../../shared/ui/status-blocks';
                     <a
                       routerLink="/vendors"
                       [queryParams]="{ category: s.code, city: city() || null }"
-                      class="rounded-full border border-line px-2 py-0.5 text-brand-700 hover:bg-lavender"
+                      class="rounded-full border border-line px-2 py-0.5 text-brand-700 hover:bg-raised"
                     >
                       {{ 'assistant.result.browse' | translate: { service: s.name } }}
                     </a>
@@ -60,15 +60,15 @@ import { FormAlert } from '../../shared/ui/status-blocks';
 
       @case ('BUDGET') {
         @if (r.suggestion.sample) {
-          <p class="text-xs font-bold text-ink-mute">{{ 'assistant.result.sampleSplit' | translate }}</p>
+          <p class="text-xs font-medium text-ink-mute">{{ 'assistant.result.sampleSplit' | translate }}</p>
         }
         <table class="mt-2 w-full text-left text-sm">
           <caption class="sr-only">{{ 'assistant.result.budgetCaption' | translate }}</caption>
-          <thead class="text-xs tracking-wide text-ink-mute uppercase">
+          <thead class="text-xs text-ink-mute">
             <tr>
-              <th scope="col" class="py-1 pr-2 font-bold">{{ 'assistant.result.service' | translate }}</th>
-              <th scope="col" class="py-1 pr-2 text-right font-bold">{{ 'assistant.result.share' | translate }}</th>
-              <th scope="col" class="py-1 text-right font-bold">{{ 'assistant.result.amount' | translate }}</th>
+              <th scope="col" class="py-1 pr-2 font-medium">{{ 'assistant.result.service' | translate }}</th>
+              <th scope="col" class="py-1 pr-2 text-right font-medium">{{ 'assistant.result.share' | translate }}</th>
+              <th scope="col" class="py-1 text-right font-medium">{{ 'assistant.result.amount' | translate }}</th>
             </tr>
           </thead>
           <tbody>
@@ -77,13 +77,13 @@ import { FormAlert } from '../../shared/ui/status-blocks';
                 <td class="py-2 pr-2 text-ink">
                   {{ row.name }}
                   @if (row.essential) {
-                    <span class="ml-1 rounded-full bg-lavender px-2 py-0.5 text-xs font-bold text-brand-700">
+                    <span class="ml-1 rounded-full bg-raised px-2 py-0.5 text-xs font-medium text-brand-700">
                       {{ 'assistant.result.essential' | translate }}
                     </span>
                   }
                 </td>
                 <td class="py-2 pr-2 text-right text-ink-soft">{{ row.percent }}%</td>
-                <td class="py-2 text-right font-bold text-ink">{{ row.amount === null ? '–' : (row.amount | money) }}</td>
+                <td class="py-2 text-right font-medium text-ink">{{ row.amount === null ? '–' : (row.amount | money) }}</td>
               </tr>
             }
           </tbody>
@@ -92,7 +92,7 @@ import { FormAlert } from '../../shared/ui/status-blocks';
               <tr class="border-t-2 border-line">
                 <th scope="row" class="py-2 pr-2 text-ink">{{ 'assistant.result.total' | translate }}</th>
                 <td></td>
-                <td class="py-2 text-right font-bold text-ink">{{ r.suggestion.totalBudget | money }}</td>
+                <td class="py-2 text-right font-medium text-ink">{{ r.suggestion.totalBudget | money }}</td>
               </tr>
             </tfoot>
           }
@@ -123,7 +123,7 @@ import { FormAlert } from '../../shared/ui/status-blocks';
                 <ev-vendor-card [vendor]="pick.vendor" [showFavourite]="false" />
                 @if (pick.reason) {
                   <p class="text-sm text-ink-soft">
-                    <span class="font-bold text-ink">{{ 'assistant.result.whyFits' | translate }}</span>
+                    <span class="font-medium text-ink">{{ 'assistant.result.whyFits' | translate }}</span>
                     {{ pick.reason }}
                   </p>
                 }
@@ -146,13 +146,13 @@ import { FormAlert } from '../../shared/ui/status-blocks';
       @case ('THEMES') {
         <ul class="grid gap-3 sm:grid-cols-2">
           @for (theme of r.themes; track $index) {
-            <li class="rounded-2xl border border-line bg-surface p-4">
-              <p class="font-display text-lg font-semibold text-ink">{{ theme.name }}</p>
+            <li class="rounded-card border border-line bg-surface p-4">
+              <p class="font-display text-lg font-medium text-ink">{{ theme.name }}</p>
               <p class="mt-1 text-sm text-ink-soft">{{ theme.description }}</p>
               @if (theme.colours.length) {
                 <p class="mt-2 flex flex-wrap gap-1.5" [attr.aria-label]="'assistant.result.colours' | translate">
                   @for (c of theme.colours; track $index) {
-                    <span class="rounded-full bg-lavender px-2 py-0.5 text-xs font-bold text-brand-700">{{ c }}</span>
+                    <span class="rounded-full bg-raised px-2 py-0.5 text-xs font-medium text-brand-700">{{ c }}</span>
                   }
                 </p>
               }
@@ -171,17 +171,17 @@ import { FormAlert } from '../../shared/ui/status-blocks';
       @case ('CHECKLIST') {
         <ul class="flex flex-col gap-2">
           @for (item of r.items; track $index) {
-            <li class="flex flex-wrap items-start justify-between gap-2 rounded-2xl bg-cream p-3">
+            <li class="flex flex-wrap items-start justify-between gap-2 rounded-control bg-raised p-3">
               <div class="min-w-0">
-                <p class="font-bold text-ink">{{ item.title }}</p>
+                <p class="font-medium text-ink">{{ item.title }}</p>
                 @if (item.note) {
                   <p class="text-sm text-ink-soft">{{ item.note }}</p>
                 }
               </div>
-              <p class="flex flex-wrap gap-1.5 text-xs font-bold">
+              <p class="flex flex-wrap gap-1.5 text-xs font-medium">
                 <span
                   class="rounded-full px-2 py-0.5"
-                  [class]="item.priority === 'HIGH' ? 'bg-danger-soft text-danger' : 'bg-lavender text-brand-700'"
+                  [class]="item.priority === 'HIGH' ? 'bg-danger-soft text-danger' : 'bg-raised text-brand-700'"
                 >
                   {{ 'planning.checklist.priority.' + item.priority | translate }}
                 </span>
@@ -200,7 +200,7 @@ import { FormAlert } from '../../shared/ui/status-blocks';
           </div>
         }
         @if (r.appliedAt) {
-          <p class="mt-3 flex flex-wrap items-center gap-2 text-sm font-bold text-success">
+          <p class="mt-3 flex flex-wrap items-center gap-2 text-sm font-medium text-success">
             <svg lucideIcon="circle-check" [size]="18"></svg>
             {{ 'assistant.result.applied' | translate }}
             @if (eventId(); as id) {
@@ -225,21 +225,21 @@ import { FormAlert } from '../../shared/ui/status-blocks';
 
       @case ('BUDGET_EXPLANATION') {
         <dl class="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <div class="rounded-2xl bg-cream p-3">
-            <dt class="text-xs font-bold tracking-wide text-ink-mute uppercase">{{ 'assistant.result.totalBudget' | translate }}</dt>
-            <dd class="font-bold text-ink">{{ r.totals.totalBudget === null ? '–' : (r.totals.totalBudget | money) }}</dd>
+          <div class="rounded-control bg-raised p-3">
+            <dt class="text-xs font-medium text-ink-mute">{{ 'assistant.result.totalBudget' | translate }}</dt>
+            <dd class="font-medium text-ink">{{ r.totals.totalBudget === null ? '–' : (r.totals.totalBudget | money) }}</dd>
           </div>
-          <div class="rounded-2xl bg-cream p-3">
-            <dt class="text-xs font-bold tracking-wide text-ink-mute uppercase">{{ 'assistant.result.committed' | translate }}</dt>
-            <dd class="font-bold text-ink">{{ r.totals.committed | money }}</dd>
+          <div class="rounded-control bg-raised p-3">
+            <dt class="text-xs font-medium text-ink-mute">{{ 'assistant.result.committed' | translate }}</dt>
+            <dd class="font-medium text-ink">{{ r.totals.committed | money }}</dd>
           </div>
-          <div class="rounded-2xl bg-cream p-3">
-            <dt class="text-xs font-bold tracking-wide text-ink-mute uppercase">{{ 'assistant.result.paid' | translate }}</dt>
-            <dd class="font-bold text-ink">{{ r.totals.paid | money }}</dd>
+          <div class="rounded-control bg-raised p-3">
+            <dt class="text-xs font-medium text-ink-mute">{{ 'assistant.result.paid' | translate }}</dt>
+            <dd class="font-medium text-ink">{{ r.totals.paid | money }}</dd>
           </div>
-          <div class="rounded-2xl bg-cream p-3">
-            <dt class="text-xs font-bold tracking-wide text-ink-mute uppercase">{{ 'assistant.result.remaining' | translate }}</dt>
-            <dd class="font-bold" [class]="(r.totals.remaining ?? 0) < 0 ? 'text-danger' : 'text-ink'">
+          <div class="rounded-control bg-raised p-3">
+            <dt class="text-xs font-medium text-ink-mute">{{ 'assistant.result.remaining' | translate }}</dt>
+            <dd class="font-medium" [class]="(r.totals.remaining ?? 0) < 0 ? 'text-danger' : 'text-ink'">
               {{ r.totals.remaining === null ? '–' : (r.totals.remaining | money) }}
             </dd>
           </div>

@@ -30,9 +30,9 @@ const SEARCH_SIZE = 12;
   imports: [LucideDynamicIcon, TranslatePipe, PricePipe, CategoryVisual, DemoBadge, EmptyState, ErrorState, FormAlert],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="rounded-3xl border border-line bg-cream/60 p-4 sm:p-5" role="group" [attr.aria-labelledby]="uid + '-title'">
+    <div class="rounded-card border border-line bg-raised p-4 sm:p-5" role="group" [attr.aria-labelledby]="uid + '-title'">
       <div class="flex items-start justify-between gap-3">
-        <h3 [id]="uid + '-title'" class="font-bold text-ink">
+        <h3 [id]="uid + '-title'" class="font-medium text-ink">
           {{ (chosen() ? 'team.shortlist.picker.packageTitle' : 'team.shortlist.picker.title') | translate: { name: chosen()?.businessName } }}
         </h3>
         <button type="button" class="btn btn-ghost btn-icon btn-sm" [attr.aria-label]="'common.cancel' | translate" (click)="closed.emit()">
@@ -42,15 +42,15 @@ const SEARCH_SIZE = 12;
 
       @if (chosen(); as v) {
         <!-- Step 2: which package, and a note -->
-        <button type="button" class="mt-2 inline-flex items-center gap-1 text-sm font-bold text-brand-700 hover:underline" (click)="chosen.set(null)">
+        <button type="button" class="mt-2 inline-flex items-center gap-1 text-sm font-medium text-brand-700 hover:underline" (click)="chosen.set(null)">
           <svg lucideIcon="arrow-left" [size]="14"></svg>
           {{ 'team.shortlist.picker.otherVendor' | translate }}
         </button>
 
         @if (detail.isLoading()) {
           <div class="mt-4 flex flex-col gap-2" aria-busy="true">
-            <div class="skeleton h-12 rounded-2xl"></div>
-            <div class="skeleton h-12 rounded-2xl"></div>
+            <div class="skeleton h-12 rounded-control"></div>
+            <div class="skeleton h-12 rounded-control"></div>
           </div>
         } @else if (detailError(); as err) {
           <div class="mt-4"><ev-error-state [error]="err" (retry)="detail.reload()" /></div>
@@ -62,7 +62,7 @@ const SEARCH_SIZE = 12;
                 @let taken = takenPackages().has(p.id);
                 <li>
                   <label
-                    class="flex cursor-pointer items-start gap-3 rounded-2xl border border-line bg-surface p-3 has-[:checked]:border-brand-500 has-[:checked]:ring-2 has-[:checked]:ring-brand-200"
+                    class="flex cursor-pointer items-start gap-3 rounded-control border border-line bg-surface p-3 has-[:checked]:border-brand-500 has-[:checked]:ring-2 has-[:checked]:ring-brand-200"
                     [class.opacity-60]="taken"
                   >
                     <input
@@ -74,7 +74,7 @@ const SEARCH_SIZE = 12;
                       (change)="choice.set(p.id)"
                     />
                     <span class="min-w-0 flex-1">
-                      <span class="flex flex-wrap items-center gap-2 font-semibold text-ink">
+                      <span class="flex flex-wrap items-center gap-2 font-medium text-ink">
                         {{ p.name }}
                         @if (p.demo) {
                           <ev-demo-badge />
@@ -88,7 +88,7 @@ const SEARCH_SIZE = 12;
                         {{ p.price | price: p.priceUnit }}
                       </span>
                       @if (taken) {
-                        <span class="mt-1 block text-xs font-semibold text-ink-mute">{{ 'team.shortlist.picker.already' | translate }}</span>
+                        <span class="mt-1 block text-xs font-medium text-ink-mute">{{ 'team.shortlist.picker.already' | translate }}</span>
                       }
                     </span>
                   </label>
@@ -98,7 +98,7 @@ const SEARCH_SIZE = 12;
               }
               <li>
                 <label
-                  class="flex cursor-pointer items-start gap-3 rounded-2xl border border-line bg-surface p-3 has-[:checked]:border-brand-500 has-[:checked]:ring-2 has-[:checked]:ring-brand-200"
+                  class="flex cursor-pointer items-start gap-3 rounded-control border border-line bg-surface p-3 has-[:checked]:border-brand-500 has-[:checked]:ring-2 has-[:checked]:ring-brand-200"
                   [class.opacity-60]="vendorTaken()"
                 >
                   <input
@@ -110,10 +110,10 @@ const SEARCH_SIZE = 12;
                     (change)="choice.set(null)"
                   />
                   <span>
-                    <span class="block font-semibold text-ink">{{ 'team.shortlist.picker.anyPackage' | translate }}</span>
+                    <span class="block font-medium text-ink">{{ 'team.shortlist.picker.anyPackage' | translate }}</span>
                     <span class="block text-sm text-ink-soft">{{ 'team.shortlist.picker.anyPackageHint' | translate }}</span>
                     @if (vendorTaken()) {
-                      <span class="mt-1 block text-xs font-semibold text-ink-mute">{{ 'team.shortlist.picker.already' | translate }}</span>
+                      <span class="mt-1 block text-xs font-medium text-ink-mute">{{ 'team.shortlist.picker.already' | translate }}</span>
                     }
                   </span>
                 </label>
@@ -201,8 +201,8 @@ const SEARCH_SIZE = 12;
           @let list = source() === 'saved' ? saved : results;
           @if (list.isLoading()) {
             <div class="flex flex-col gap-2" aria-busy="true">
-              <div class="skeleton h-16 rounded-2xl"></div>
-              <div class="skeleton h-16 rounded-2xl"></div>
+              <div class="skeleton h-16 rounded-control"></div>
+              <div class="skeleton h-16 rounded-control"></div>
             </div>
           } @else if (listError(); as err) {
             <ev-error-state [error]="err" (retry)="list.reload()" />
@@ -211,12 +211,12 @@ const SEARCH_SIZE = 12;
           } @else {
             <ul class="flex flex-col gap-2">
               @for (v of vendors(); track v.slug) {
-                <li class="flex items-center gap-3 rounded-2xl border border-line bg-surface p-2.5">
+                <li class="flex items-center gap-3 rounded-control border border-line bg-surface p-2.5">
                   <div class="size-14 shrink-0 overflow-hidden rounded-xl">
                     <ev-category-visual [imageUrl]="v.coverImageUrl" [icon]="v.primaryCategory.icon" [seed]="v.slug" [compact]="true" />
                   </div>
                   <div class="min-w-0 flex-1">
-                    <p class="flex flex-wrap items-center gap-2 font-semibold text-ink">
+                    <p class="flex flex-wrap items-center gap-2 font-medium text-ink">
                       <span class="truncate">{{ v.businessName }}</span>
                       @if (v.demo) {
                         <ev-demo-badge />

@@ -47,7 +47,7 @@ export function withMember(team: EventTeam, member: EventMember): EventTeam {
     <section class="card p-5 sm:p-6" aria-labelledby="ev-team-people">
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id="ev-team-people" class="text-lg font-bold text-ink">{{ 'team.members.title' | translate }}</h2>
+          <h2 id="ev-team-people" class="font-display text-lg font-medium text-ink">{{ 'team.members.title' | translate }}</h2>
           <p class="mt-1 text-sm text-ink-soft">
             {{ 'team.members.places' | translate: { used: team().memberLimit - left(), limit: team().memberLimit } }}
           </p>
@@ -69,7 +69,7 @@ export function withMember(team: EventTeam, member: EventMember): EventTeam {
           [formGroup]="form"
           (ngSubmit)="invite()"
           novalidate
-          class="mt-4 flex flex-col gap-4 rounded-3xl border border-line bg-cream/60 p-4"
+          class="mt-4 flex flex-col gap-4 rounded-card border border-line bg-raised p-4"
           [attr.aria-label]="'team.members.inviteTitle' | translate"
         >
           @if (inviteError(); as err) {
@@ -126,12 +126,12 @@ export function withMember(team: EventTeam, member: EventMember): EventTeam {
           <li class="py-4 first:pt-0 last:pb-0" [attr.data-member]="m.id">
             <div class="flex flex-wrap items-center gap-3">
               <span
-                class="grid size-10 shrink-0 place-items-center rounded-full font-bold"
-                [class]="m.status === 'ACCEPTED' ? 'bg-lavender text-brand-700' : 'bg-cream text-ink-mute ring-1 ring-line'"
+                class="grid size-10 shrink-0 place-items-center rounded-full font-medium"
+                [class]="m.status === 'ACCEPTED' ? 'bg-brand-100 text-brand-700' : 'bg-raised text-ink-mute ring-1 ring-line'"
                 aria-hidden="true"
               >{{ initial(m) }}</span>
               <div class="min-w-0 flex-1">
-                <p class="flex flex-wrap items-center gap-2 font-bold text-ink">
+                <p class="flex flex-wrap items-center gap-2 font-medium text-ink">
                   <span class="truncate">{{ m.name || m.email || ('team.members.someone' | translate) }}</span>
                   @if (m.you) {
                     <span class="badge bg-brand-50 text-brand-800">{{ 'team.members.you' | translate }}</span>
@@ -168,7 +168,7 @@ export function withMember(team: EventTeam, member: EventMember): EventTeam {
                     {{ (expired ? 'team.members.expired' : 'team.status.INVITED') | translate }}
                   </span>
                 } @else if (m.status === 'DECLINED') {
-                  <span class="badge bg-cream text-ink-soft ring-1 ring-line">{{ 'team.status.DECLINED' | translate }}</span>
+                  <span class="badge bg-raised text-ink-soft ring-1 ring-line">{{ 'team.status.DECLINED' | translate }}</span>
                 }
                 @if (canChangeRole(m)) {
                   <label class="sr-only" [for]="'ev-role-' + m.id">{{ 'team.members.roleOf' | translate: { name: m.name || m.email } }}</label>
@@ -184,7 +184,7 @@ export function withMember(team: EventTeam, member: EventMember): EventTeam {
                     }
                   </select>
                 } @else {
-                  <span class="badge" [class]="m.role === 'OWNER' ? 'bg-lavender text-brand-800' : 'bg-cream text-ink-soft ring-1 ring-line'">
+                  <span class="badge" [class]="m.role === 'OWNER' ? 'bg-brand-100 text-brand-800' : 'bg-raised text-ink-soft ring-1 ring-line'">
                     {{ 'events.role.' + m.role | translate }}
                   </span>
                 }
@@ -236,14 +236,14 @@ export function withMember(team: EventTeam, member: EventMember): EventTeam {
             }
 
             @if (isActive(m, 'link') && m.inviteToken) {
-              <div class="mt-3 rounded-2xl border border-line bg-cream/60 p-4">
+              <div class="mt-3 rounded-control border border-line bg-raised p-4">
                 <label [for]="'ev-link-' + m.id" class="field-label">{{ 'team.members.linkLabel' | translate }}</label>
                 <input [id]="'ev-link-' + m.id" class="input font-mono text-xs" readonly [value]="linkOf(m)" (focus)="$any($event.target).select()" />
                 <p class="field-hint">{{ 'team.members.linkHint' | translate }}</p>
               </div>
             } @else if (isActive(m, 'remove') || isActive(m, 'leave')) {
-              <div class="mt-3 rounded-2xl border border-danger/30 bg-danger-soft p-4" role="alertdialog" [attr.aria-labelledby]="'ev-rm-' + m.id">
-                <p [id]="'ev-rm-' + m.id" class="font-semibold text-ink">
+              <div class="mt-3 rounded-control border border-danger/30 bg-danger-soft p-4" role="alertdialog" [attr.aria-labelledby]="'ev-rm-' + m.id">
+                <p [id]="'ev-rm-' + m.id" class="font-medium text-ink">
                   {{ confirmKey(m) | translate: { name: m.name || m.email } }}
                 </p>
                 <div class="mt-3 flex flex-wrap gap-2">

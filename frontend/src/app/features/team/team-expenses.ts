@@ -27,13 +27,13 @@ import { joinedMembers, payersSupported, splitCosts } from './team-helpers';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="card p-5 sm:p-6" aria-labelledby="ev-team-paid">
-      <h2 id="ev-team-paid" class="text-lg font-bold text-ink">{{ 'team.expenses.title' | translate }}</h2>
+      <h2 id="ev-team-paid" class="font-display text-lg font-medium text-ink">{{ 'team.expenses.title' | translate }}</h2>
       <p class="mt-1 max-w-xl text-sm text-ink-soft">{{ 'team.expenses.lead' | translate }}</p>
 
       @if (budget.isLoading() && !expenses()) {
         <div class="mt-4 flex flex-col gap-2" aria-busy="true">
-          <div class="skeleton h-14 rounded-2xl"></div>
-          <div class="skeleton h-14 rounded-2xl"></div>
+          <div class="skeleton h-14 rounded-control"></div>
+          <div class="skeleton h-14 rounded-control"></div>
         </div>
       } @else if (pending()) {
         <div class="mt-4"><ev-pending-feature icon="hand-coins" [heading]="'team.expenses.pendingTitle' | translate" /></div>
@@ -53,11 +53,11 @@ import { joinedMembers, payersSupported, splitCosts } from './team-helpers';
           <div class="mt-4"><ev-pending-feature icon="hand-coins" [heading]="'team.expenses.pendingTitle' | translate" /></div>
         } @else {
           <!-- Who paid each expense -->
-          <ul class="mt-4 flex flex-col divide-y divide-line rounded-3xl border border-line">
+          <ul class="mt-4 flex flex-col divide-y divide-line rounded-card border border-line">
             @for (e of paid(); track e.id) {
               <li class="flex flex-wrap items-center gap-3 p-3 sm:p-4" [attr.data-expense]="e.id">
                 <div class="min-w-0 flex-1">
-                  <p class="truncate font-semibold text-ink">{{ e.title }}</p>
+                  <p class="truncate font-medium text-ink">{{ e.title }}</p>
                   <p class="text-sm text-ink-soft">
                     {{ 'team.expenses.paidSoFar' | translate: { amount: (e.paidAmount | money) } }}
                     @if (e.categoryName) {
@@ -82,7 +82,7 @@ import { joinedMembers, payersSupported, splitCosts } from './team-helpers';
                     }
                   </select>
                 } @else {
-                  <span class="badge" [class]="e.paidBy ? 'bg-lavender text-brand-800' : 'bg-cream text-ink-soft ring-1 ring-line'">
+                  <span class="badge" [class]="e.paidBy ? 'bg-raised text-brand-800' : 'bg-raised text-ink-soft ring-1 ring-line'">
                     {{ e.paidBy ? ('team.expenses.paidBy' | translate: { name: e.paidBy.name }) : ('team.expenses.noPayer' | translate) }}
                   </span>
                 }
@@ -100,7 +100,7 @@ import { joinedMembers, payersSupported, splitCosts } from './team-helpers';
 
           <!-- Splitting it -->
           <fieldset class="mt-6">
-            <legend class="font-bold text-ink">{{ 'team.expenses.splitBetween' | translate }}</legend>
+            <legend class="font-medium text-ink">{{ 'team.expenses.splitBetween' | translate }}</legend>
             <div class="mt-2 flex flex-wrap gap-2">
               @for (m of joined(); track m.id) {
                 <label class="chip cursor-pointer has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50">
@@ -116,25 +116,25 @@ import { joinedMembers, payersSupported, splitCosts } from './team-helpers';
             <p class="mt-4 text-sm text-ink-soft">{{ 'team.expenses.pickTwo' | translate }}</p>
           } @else {
             @let s = split();
-            <div class="mt-4 overflow-x-auto rounded-3xl border border-line">
+            <div class="mt-4 overflow-x-auto rounded-card border border-line">
               <table class="w-full text-sm">
                 <caption class="sr-only">{{ 'team.expenses.tableCaption' | translate }}</caption>
-                <thead class="bg-cream/70 text-left text-xs text-ink-mute uppercase">
+                <thead class="bg-raised text-left text-xs text-ink-mute">
                   <tr>
-                    <th scope="col" class="px-4 py-2 font-semibold">{{ 'team.expenses.person' | translate }}</th>
-                    <th scope="col" class="px-4 py-2 text-right font-semibold">{{ 'team.expenses.paid' | translate }}</th>
-                    <th scope="col" class="px-4 py-2 text-right font-semibold">{{ 'team.expenses.share' | translate }}</th>
-                    <th scope="col" class="px-4 py-2 text-right font-semibold">{{ 'team.expenses.balance' | translate }}</th>
+                    <th scope="col" class="px-4 py-2 font-medium">{{ 'team.expenses.person' | translate }}</th>
+                    <th scope="col" class="px-4 py-2 text-right font-medium">{{ 'team.expenses.paid' | translate }}</th>
+                    <th scope="col" class="px-4 py-2 text-right font-medium">{{ 'team.expenses.share' | translate }}</th>
+                    <th scope="col" class="px-4 py-2 text-right font-medium">{{ 'team.expenses.balance' | translate }}</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-line">
                   @for (m of s.members; track m.memberId) {
                     <tr>
-                      <th scope="row" class="px-4 py-2 text-left font-semibold text-ink">{{ m.name }}</th>
+                      <th scope="row" class="px-4 py-2 text-left font-medium text-ink">{{ m.name }}</th>
                       <td class="px-4 py-2 text-right tabular-nums">{{ m.paid | money }}</td>
                       <td class="px-4 py-2 text-right tabular-nums">{{ m.share | money }}</td>
                       <td
-                        class="px-4 py-2 text-right font-semibold tabular-nums"
+                        class="px-4 py-2 text-right font-medium tabular-nums"
                         [class.text-success]="m.balance > 0"
                         [class.text-danger]="m.balance < 0"
                       >
@@ -149,25 +149,25 @@ import { joinedMembers, payersSupported, splitCosts } from './team-helpers';
                     </tr>
                   }
                 </tbody>
-                <tfoot class="border-t border-line bg-cream/40">
+                <tfoot class="border-t border-line bg-raised">
                   <tr>
-                    <th scope="row" class="px-4 py-2 text-left font-semibold text-ink">{{ 'team.expenses.total' | translate }}</th>
-                    <td class="px-4 py-2 text-right font-semibold tabular-nums">{{ s.total | money }}</td>
+                    <th scope="row" class="px-4 py-2 text-left font-medium text-ink">{{ 'team.expenses.total' | translate }}</th>
+                    <td class="px-4 py-2 text-right font-medium tabular-nums">{{ s.total | money }}</td>
                     <td colspan="2"></td>
                   </tr>
                 </tfoot>
               </table>
             </div>
 
-            <h3 class="mt-5 font-bold text-ink">{{ 'team.expenses.settleTitle' | translate }}</h3>
+            <h3 class="mt-5 font-medium text-ink">{{ 'team.expenses.settleTitle' | translate }}</h3>
             @if (s.transfers.length) {
               <ul class="mt-2 flex flex-col gap-2">
                 @for (t of s.transfers; track t.fromId + '-' + t.toId) {
-                  <li class="flex flex-wrap items-center gap-2 rounded-2xl bg-cream/70 px-4 py-3 text-sm">
-                    <span class="font-semibold text-ink">{{ t.from }}</span>
+                  <li class="flex flex-wrap items-center gap-2 rounded-control bg-raised px-4 py-3 text-sm">
+                    <span class="font-medium text-ink">{{ t.from }}</span>
                     <svg lucideIcon="arrow-right" [size]="16" class="text-ink-mute" aria-hidden="true"></svg>
-                    <span class="font-semibold text-ink">{{ t.to }}</span>
-                    <span class="ml-auto font-bold tabular-nums text-brand-700">{{ t.amount | money }}</span>
+                    <span class="font-medium text-ink">{{ t.to }}</span>
+                    <span class="ml-auto font-medium tabular-nums text-brand-700">{{ t.amount | money }}</span>
                     <span class="sr-only">{{ 'team.expenses.transfer' | translate: { from: t.from, to: t.to, amount: (t.amount | money) } }}</span>
                   </li>
                 }

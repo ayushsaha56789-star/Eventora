@@ -51,7 +51,7 @@ export function withItem(list: Shortlist, item: ShortlistItem): Shortlist {
     <section class="card p-5 sm:p-6" aria-labelledby="ev-team-shortlist">
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id="ev-team-shortlist" class="text-lg font-bold text-ink">{{ 'team.shortlist.title' | translate }}</h2>
+          <h2 id="ev-team-shortlist" class="font-display text-lg font-medium text-ink">{{ 'team.shortlist.title' | translate }}</h2>
           <p class="mt-1 max-w-xl text-sm text-ink-soft">{{ 'team.shortlist.lead' | translate }}</p>
         </div>
         @if (list(); as l) {
@@ -74,8 +74,8 @@ export function withItem(list: Shortlist, item: ShortlistItem): Shortlist {
 
       @if (resource.isLoading() && !list()) {
         <div class="mt-4 flex flex-col gap-3" aria-busy="true">
-          <div class="skeleton h-28 rounded-3xl"></div>
-          <div class="skeleton h-28 rounded-3xl"></div>
+          <div class="skeleton h-28 rounded-card"></div>
+          <div class="skeleton h-28 rounded-card"></div>
         </div>
       } @else if (pending()) {
         <div class="mt-4">
@@ -111,13 +111,13 @@ export function withItem(list: Shortlist, item: ShortlistItem): Shortlist {
             @let ups = upVoters(item);
             @let downs = downVoters(item);
             <li
-              class="rounded-3xl border border-line bg-surface p-3 sm:p-4"
+              class="rounded-card border border-line bg-surface p-3 sm:p-4"
               [class.ring-2]="top().has(item.id)"
               [class.ring-brand-300]="top().has(item.id)"
               [attr.data-item]="item.id"
             >
               <div class="flex gap-3 sm:gap-4">
-                <div class="size-20 shrink-0 overflow-hidden rounded-2xl sm:size-24" [class.grayscale]="!item.available">
+                <div class="size-20 shrink-0 overflow-hidden rounded-control sm:size-24" [class.grayscale]="!item.available">
                   <ev-category-visual
                     [imageUrl]="item.vendor.coverImageUrl"
                     [icon]="item.vendor.primaryCategory.icon"
@@ -128,19 +128,19 @@ export function withItem(list: Shortlist, item: ShortlistItem): Shortlist {
                 <div class="min-w-0 flex-1">
                   <div class="flex flex-wrap items-center gap-2">
                     @if (top().has(item.id)) {
-                      <span class="badge bg-lavender text-brand-800">
+                      <span class="badge bg-raised text-brand-800">
                         <svg lucideIcon="trophy" [size]="13"></svg>
                         {{ 'team.shortlist.topPick' | translate }}
                       </span>
                     }
                     @if (!item.available) {
-                      <span class="badge bg-cream text-ink-soft ring-1 ring-line">{{ 'team.shortlist.unavailable' | translate }}</span>
+                      <span class="badge bg-raised text-ink-soft ring-1 ring-line">{{ 'team.shortlist.unavailable' | translate }}</span>
                     }
                     @if (item.vendor.demo || item.package?.demo) {
                       <ev-demo-badge />
                     }
                   </div>
-                  <p class="mt-1 font-bold text-ink">
+                  <p class="mt-1 font-medium text-ink">
                     <a class="hover:underline" [routerLink]="['/vendors', item.vendor.slug]">{{ item.vendor.businessName }}</a>
                   </p>
                   <p class="text-sm text-ink-soft">
@@ -149,7 +149,7 @@ export function withItem(list: Shortlist, item: ShortlistItem): Shortlist {
                   </p>
                   <p class="mt-1 text-sm text-ink">
                     @if (item.package; as p) {
-                      <span class="font-semibold">{{ p.name }}</span>
+                      <span class="font-medium">{{ p.name }}</span>
                       ·
                       @if (p.demo) {
                         {{ 'price.samplePrice' | translate }}:
@@ -160,7 +160,7 @@ export function withItem(list: Shortlist, item: ShortlistItem): Shortlist {
                     }
                   </p>
                   @if (item.note) {
-                    <p class="mt-2 rounded-2xl bg-cream/70 px-3 py-2 text-sm text-ink-soft">“{{ item.note }}”</p>
+                    <p class="mt-2 rounded-control bg-raised px-3 py-2 text-sm text-ink-soft">“{{ item.note }}”</p>
                   }
                   <p class="mt-2 text-xs text-ink-mute">
                     {{ 'team.shortlist.addedBy' | translate: { name: item.addedBy.name, when: (item.addedAt | evDateTime: 'relative') } }}
@@ -231,8 +231,8 @@ export function withItem(list: Shortlist, item: ShortlistItem): Shortlist {
               }
 
               @if (confirming() === item.id) {
-                <div class="mt-3 rounded-2xl border border-danger/30 bg-danger-soft p-4" role="alertdialog" [attr.aria-labelledby]="'ev-sl-rm-' + item.id">
-                  <p [id]="'ev-sl-rm-' + item.id" class="font-semibold text-ink">
+                <div class="mt-3 rounded-control border border-danger/30 bg-danger-soft p-4" role="alertdialog" [attr.aria-labelledby]="'ev-sl-rm-' + item.id">
+                  <p [id]="'ev-sl-rm-' + item.id" class="font-medium text-ink">
                     {{ 'team.shortlist.removeConfirm' | translate: { name: item.package?.name ?? item.vendor.businessName } }}
                   </p>
                   <div class="mt-3 flex flex-wrap gap-2">
