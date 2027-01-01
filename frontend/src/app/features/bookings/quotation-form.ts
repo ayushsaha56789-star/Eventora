@@ -82,7 +82,7 @@ function advanceCheck(control: AbstractControl<number | null>): ValidationErrors
         </legend>
         <p class="field-hint -mt-2">{{ 'bookings.quotation.linesHint' | translate: { max: linesMax } }}</p>
         @if (lines.length > 0) {
-          <div class="hidden grid-cols-[1fr_9rem_2.5rem] gap-2 text-xs font-bold text-ink-mute sm:grid" aria-hidden="true">
+          <div class="hidden grid-cols-[1fr_9rem_2.5rem] gap-2 text-xs font-medium text-ink-mute sm:grid" aria-hidden="true">
             <span>{{ 'bookings.quotation.lineItem' | translate }}</span>
             <span>{{ 'bookings.quotation.lineAmount' | translate }}</span>
           </div>
@@ -237,7 +237,7 @@ function advanceCheck(control: AbstractControl<number | null>): ValidationErrors
       </div>
 
       <p class="flex items-start gap-2 text-xs text-ink-mute">
-        <svg lucideIcon="info" [size]="14" class="mt-0.5 shrink-0"></svg>
+        <svg lucideIcon="info" [size]="16" class="mt-0.5 shrink-0"></svg>
         {{ 'bookings.quotation.sendNote' | translate }}
       </p>
 

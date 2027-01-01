@@ -8,6 +8,7 @@ import { ApiError, toApiError } from '../../core/api/api-error';
 import { EventApi } from '../../core/api/eventora-api';
 import { daysBetween, indiaToday } from '../../core/format/dates';
 import { EvDatePipe, EvTimePipe } from '../../shared/pipes/date-time.pipes';
+import { DateTile } from '../../shared/ui/date-tile';
 import { DemoBadge } from '../../shared/ui/demo-badge';
 import { EmptyState, ErrorState } from '../../shared/ui/status-blocks';
 import { DashboardHeading } from '../dashboard/dashboard-heading';
@@ -27,6 +28,7 @@ import { EventStatusBadge } from './event-status-badge';
     ErrorState,
     DashboardHeading,
     EventStatusBadge,
+    DateTile,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -57,7 +59,7 @@ import { EventStatusBadge } from './event-status-badge';
         @for (group of groups(); track group.key) {
           @if (group.items.length > 0) {
             <section class="mt-8" [attr.aria-labelledby]="'events-' + group.key">
-              <h2 [id]="'events-' + group.key" class="text-lg font-bold text-ink">
+              <h2 [id]="'events-' + group.key" class="text-lg font-medium text-ink">
                 {{ group.titleKey | translate }} <span class="text-ink-mute">({{ group.items.length }})</span>
               </h2>
               <ul class="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -65,24 +67,21 @@ import { EventStatusBadge } from './event-status-badge';
                   <li>
                     <a
                       [routerLink]="['/app/events', e.id]"
-                      class="card flex h-full flex-col gap-3 p-5 transition-transform hover:-translate-y-0.5 focus-visible:-translate-y-0.5"
+                      class="card card-hover flex h-full flex-col gap-3 p-5"
                     >
                       <div class="flex items-start gap-3">
-                        <span class="grid size-11 shrink-0 place-items-center rounded-2xl bg-lavender text-brand-700">
-                          <svg [lucideIcon]="e.eventType.icon || 'sparkles'" [size]="20"></svg>
-                        </span>
+                        <ev-date-tile [date]="e.eventDate" size="sm" />
                         <div class="min-w-0 flex-1">
-                          <h3 class="font-bold text-ink">{{ e.title }}</h3>
+                          <h3 class="font-medium text-ink">{{ e.title }}</h3>
                           <p class="text-sm text-ink-soft">
                             {{ e.customCategoryName || ('cat.event.' + e.eventType.code | translate: { fallback: e.eventType.name }) }}
                           </p>
                         </div>
-                        <ev-event-status [status]="e.status" />
                       </div>
                       <dl class="grid gap-1.5 text-sm text-ink-soft">
                         <div class="flex items-center gap-2">
                           <dt class="sr-only">{{ 'events.fields.eventDate' | translate }}</dt>
-                          <svg lucideIcon="calendar" [size]="15" aria-hidden="true"></svg>
+                          <svg lucideIcon="calendar" [size]="16" aria-hidden="true"></svg>
                           <dd>
                             {{ e.eventDate | evDate: 'long' }}
                             @if (e.startTime) {
@@ -92,21 +91,22 @@ import { EventStatusBadge } from './event-status-badge';
                         </div>
                         <div class="flex items-center gap-2">
                           <dt class="sr-only">{{ 'events.fields.city' | translate }}</dt>
-                          <svg lucideIcon="map-pin" [size]="15" aria-hidden="true"></svg>
+                          <svg lucideIcon="map-pin" [size]="16" aria-hidden="true"></svg>
                           <dd>{{ e.city }}</dd>
                         </div>
                         @if (e.guestCount) {
                           <div class="flex items-center gap-2">
                             <dt class="sr-only">{{ 'events.fields.guestCount' | translate }}</dt>
-                            <svg lucideIcon="users-round" [size]="15" aria-hidden="true"></svg>
+                            <svg lucideIcon="users-round" [size]="16" aria-hidden="true"></svg>
                             <dd>{{ 'events.guests' | translate: { count: e.guestCount } }}</dd>
                           </div>
                         }
                       </dl>
                       <div class="mt-auto flex flex-wrap items-center gap-2 pt-1">
+                        <ev-event-status [status]="e.status" />
                         @let days = daysTo(e);
                         @if (days > 0) {
-                          <span class="badge bg-peach text-ink">{{ 'events.daysToGo' | translate: { count: days } }}</span>
+                          <span class="badge bg-cream text-ink">{{ 'events.daysToGo' | translate: { count: days } }}</span>
                         } @else if (days === 0) {
                           <span class="badge bg-success-soft text-success">{{ 'events.today' | translate }}</span>
                         }

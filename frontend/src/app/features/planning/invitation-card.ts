@@ -48,7 +48,7 @@ export const INVITATION_STYLES: Record<InvitationTemplate, TemplateStyle> = {
   template: `
     @let v = view();
     <article
-      class="relative overflow-hidden rounded-4xl border-2 px-6 py-10 text-center shadow-card sm:px-10"
+      class="relative overflow-hidden rounded-card border px-6 py-10 text-center shadow-card sm:px-10"
       [class]="style().card"
     >
       @if (style().ornament; as icon) {
@@ -60,7 +60,7 @@ export const INVITATION_STYLES: Record<InvitationTemplate, TemplateStyle> = {
         </span>
       }
       @if (v.templateCode !== 'minimal') {
-        <div class="pointer-events-none absolute inset-3 rounded-3xl border border-brand-300/60" aria-hidden="true"></div>
+        <div class="pointer-events-none absolute inset-3 rounded-card border border-brand-300/60" aria-hidden="true"></div>
       }
 
       <div class="relative mx-auto flex max-w-xl flex-col items-center gap-3">
@@ -79,7 +79,7 @@ export const INVITATION_STYLES: Record<InvitationTemplate, TemplateStyle> = {
         <p
           role="heading"
           [attr.aria-level]="headingLevel()"
-          class="font-display text-3xl leading-tight font-semibold tracking-tight break-words text-ink sm:text-4xl"
+          class="font-display text-3xl leading-tight font-medium tracking-tight break-words text-ink sm:text-4xl"
         >
           {{ v.title || ('planning.card.untitled' | translate) }}
         </p>
@@ -89,48 +89,48 @@ export const INVITATION_STYLES: Record<InvitationTemplate, TemplateStyle> = {
 
         <dl class="mt-3 grid w-full gap-3 text-left sm:grid-cols-2">
           @if (v.date) {
-            <div class="flex items-start gap-3 rounded-2xl bg-surface/80 p-3">
-              <svg lucideIcon="calendar-days" [size]="20" class="mt-0.5 shrink-0 text-brand-700" aria-hidden="true"></svg>
-              <div>
-                <dt class="text-xs font-bold tracking-wide text-ink-mute uppercase">{{ 'planning.card.when' | translate }}</dt>
-                <dd class="font-semibold text-ink">{{ v.date | evDate: 'long' }}</dd>
-                @if (v.startTime) {
-                  <dd class="text-sm text-ink-soft">
-                    @if (v.endTime) {
-                      {{ 'planning.card.timeRange' | translate: { start: (v.startTime | evTime), end: (v.endTime | evTime) } }}
-                    } @else {
-                      {{ v.startTime | evTime }}
-                    }
-                  </dd>
-                }
-              </div>
+            <div class="relative min-w-0 rounded-card bg-surface/80 py-3 pr-3 pl-10">
+              <dt class="text-sm font-medium text-ink-mute">
+                <svg lucideIcon="calendar-days" [size]="18" class="absolute top-3.5 left-3 text-brand-700" aria-hidden="true"></svg>
+                {{ 'planning.card.when' | translate }}
+              </dt>
+              <dd class="font-medium text-ink">{{ v.date | evDate: 'long' }}</dd>
+              @if (v.startTime) {
+                <dd class="text-sm text-ink-soft">
+                  @if (v.endTime) {
+                    {{ 'planning.card.timeRange' | translate: { start: (v.startTime | evTime), end: (v.endTime | evTime) } }}
+                  } @else {
+                    {{ v.startTime | evTime }}
+                  }
+                </dd>
+              }
             </div>
           }
           @if (v.venueText || v.city) {
-            <div class="flex items-start gap-3 rounded-2xl bg-surface/80 p-3">
-              <svg lucideIcon="map-pin" [size]="20" class="mt-0.5 shrink-0 text-brand-700" aria-hidden="true"></svg>
-              <div class="min-w-0">
-                <dt class="text-xs font-bold tracking-wide text-ink-mute uppercase">{{ 'planning.card.where' | translate }}</dt>
-                <dd class="font-semibold break-words whitespace-pre-line text-ink">{{ v.venueText || v.city }}</dd>
-                @if (v.venueText && v.city) {
-                  <dd class="text-sm text-ink-soft">{{ v.city }}</dd>
-                }
-              </div>
+            <div class="relative min-w-0 rounded-card bg-surface/80 py-3 pr-3 pl-10">
+              <dt class="text-sm font-medium text-ink-mute">
+                <svg lucideIcon="map-pin" [size]="18" class="absolute top-3.5 left-3 text-brand-700" aria-hidden="true"></svg>
+                {{ 'planning.card.where' | translate }}
+              </dt>
+              <dd class="font-medium break-words whitespace-pre-line text-ink">{{ v.venueText || v.city }}</dd>
+              @if (v.venueText && v.city) {
+                <dd class="text-sm text-ink-soft">{{ v.city }}</dd>
+              }
             </div>
           }
           @if (v.dressCode) {
-            <div class="flex items-start gap-3 rounded-2xl bg-surface/80 p-3 sm:col-span-2">
-              <svg lucideIcon="shirt" [size]="20" class="mt-0.5 shrink-0 text-brand-700" aria-hidden="true"></svg>
-              <div class="min-w-0">
-                <dt class="text-xs font-bold tracking-wide text-ink-mute uppercase">{{ 'planning.card.dress' | translate }}</dt>
-                <dd class="font-semibold break-words text-ink">{{ v.dressCode }}</dd>
-              </div>
+            <div class="relative min-w-0 rounded-card bg-surface/80 py-3 pr-3 pl-10 sm:col-span-2">
+              <dt class="text-sm font-medium text-ink-mute">
+                <svg lucideIcon="shirt" [size]="18" class="absolute top-3.5 left-3 text-brand-700" aria-hidden="true"></svg>
+                {{ 'planning.card.dress' | translate }}
+              </dt>
+              <dd class="font-medium break-words text-ink">{{ v.dressCode }}</dd>
             </div>
           }
         </dl>
 
         @if (v.rsvpDeadline) {
-          <p class="mt-2 text-sm font-semibold text-brand-800">
+          <p class="mt-2 text-sm font-medium text-brand-800">
             {{ 'planning.card.replyBy' | translate: { date: (v.rsvpDeadline | evDate: 'long') } }}
           </p>
         }

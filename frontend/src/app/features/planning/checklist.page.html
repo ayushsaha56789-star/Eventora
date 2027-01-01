@@ -44,13 +44,13 @@
       @if (c.summary.total > 0) {
         <div class="card p-5 sm:p-6">
           <div class="flex flex-wrap items-end justify-between gap-2">
-            <p class="font-display text-2xl font-semibold text-ink">
+            <p class="font-display text-2xl font-medium text-ink">
               {{ 'planning.checklist.progress' | translate: { done: c.summary.done, total: c.summary.total } }}
             </p>
-            <p class="text-sm font-bold text-brand-700">{{ c.summary.percentDone }}%</p>
+            <p class="text-sm font-medium tabular-nums text-brand-700">{{ c.summary.percentDone }}%</p>
           </div>
           <div
-            class="mt-3 h-3 overflow-hidden rounded-full bg-lavender"
+            class="mt-3 h-3 overflow-hidden rounded-full bg-brand-50"
             role="progressbar"
             aria-valuemin="0"
             aria-valuemax="100"
@@ -60,25 +60,25 @@
             <div class="h-full rounded-full bg-brand-600 transition-[width] duration-500 motion-reduce:transition-none" [style.width.%]="c.summary.percentDone"></div>
           </div>
           <dl class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div class="rounded-2xl bg-cream p-3">
-              <dt class="text-xs font-bold tracking-wide text-ink-mute uppercase">{{ 'planning.checklist.stat.open' | translate }}</dt>
-              <dd class="font-display text-2xl font-semibold text-ink">{{ c.summary.open }}</dd>
+            <div class="rounded-card bg-cream p-3">
+              <dt class="text-sm font-medium text-ink-mute">{{ 'planning.checklist.stat.open' | translate }}</dt>
+              <dd class="font-display text-2xl font-semibold tabular-nums text-ink">{{ c.summary.open }}</dd>
             </div>
-            <div class="rounded-2xl p-3" [class]="c.summary.overdue > 0 ? 'bg-danger-soft' : 'bg-cream'">
-              <dt class="text-xs font-bold tracking-wide uppercase" [class]="c.summary.overdue > 0 ? 'text-danger' : 'text-ink-mute'">
+            <div class="rounded-card p-3" [class]="c.summary.overdue > 0 ? 'bg-danger-soft' : 'bg-cream'">
+              <dt class="text-sm font-medium" [class]="c.summary.overdue > 0 ? 'text-danger' : 'text-ink-mute'">
                 {{ 'planning.checklist.stat.overdue' | translate }}
               </dt>
-              <dd class="font-display text-2xl font-semibold" [class]="c.summary.overdue > 0 ? 'text-danger' : 'text-ink'">
+              <dd class="font-display text-2xl font-semibold tabular-nums" [class]="c.summary.overdue > 0 ? 'text-danger' : 'text-ink'">
                 {{ c.summary.overdue }}
               </dd>
             </div>
-            <div class="rounded-2xl bg-cream p-3">
-              <dt class="text-xs font-bold tracking-wide text-ink-mute uppercase">{{ 'planning.checklist.stat.week' | translate }}</dt>
-              <dd class="font-display text-2xl font-semibold text-ink">{{ c.summary.dueThisWeek }}</dd>
+            <div class="rounded-card bg-cream p-3">
+              <dt class="text-sm font-medium text-ink-mute">{{ 'planning.checklist.stat.week' | translate }}</dt>
+              <dd class="font-display text-2xl font-semibold tabular-nums text-ink">{{ c.summary.dueThisWeek }}</dd>
             </div>
-            <div class="rounded-2xl bg-cream p-3">
-              <dt class="text-xs font-bold tracking-wide text-ink-mute uppercase">{{ 'planning.checklist.stat.done' | translate }}</dt>
-              <dd class="font-display text-2xl font-semibold text-success">{{ c.summary.done }}</dd>
+            <div class="rounded-card bg-cream p-3">
+              <dt class="text-sm font-medium text-ink-mute">{{ 'planning.checklist.stat.done' | translate }}</dt>
+              <dd class="font-display text-2xl font-semibold tabular-nums text-success">{{ c.summary.done }}</dd>
             </div>
           </dl>
         </div>
@@ -86,17 +86,17 @@
 
       @if (adding() && c.canEdit) {
         <div class="card p-5 sm:p-6">
-          <h2 class="mb-4 font-display text-xl font-semibold text-ink">{{ 'planning.checklist.addTask' | translate }}</h2>
+          <h2 class="mb-4 font-display text-xl font-medium text-ink">{{ 'planning.checklist.addTask' | translate }}</h2>
           <ev-task-form [eventId]="c.eventId" [services]="services()" (saved)="taskAdded($event)" (cancelled)="adding.set(false)" />
         </div>
       }
 
       @if (c.canEdit) {
-        <div class="flex flex-col gap-3 rounded-3xl border border-line bg-lavender p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex flex-col gap-3 rounded-card border border-line bg-brand-50 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div class="flex items-start gap-3">
-            <svg lucideIcon="wand-sparkles" [size]="22" class="mt-0.5 shrink-0 text-brand-700" aria-hidden="true"></svg>
+            <svg lucideIcon="wand-sparkles" [size]="18" class="mt-0.5 shrink-0 text-brand-700" aria-hidden="true"></svg>
             <div>
-              <p class="font-semibold text-ink">{{ 'planning.checklist.suggestTitle' | translate }}</p>
+              <p class="font-medium text-ink">{{ 'planning.checklist.suggestTitle' | translate }}</p>
               <p class="text-sm text-ink-soft">{{ 'planning.checklist.suggestBody' | translate }}</p>
             </div>
           </div>
@@ -122,19 +122,19 @@
           @for (f of filters; track f) {
             <button type="button" class="chip btn-sm" [attr.aria-pressed]="filter() === f" (click)="filter.set(f)">
               {{ 'planning.checklist.filter.' + f | translate }}
-              <span class="text-xs opacity-75">{{ counts()[f] }}</span>
+              <span class="text-xs tabular-nums">{{ counts()[f] }}</span>
             </button>
           }
         </div>
 
         @if (visible().length === 0) {
-          <p class="rounded-2xl border border-dashed border-line p-6 text-center text-ink-soft">
+          <p class="rounded-card border border-dashed border-line p-6 text-center text-ink-soft">
             {{ 'planning.checklist.noMatch' | translate }}
           </p>
         } @else {
           <ul class="flex flex-col gap-3">
             @for (t of visible(); track t.id) {
-              <li class="card p-4 sm:p-5" [class.opacity-75]="t.done">
+              <li class="card p-4 sm:p-5">
                 <div class="flex items-start gap-3">
                   <input
                     type="checkbox"
@@ -147,7 +147,9 @@
                   <div class="min-w-0 flex-1">
                     <label
                       [for]="'task-' + t.id"
-                      class="block font-semibold break-words text-ink"
+                      class="block font-medium break-words"
+                      [class.text-ink]="!t.done"
+                      [class.text-ink-soft]="t.done"
                       [class.line-through]="t.done"
                       [class.cursor-pointer]="c.canEdit"
                     >
@@ -157,12 +159,12 @@
                       @if (t.dueDate) {
                         @if (t.overdue) {
                           <span class="badge bg-danger-soft text-danger">
-                            <svg lucideIcon="clock" [size]="14" aria-hidden="true"></svg>
+                            <svg lucideIcon="clock" [size]="16" aria-hidden="true"></svg>
                             {{ 'planning.checklist.overdueSince' | translate: { date: (t.dueDate | evDate) } }}
                           </span>
                         } @else {
                           <span class="inline-flex items-center gap-1 text-ink-soft">
-                            <svg lucideIcon="calendar-days" [size]="14" aria-hidden="true"></svg>
+                            <svg lucideIcon="calendar-days" [size]="16" aria-hidden="true"></svg>
                             {{ 'planning.checklist.due' | translate: { date: (t.dueDate | evDate) } }}
                             @if (!t.done && daysLeft(t) !== null && daysLeft(t)! <= 14) {
                               <span class="text-ink-mute">
@@ -174,12 +176,12 @@
                       }
                       <span
                         class="badge"
-                        [class]="t.priority === 'HIGH' ? 'bg-peach text-ink' : 'bg-cream text-ink-soft ring-1 ring-line'"
+                        [class]="t.priority === 'HIGH' ? 'bg-cream text-ink' : 'bg-cream text-ink-soft ring-1 ring-line'"
                       >
                         {{ 'planning.checklist.priority.' + t.priority | translate }}
                       </span>
                       @if (t.service; as s) {
-                        <span class="badge bg-lavender text-brand-800">{{ 'cat.vendor.' + s.code | translate: { fallback: s.name } }}</span>
+                        <span class="badge bg-brand-50 text-brand-800">{{ 'cat.vendor.' + s.code | translate: { fallback: s.name } }}</span>
                       }
                       @if (t.suggested) {
                         <span class="badge bg-cream text-ink-mute ring-1 ring-line">{{ 'planning.checklist.suggested' | translate }}</span>
@@ -236,7 +238,7 @@
                   </div>
                 }
                 @if (isActive(t, 'delete')) {
-                  <div class="mt-4 flex flex-wrap items-center gap-3 rounded-2xl bg-danger-soft p-3">
+                  <div class="mt-4 flex flex-wrap items-center gap-3 rounded-card bg-danger-soft p-3">
                     <p class="text-sm font-medium text-danger">{{ 'planning.checklist.deleteConfirm' | translate }}</p>
                     <div class="flex gap-2">
                       <button type="button" class="btn btn-sm bg-danger-strong text-white" (click)="deleteTask(t)" [disabled]="busy() === t.id">
@@ -253,9 +255,9 @@
       }
     } @else {
       <div class="flex flex-col gap-3" aria-busy="true" [attr.aria-label]="'planning.loading' | translate">
-        <div class="skeleton h-36 rounded-3xl"></div>
+        <div class="skeleton h-36 rounded-card"></div>
         @for (i of [1, 2, 3, 4]; track i) {
-          <div class="skeleton h-20 rounded-3xl"></div>
+          <div class="skeleton h-20 rounded-card"></div>
         }
       </div>
     }

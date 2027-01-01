@@ -126,7 +126,9 @@ describe('EventsPage', () => {
       type: text(card.querySelector('h3 + p')),
       status: text(card.querySelector('ev-event-status')),
       details: Array.from(card.querySelectorAll('dd')).map((dd) => text(dd)),
-      badges: Array.from(badges.children).map((b) => (b.tagName === 'EV-DEMO-BADGE' ? 'demo' : text(b))),
+      badges: Array.from(badges.children)
+        .filter((b) => b.tagName !== 'EV-EVENT-STATUS')
+        .map((b) => (b.tagName === 'EV-DEMO-BADGE' ? 'demo' : text(b))),
     };
   }
 

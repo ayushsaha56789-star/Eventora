@@ -63,14 +63,13 @@ export function initialsOf(name: string): string {
 }
 
 const AVATAR_TONES = [
-  'from-brand-500 to-accent-500',
-  'from-accent-500 to-pop-400',
-  'from-brand-600 to-brand-400',
-  'from-pop-400 to-accent-600',
-  'from-brand-400 to-accent-400',
+  'bg-brand-50 text-brand-700',
+  'bg-brand-100 text-brand-800',
+  'bg-cream text-ink-soft ring-1 ring-line',
+  'bg-brand-200 text-brand-900',
 ] as const;
 
-/** A steady gradient per booking, so each conversation is easy to spot again. */
+/** A steady quiet tint per booking, so each conversation is easy to spot again. */
 export function avatarTone(id: number): string {
   return AVATAR_TONES[Math.abs(id) % AVATAR_TONES.length];
 }

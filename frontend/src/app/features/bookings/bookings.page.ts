@@ -97,7 +97,7 @@ export function parseStatusParam(value: string | null | undefined): BookingStatu
                 {{ 'common.previous' | translate }}
               </a>
             }
-            <span class="text-sm font-bold text-ink">
+            <span class="text-sm font-medium text-ink">
               {{ 'bookings.list.pageOf' | translate: { page: pageNumber(), total: page.totalPages } }}
             </span>
             @if (pageNumber() < page.totalPages) {

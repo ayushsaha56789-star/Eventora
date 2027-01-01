@@ -15,7 +15,7 @@ export function firstName(fullName: string | null | undefined): string {
   template: `
     <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <h1 class="font-display text-3xl leading-tight font-semibold tracking-tight text-ink sm:text-4xl">
+        <h1 class="font-display text-3xl leading-tight font-medium tracking-tight text-ink sm:text-4xl">
           {{ title() }}
         </h1>
         @if (lead()) {
@@ -25,7 +25,7 @@ export function firstName(fullName: string | null | undefined): string {
       <ng-content />
     </div>
     @if (auth.user()?.demo) {
-      <p class="mt-5 flex flex-wrap items-center gap-2 rounded-2xl border-2 border-dashed border-edge/30 bg-peach/60 px-4 py-3 text-sm text-ink-soft">
+      <p class="mt-5 flex flex-wrap items-center gap-2 rounded-card border border-dashed border-edge bg-cream px-4 py-3 text-sm text-ink-soft">
         <ev-demo-badge />
         {{ 'dash.demoAccount' | translate }}
       </p>

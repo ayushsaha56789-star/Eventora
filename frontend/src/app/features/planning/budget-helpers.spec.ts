@@ -1,5 +1,5 @@
 import { BudgetSuggestion } from '../../core/api/planning.models';
-import { alertMessage, alertTone, barWidth, budgetNameKey, splitTotal, suggestedRows } from './budget-helpers';
+import { alertMessage, alertTone, barWidth, budgetNameKey, budgetSplit, splitTotal, suggestedRows } from './budget-helpers';
 
 describe('splitTotal', () => {
   it('rounds every share but the last down to ₹100 and keeps the exact total', () => {
@@ -96,5 +96,24 @@ describe('budgetNameKey', () => {
   it('has nothing to translate without a category', () => {
     expect(budgetNameKey(null)).toBeNull();
     expect(budgetNameKey(undefined)).toBeNull();
+  });
+});
+
+describe('budgetSplit', () => {
+  it('shows paid and pending as shares of the total budget', () => {
+    expect(budgetSplit({ totalBudget: 400_000, paid: 100_000, pending: 50_000 })).toEqual({ paid: 25, pending: 12.5, over: 0 });
+  });
+
+  it('measures against everything committed once it passes the total, marking the part over', () => {
+    expect(budgetSplit({ totalBudget: 300_000, paid: 200_000, pending: 200_000 })).toEqual({ paid: 50, pending: 50, over: 25 });
+  });
+
+  it('has no bar without a total, and an empty one for a zero budget with nothing spent', () => {
+    expect(budgetSplit({ totalBudget: null, paid: 10, pending: 0 })).toBeNull();
+    expect(budgetSplit({ totalBudget: 0, paid: 0, pending: 0 })).toEqual({ paid: 0, pending: 0, over: 0 });
+  });
+
+  it('treats everything as over for a zero budget with spending', () => {
+    expect(budgetSplit({ totalBudget: 0, paid: 5_000, pending: 5_000 })).toEqual({ paid: 50, pending: 50, over: 100 });
   });
 });

@@ -3,7 +3,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { EventStatus } from '../../core/api/api.models';
 
 const TONES: Record<EventStatus, string> = {
-  PLANNING: 'bg-lavender text-brand-700',
+  PLANNING: 'bg-brand-50 text-brand-700',
   CONFIRMED: 'bg-success-soft text-success',
   COMPLETED: 'bg-success-strong text-white',
   CANCELLED: 'bg-danger-soft text-danger',

@@ -41,7 +41,7 @@ export const PLANNING_TABS: readonly TabLink[] = [
   template: `
     <a
       [routerLink]="eventId() ? ['/app/events', eventId()] : '/app/events'"
-      class="inline-flex items-center gap-1.5 text-sm font-bold text-brand-700 hover:underline"
+      class="inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 hover:underline"
     >
       <svg lucideIcon="arrow-left" [size]="16"></svg>
       {{ (eventId() ? 'planning.backToEvent' : 'planning.allEvents') | translate }}
@@ -57,7 +57,7 @@ export const PLANNING_TABS: readonly TabLink[] = [
             }
           </p>
         }
-        <h1 class="mt-1 font-display text-3xl leading-tight font-semibold tracking-tight text-ink sm:text-4xl">
+        <h1 class="mt-1 font-display text-3xl leading-tight font-medium tracking-tight text-ink sm:text-4xl">
           {{ 'planning.' + tab() + '.title' | translate }}
         </h1>
         <p class="mt-2 max-w-2xl text-ink-soft">{{ 'planning.' + tab() + '.lead' | translate }}</p>

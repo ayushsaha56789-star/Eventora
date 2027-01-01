@@ -32,10 +32,10 @@ export const MESSAGE_MAX = 2000;
   imports: [ReactiveFormsModule, LucideDynamicIcon, TranslatePipe, EvDateTimePipe, ErrorState, ActionErrorAlert],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="rounded-3xl border border-line bg-surface p-6" aria-labelledby="ev-messages-title">
+    <section class="rounded-card border border-line bg-surface p-6" aria-labelledby="ev-messages-title">
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="ev-messages-title" class="flex items-center gap-2 text-lg font-bold text-ink">
-          <svg lucideIcon="message-square" [size]="20" class="text-brand-700"></svg>
+        <h2 id="ev-messages-title" class="flex items-center gap-2 text-lg font-medium text-ink">
+          <svg lucideIcon="message-square" [size]="18" class="text-ink-mute"></svg>
           {{ 'bookings.messages.title' | translate }}
         </h2>
         <button type="button" class="btn btn-ghost btn-sm" [disabled]="messages.isLoading()" (click)="messages.reload()">
@@ -56,13 +56,13 @@ export const MESSAGE_MAX = 2000;
             @for (m of messages.value(); track m.id) {
               <li class="flex flex-col" [class]="m.mine ? 'items-end' : 'items-start'">
                 <div
-                  class="max-w-[85%] rounded-2xl px-4 py-2.5 text-sm break-words whitespace-pre-line"
+                  class="max-w-[85%] rounded-card px-4 py-2.5 text-sm break-words whitespace-pre-line"
                   [class]="m.mine ? 'rounded-br-md bg-brand-600 text-white' : 'rounded-bl-md bg-cream text-ink'"
                 >
                   {{ m.body }}
                 </div>
                 <p class="mt-1 px-1 text-xs text-ink-mute">
-                  <span class="font-bold">{{ m.mine ? ('bookings.messages.you' | translate) : m.senderName }}</span>
+                  <span class="font-medium">{{ m.mine ? ('bookings.messages.you' | translate) : m.senderName }}</span>
                   · {{ m.createdAt | evDateTime }}
                 </p>
               </li>
@@ -94,7 +94,7 @@ export const MESSAGE_MAX = 2000;
             (keydown.meta.enter)="send()"
           ></textarea>
           <div class="flex flex-wrap items-start justify-between gap-3">
-            <p id="ev-message-hint" class="text-xs" [class]="showError() ? 'font-bold text-danger' : 'text-ink-mute'">
+            <p id="ev-message-hint" class="text-xs" [class]="showError() ? 'font-medium text-danger' : 'text-ink-mute'">
               @if (showError()) {
                 {{ 'validation.messageRequired' | translate }}
               } @else {

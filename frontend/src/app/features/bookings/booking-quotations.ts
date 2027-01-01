@@ -39,10 +39,10 @@ export function waitingQuotation(detail: BookingDetail): Quotation | null {
     @let d = detail();
     @let b = d.booking;
     @let vendor = viewer() === 'VENDOR';
-    <section class="rounded-3xl border border-line bg-surface p-6" aria-labelledby="ev-quotes-title">
+    <section class="rounded-card border border-line bg-surface p-6" aria-labelledby="ev-quotes-title">
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="ev-quotes-title" class="flex items-center gap-2 text-lg font-bold text-ink">
-          <svg lucideIcon="file-text" [size]="20" class="text-brand-700"></svg>
+        <h2 id="ev-quotes-title" class="flex items-center gap-2 text-lg font-medium text-ink">
+          <svg lucideIcon="file-text" [size]="18" class="text-ink-mute"></svg>
           {{ 'bookings.quotation.title' | translate }}
         </h2>
         @if (canSend() && !formOpen()) {
@@ -54,8 +54,8 @@ export function waitingQuotation(detail: BookingDetail): Quotation | null {
       </div>
 
       @if (canSend() && formOpen()) {
-        <div class="mt-5 rounded-2xl border border-brand-200 bg-brand-50/40 p-4 sm:p-5">
-          <h3 class="mb-4 font-bold text-ink">{{ 'bookings.quotation.formTitle' | translate }}</h3>
+        <div class="mt-5 rounded-card border border-brand-200 bg-brand-50/40 p-4 sm:p-5">
+          <h3 class="mb-4 font-medium text-ink">{{ 'bookings.quotation.formTitle' | translate }}</h3>
           <ev-quotation-form
             [booking]="b"
             [replaces]="waiting()?.versionNo ?? null"
@@ -78,13 +78,13 @@ export function waitingQuotation(detail: BookingDetail): Quotation | null {
         <ol class="mt-5 flex flex-col gap-4">
           @for (q of d.quotations; track q.id) {
             @let isWaiting = q.id === waiting()?.id;
-            <li class="rounded-2xl border p-4 sm:p-5" [class]="isWaiting ? 'border-brand-300 bg-surface shadow-sm' : 'border-line bg-cream/40'">
+            <li class="rounded-card border p-4 sm:p-5" [class]="isWaiting ? 'border-brand-300 bg-surface shadow-sm' : 'border-line bg-cream/40'">
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p class="text-xs font-bold tracking-wide text-ink-mute uppercase">
+                  <p class="text-sm font-medium text-ink-mute">
                     {{ 'bookings.quotation.version' | translate: { version: q.versionNo } }}
                   </p>
-                  <p class="mt-1 font-display text-2xl font-semibold text-ink">{{ q.amount | money }}</p>
+                  <p class="mt-1 font-display text-2xl font-semibold tabular-nums text-ink">{{ q.amount | money }}</p>
                 </div>
                 <span class="badge" [class]="tone(q.status)">{{ 'bookings.quotationStatus.' + q.status | translate }}</span>
               </div>
@@ -92,13 +92,13 @@ export function waitingQuotation(detail: BookingDetail): Quotation | null {
               <dl class="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
                 <div>
                   <dt class="text-ink-mute">{{ 'bookings.quotation.advance' | translate }}</dt>
-                  <dd class="font-bold text-ink">
+                  <dd class="font-medium tabular-nums text-ink">
                     {{ q.advanceAmount !== null && q.advanceAmount > 0 ? (q.advanceAmount | money) : ('bookings.quotation.noAdvance' | translate) }}
                   </dd>
                 </div>
                 <div>
                   <dt class="text-ink-mute">{{ 'bookings.quotation.validUntil' | translate }}</dt>
-                  <dd class="font-bold text-ink">{{ q.validUntil | evDate: 'long' }}</dd>
+                  <dd class="font-medium text-ink">{{ q.validUntil | evDate: 'long' }}</dd>
                 </div>
               </dl>
 
@@ -115,14 +115,14 @@ export function waitingQuotation(detail: BookingDetail): Quotation | null {
                     @for (line of q.lineItems; track $index) {
                       <tr class="border-t border-line">
                         <td class="py-2 pr-3 text-ink">{{ line.label }}</td>
-                        <td class="py-2 text-right font-bold whitespace-nowrap text-ink">{{ line.amount | money }}</td>
+                        <td class="py-2 text-right font-medium tabular-nums whitespace-nowrap text-ink">{{ line.amount | money }}</td>
                       </tr>
                     }
                   </tbody>
                   <tfoot>
                     <tr class="border-t-2 border-edge/20">
-                      <th scope="row" class="py-2 pr-3 text-left font-bold text-ink">{{ 'bookings.quotation.total' | translate }}</th>
-                      <td class="py-2 text-right font-bold whitespace-nowrap text-ink">{{ q.amount | money }}</td>
+                      <th scope="row" class="py-2 pr-3 text-left font-medium text-ink">{{ 'bookings.quotation.total' | translate }}</th>
+                      <td class="py-2 text-right font-medium tabular-nums whitespace-nowrap text-ink">{{ q.amount | money }}</td>
                     </tr>
                   </tfoot>
                 </table>
@@ -130,7 +130,7 @@ export function waitingQuotation(detail: BookingDetail): Quotation | null {
 
               @if (q.terms) {
                 <div class="mt-4">
-                  <p class="text-xs font-bold text-ink-mute">{{ 'bookings.quotation.terms' | translate }}</p>
+                  <p class="text-xs font-medium text-ink-mute">{{ 'bookings.quotation.terms' | translate }}</p>
                   <p class="mt-1 text-sm whitespace-pre-line text-ink-soft">{{ q.terms }}</p>
                 </div>
               }
@@ -154,8 +154,8 @@ export function waitingQuotation(detail: BookingDetail): Quotation | null {
                       (cancelled)="declining.set(false)"
                     />
                   } @else if (confirmingAccept()) {
-                    <div class="rounded-2xl bg-success-soft/60 p-4" role="group" [attr.aria-label]="'bookings.quotation.acceptConfirmTitle' | translate">
-                      <p class="text-sm font-bold text-ink">{{ 'bookings.quotation.acceptConfirm' | translate: { amount: (q.amount | money) } }}</p>
+                    <div class="rounded-card bg-success-soft/60 p-4" role="group" [attr.aria-label]="'bookings.quotation.acceptConfirmTitle' | translate">
+                      <p class="text-sm font-medium text-ink">{{ 'bookings.quotation.acceptConfirm' | translate: { amount: (q.amount | money) } }}</p>
                       <p class="mt-1 text-xs text-ink-soft">{{ 'bookings.quotation.acceptConfirmBody' | translate }}</p>
                       <div class="mt-3 flex flex-wrap gap-2">
                         <button type="button" class="btn btn-primary btn-sm" [disabled]="runner.busy() !== null" (click)="accept(q)">

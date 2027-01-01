@@ -44,16 +44,16 @@ const NEXT_STEPS: readonly { key: string; icon: string; link?: string }[] = [
       @let status = statusStyle();
       <ev-dashboard-heading [title]="d.businessName" [lead]="d.tagline ?? ''" />
 
-      <div class="mt-6 flex items-start gap-3 rounded-3xl border-2 p-5" [class]="status.classes" role="status">
-        <svg [lucideIcon]="status.icon" [size]="22" class="mt-0.5 shrink-0"></svg>
+      <div class="mt-6 flex items-start gap-3 rounded-card border p-5" [class]="status.classes" role="status">
+        <svg [lucideIcon]="status.icon" [size]="18" class="mt-0.5 shrink-0"></svg>
         <div>
-          <p class="font-bold">{{ 'dash.vendor.status.' + d.verificationStatus + '.title' | translate }}</p>
+          <p class="font-medium">{{ 'dash.vendor.status.' + d.verificationStatus + '.title' | translate }}</p>
           <p class="mt-1 text-sm text-ink-soft">{{ 'dash.vendor.status.' + d.verificationStatus + '.body' | translate }}</p>
         </div>
       </div>
 
       <div class="mt-8 grid gap-6 lg:grid-cols-[1.3fr_1fr]">
-        <section class="overflow-hidden rounded-3xl border-2 border-edge bg-surface shadow-pop-sm" aria-labelledby="vd-profile">
+        <section class="overflow-hidden rounded-card border border-edge bg-surface" aria-labelledby="vd-profile">
           <div class="relative h-40">
             <ev-category-visual
               [imageUrl]="d.primaryCategory.imageUrl"
@@ -63,21 +63,21 @@ const NEXT_STEPS: readonly { key: string; icon: string; link?: string }[] = [
             />
           </div>
           <div class="p-6">
-            <h2 id="vd-profile" class="text-lg font-bold text-ink">{{ 'dash.vendor.profileTitle' | translate }}</h2>
+            <h2 id="vd-profile" class="text-lg font-medium text-ink">{{ 'dash.vendor.profileTitle' | translate }}</h2>
             <dl class="mt-4 grid gap-4 text-sm sm:grid-cols-2">
               <div>
-                <dt class="font-semibold text-ink-mute">{{ 'dash.vendor.mainService' | translate }}</dt>
-                <dd class="mt-1 font-bold text-ink">
+                <dt class="font-medium text-ink-mute">{{ 'dash.vendor.mainService' | translate }}</dt>
+                <dd class="mt-1 font-medium text-ink">
                   {{ 'cat.vendor.' + d.primaryCategory.code | translate: { fallback: d.primaryCategory.name } }}
                 </dd>
               </div>
               <div>
-                <dt class="font-semibold text-ink-mute">{{ 'dash.vendor.city' | translate }}</dt>
-                <dd class="mt-1 font-bold text-ink">{{ d.city }}</dd>
+                <dt class="font-medium text-ink-mute">{{ 'dash.vendor.city' | translate }}</dt>
+                <dd class="mt-1 font-medium text-ink">{{ d.city }}</dd>
               </div>
               <div>
-                <dt class="font-semibold text-ink-mute">{{ 'dash.vendor.startingPrice' | translate }}</dt>
-                <dd class="mt-1 font-bold text-ink">
+                <dt class="font-medium text-ink-mute">{{ 'dash.vendor.startingPrice' | translate }}</dt>
+                <dd class="mt-1 font-medium text-ink">
                   @if (d.startingPrice !== null) {
                     {{ d.startingPrice | price: d.startingPriceUnit }}
                     @if (d.demo) {
@@ -89,18 +89,18 @@ const NEXT_STEPS: readonly { key: string; icon: string; link?: string }[] = [
                 </dd>
               </div>
               <div>
-                <dt class="font-semibold text-ink-mute">{{ 'dash.vendor.serviceAreas' | translate }}</dt>
-                <dd class="mt-1 font-bold text-ink">
+                <dt class="font-medium text-ink-mute">{{ 'dash.vendor.serviceAreas' | translate }}</dt>
+                <dd class="mt-1 font-medium text-ink">
                   {{ d.serviceAreas.length ? d.serviceAreas.join(', ') : ('dash.vendor.notSet' | translate) }}
                 </dd>
               </div>
             </dl>
             @if (d.categories.length > 1) {
-              <p class="mt-5 text-sm font-semibold text-ink-mute">{{ 'dash.vendor.alsoOffers' | translate }}</p>
+              <p class="mt-5 text-sm font-medium text-ink-mute">{{ 'dash.vendor.alsoOffers' | translate }}</p>
               <ul class="mt-2 flex flex-wrap gap-2">
                 @for (c of d.categories; track c.code) {
                   @if (c.code !== d.primaryCategory.code) {
-                    <li class="badge bg-lavender text-brand-700">
+                    <li class="badge bg-brand-50 text-brand-700">
                       {{ 'cat.vendor.' + c.code | translate: { fallback: c.name } }}
                     </li>
                   }
@@ -113,53 +113,53 @@ const NEXT_STEPS: readonly { key: string; icon: string; link?: string }[] = [
         <section aria-labelledby="vd-numbers" class="flex flex-col gap-4">
           <h2 id="vd-numbers" class="sr-only">{{ 'dash.vendor.numbersTitle' | translate }}</h2>
           <div class="grid grid-cols-2 gap-4">
-            <div class="rounded-3xl border border-line bg-surface p-5">
-              <p class="font-display text-4xl font-semibold text-brand-700">{{ d.serviceCount }}</p>
-              <p class="mt-1 text-sm font-semibold text-ink-soft">{{ 'dash.vendor.services' | translate }}</p>
+            <div class="rounded-card border border-line bg-surface p-5">
+              <p class="font-display text-4xl font-semibold tabular-nums text-brand-700">{{ d.serviceCount }}</p>
+              <p class="mt-1 text-sm font-medium text-ink-soft">{{ 'dash.vendor.services' | translate }}</p>
             </div>
-            <div class="rounded-3xl border border-line bg-surface p-5">
-              <p class="font-display text-4xl font-semibold text-brand-700">{{ d.packageCount }}</p>
-              <p class="mt-1 text-sm font-semibold text-ink-soft">{{ 'dash.vendor.packages' | translate }}</p>
+            <div class="rounded-card border border-line bg-surface p-5">
+              <p class="font-display text-4xl font-semibold tabular-nums text-brand-700">{{ d.packageCount }}</p>
+              <p class="mt-1 text-sm font-medium text-ink-soft">{{ 'dash.vendor.packages' | translate }}</p>
             </div>
           </div>
           <a
             routerLink="/vendor/bookings"
             [queryParams]="{ status: 'REQUESTED' }"
-            class="group flex items-center gap-4 rounded-3xl border border-line bg-surface p-5 transition hover:-translate-y-0.5 hover:border-brand-400 hover:shadow-pop-sm"
+            class="group flex items-center gap-4 rounded-card border border-line bg-surface p-5 transition hover:border-edge"
           >
-            <span class="grid size-12 shrink-0 place-items-center rounded-2xl bg-brand-600 text-white">
-              <svg lucideIcon="inbox" [size]="22"></svg>
+            <span class="grid size-12 shrink-0 place-items-center rounded-control bg-brand-50 text-brand-700">
+              <svg lucideIcon="inbox" [size]="18"></svg>
             </span>
             <span class="min-w-0 flex-1">
-              <span class="block font-display text-3xl font-semibold text-brand-700">
+              <span class="block font-display text-3xl font-semibold tabular-nums text-brand-700">
                 {{ newRequests() ?? '–' }}
               </span>
-              <span class="block text-sm font-semibold text-ink-soft">{{ 'dash.vendor.newRequests' | translate }}</span>
+              <span class="block text-sm font-medium text-ink-soft">{{ 'dash.vendor.newRequests' | translate }}</span>
             </span>
-            <svg lucideIcon="arrow-right" [size]="18" class="text-brand-700 transition group-hover:translate-x-0.5"></svg>
+            <svg lucideIcon="arrow-right" [size]="18" class="text-brand-700 transition"></svg>
           </a>
-          <div class="rounded-3xl border border-line bg-surface p-5">
-            <p class="font-bold text-ink">{{ 'dash.vendor.nextTitle' | translate }}</p>
+          <div class="rounded-card border border-line bg-surface p-5">
+            <p class="font-medium text-ink">{{ 'dash.vendor.nextTitle' | translate }}</p>
             <ul class="mt-3 flex flex-col gap-3">
               @for (step of nextSteps; track step.key) {
                 <li>
                   @if (step.link) {
-                    <a [routerLink]="step.link" class="group flex items-center gap-3 rounded-xl text-sm">
-                      <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-600 text-white">
+                    <a [routerLink]="step.link" class="group flex items-center gap-3 rounded-control text-sm">
+                      <span class="grid size-9 shrink-0 place-items-center rounded-control bg-brand-50 text-brand-700">
                         <svg [lucideIcon]="step.icon" [size]="16"></svg>
                       </span>
-                      <span class="min-w-0 flex-1 font-semibold text-ink group-hover:text-brand-700">
+                      <span class="min-w-0 flex-1 font-medium text-ink group-hover:text-brand-700">
                         {{ 'dash.vendor.next.' + step.key | translate }}
                       </span>
-                      <svg lucideIcon="arrow-right" [size]="16" class="text-brand-700 transition group-hover:translate-x-0.5"></svg>
+                      <svg lucideIcon="arrow-right" [size]="16" class="text-brand-700 transition"></svg>
                     </a>
                   } @else {
                     <div class="flex items-center gap-3 text-sm">
-                      <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-lavender text-brand-700">
+                      <span class="grid size-9 shrink-0 place-items-center rounded-control bg-brand-50 text-brand-700">
                         <svg [lucideIcon]="step.icon" [size]="16"></svg>
                       </span>
                       <span class="min-w-0 flex-1 text-ink-soft">{{ 'dash.vendor.next.' + step.key | translate }}</span>
-                      <span class="badge bg-lavender text-brand-700">{{ 'common.soon' | translate }}</span>
+                      <span class="badge bg-brand-50 text-brand-700">{{ 'common.soon' | translate }}</span>
                     </div>
                   }
                 </li>

@@ -6,6 +6,7 @@ import { Booking, Party } from '../../core/api/api.models';
 import { EvDatePipe, EvTimePipe } from '../../shared/pipes/date-time.pipes';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { BookingStatusBadge, PaymentStatusBadge } from '../../shared/ui/booking-badges';
+import { DateTile } from '../../shared/ui/date-tile';
 import { DemoBadge } from '../../shared/ui/demo-badge';
 
 /** Where each party opens a booking. */
@@ -29,6 +30,7 @@ export function bookingLink(viewer: Party, id: number): string {
     BookingStatusBadge,
     PaymentStatusBadge,
     DemoBadge,
+    DateTile,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
@@ -36,14 +38,13 @@ export function bookingLink(viewer: Party, id: number): string {
     @let b = booking();
     <a
       [routerLink]="link()"
-      class="card flex h-full flex-col gap-3 p-5 transition-transform hover:-translate-y-0.5 focus-visible:-translate-y-0.5"
+      class="card card-hover flex h-full flex-col gap-3 p-5"
     >
       <div class="flex items-start gap-3">
-        <span class="grid size-11 shrink-0 place-items-center rounded-2xl bg-lavender text-brand-700">
-          <svg [lucideIcon]="viewer() === 'VENDOR' ? 'calendar-heart' : b.vendor.primaryCategory.icon || 'store'" [size]="20"></svg>
-        </span>
+        <ev-date-tile [date]="b.date" size="sm" />
         <div class="min-w-0 flex-1">
-          <h3 class="font-bold text-ink">
+          <p class="text-xs font-medium text-ink-mute tabular-nums">{{ b.bookingRef }}</p>
+          <h3 class="font-medium text-ink">
             {{ viewer() === 'VENDOR' ? b.customer.name : b.vendor.businessName }}
           </h3>
           <p class="text-sm text-ink-soft">
@@ -53,7 +54,6 @@ export function bookingLink(viewer: Party, id: number): string {
             {{ b.servicePackage ? b.servicePackage.name : ('bookings.card.quoteRequest' | translate) }}
           </p>
         </div>
-        <span class="text-xs font-bold text-ink-mute">{{ b.bookingRef }}</span>
       </div>
 
       <div class="flex flex-wrap gap-2">
@@ -63,7 +63,7 @@ export function bookingLink(viewer: Party, id: number): string {
         }
         @if (b.unreadMessages > 0) {
           <span class="badge bg-brand-600 text-white">
-            <svg lucideIcon="message-square" [size]="13"></svg>
+            <svg lucideIcon="message-square" [size]="16"></svg>
             {{ 'bookings.card.unread' | translate: { count: b.unreadMessages } }}
           </span>
         }
@@ -75,7 +75,7 @@ export function bookingLink(viewer: Party, id: number): string {
       <dl class="mt-auto grid gap-1.5 text-sm text-ink-soft">
         <div class="flex items-center gap-2">
           <dt class="sr-only">{{ 'bookings.fields.when' | translate }}</dt>
-          <svg lucideIcon="calendar" [size]="15" aria-hidden="true"></svg>
+          <svg lucideIcon="calendar" [size]="16" aria-hidden="true"></svg>
           <dd>
             {{ b.date | evDate: 'long' }} ·
             @if (b.allDay || !b.startTime) {
@@ -88,9 +88,9 @@ export function bookingLink(viewer: Party, id: number): string {
         @if (amount(); as a) {
           <div class="flex items-center gap-2">
             <dt class="sr-only">{{ a.labelKey | translate }}</dt>
-            <svg lucideIcon="indian-rupee" [size]="15" aria-hidden="true"></svg>
+            <svg lucideIcon="indian-rupee" [size]="16" aria-hidden="true"></svg>
             <dd>
-              <span class="font-bold text-ink">{{ a.value | money }}</span>
+              <span class="font-medium tabular-nums text-ink">{{ a.value | money }}</span>
               <span class="text-ink-mute"> · {{ a.labelKey | translate }}</span>
             </dd>
           </div>

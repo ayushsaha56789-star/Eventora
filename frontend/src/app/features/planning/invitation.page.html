@@ -48,16 +48,16 @@
             <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
               @for (t of templates; track t) {
                 <label
-                  class="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-line p-3 text-sm font-semibold text-ink transition-colors has-[:checked]:border-brand-600 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-600 has-[:focus-visible]:ring-offset-2"
+                  class="flex cursor-pointer flex-col items-center gap-2 rounded-card border border-line p-3 text-sm font-medium text-ink transition-colors has-[:checked]:border-brand-600 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-600 has-[:focus-visible]:ring-offset-2"
                 >
                   <input type="radio" class="sr-only" formControlName="templateCode" [value]="t" />
                   <span
-                    class="grid h-12 w-full place-items-center rounded-xl border text-brand-500"
+                    class="grid h-12 w-full place-items-center rounded-control border text-brand-500"
                     [class]="styles[t].card"
                     aria-hidden="true"
                   >
                     @if (styles[t].ornament; as icon) {
-                      <svg [lucideIcon]="icon" [size]="20"></svg>
+                      <svg [lucideIcon]="icon" [size]="18"></svg>
                     }
                   </span>
                   {{ 'planning.invitation.templates.' + t | translate }}
@@ -192,10 +192,10 @@
             </div>
           </div>
 
-          <label class="flex cursor-pointer items-start gap-3 rounded-2xl border border-line bg-cream p-4">
+          <label class="flex cursor-pointer items-start gap-3 rounded-card border border-line bg-cream p-4">
             <input type="checkbox" class="mt-1 size-4 accent-brand-600" formControlName="collectDietary" />
             <span>
-              <span class="block font-semibold text-ink">{{ 'planning.invitation.fields.collectDietary' | translate }}</span>
+              <span class="block font-medium text-ink">{{ 'planning.invitation.fields.collectDietary' | translate }}</span>
               <span class="block text-sm text-ink-soft">{{ 'planning.invitation.fields.collectDietaryHint' | translate }}</span>
             </span>
           </label>
@@ -231,8 +231,8 @@
       </div>
     } @else {
       <div class="grid gap-8 lg:grid-cols-2" aria-busy="true" [attr.aria-label]="'planning.loading' | translate">
-        <div class="skeleton h-[32rem] rounded-3xl"></div>
-        <div class="skeleton h-96 rounded-4xl"></div>
+        <div class="skeleton h-[32rem] rounded-card"></div>
+        <div class="skeleton h-96 rounded-card"></div>
       </div>
     }
   </div>

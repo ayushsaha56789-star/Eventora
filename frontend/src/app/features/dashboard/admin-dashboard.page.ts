@@ -73,27 +73,27 @@ export const ADMIN_TOOLS: readonly { labelKey: string; icon: string; link: strin
       @let s = stats.value();
       <section class="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4" [attr.aria-label]="'dash.admin.totals' | translate">
         @for (tile of tiles(); track tile.key) {
-          <div class="rounded-3xl border border-line bg-surface p-5">
-            <span class="grid size-10 place-items-center rounded-2xl bg-lavender text-brand-700">
+          <div class="rounded-card border border-line bg-surface p-5">
+            <span class="grid size-10 place-items-center rounded-control bg-brand-50 text-brand-700">
               <svg [lucideIcon]="tile.icon" [size]="18"></svg>
             </span>
-            <p class="font-display mt-3 text-4xl font-semibold text-ink">{{ tile.value }}</p>
-            <p class="mt-1 text-sm font-semibold text-ink-soft">{{ 'dash.admin.tiles.' + tile.key | translate }}</p>
+            <p class="font-display mt-3 text-4xl font-semibold tabular-nums text-ink">{{ tile.value }}</p>
+            <p class="mt-1 text-sm font-medium text-ink-soft">{{ 'dash.admin.tiles.' + tile.key | translate }}</p>
           </div>
         }
       </section>
 
       <div class="mt-6 grid gap-6 lg:grid-cols-2">
-        <section class="rounded-3xl border border-line bg-surface p-6" aria-labelledby="ad-roles">
-          <h2 id="ad-roles" class="font-bold text-ink">{{ 'dash.admin.usersByRole' | translate }}</h2>
+        <section class="rounded-card border border-line bg-surface p-6" aria-labelledby="ad-roles">
+          <h2 id="ad-roles" class="font-medium text-ink">{{ 'dash.admin.usersByRole' | translate }}</h2>
           <ul class="mt-5 flex flex-col gap-4">
             @for (row of roleBars(); track row.key) {
               <li>
                 <div class="flex justify-between text-sm">
-                  <span class="font-semibold text-ink">{{ 'roles.' + row.key | translate }}</span>
-                  <span class="font-bold text-ink">{{ row.count }} <span class="font-medium text-ink-mute">({{ row.percent }}%)</span></span>
+                  <span class="font-medium text-ink">{{ 'roles.' + row.key | translate }}</span>
+                  <span class="font-medium tabular-nums text-ink">{{ row.count }} <span class="font-medium text-ink-mute">({{ row.percent }}%)</span></span>
                 </div>
-                <div class="mt-1.5 h-2.5 overflow-hidden rounded-full bg-lavender" aria-hidden="true">
+                <div class="mt-1.5 h-2.5 overflow-hidden rounded-full bg-brand-50" aria-hidden="true">
                   <div class="h-full rounded-full" [class]="row.barClass" [style.width.%]="row.percent"></div>
                 </div>
               </li>
@@ -101,26 +101,26 @@ export const ADMIN_TOOLS: readonly { labelKey: string; icon: string; link: strin
           </ul>
         </section>
 
-        <section class="rounded-3xl border border-line bg-surface p-6" aria-labelledby="ad-status">
-          <h2 id="ad-status" class="font-bold text-ink">{{ 'dash.admin.vendorsByStatus' | translate }}</h2>
+        <section class="rounded-card border border-line bg-surface p-6" aria-labelledby="ad-status">
+          <h2 id="ad-status" class="font-medium text-ink">{{ 'dash.admin.vendorsByStatus' | translate }}</h2>
           <ul class="mt-5 flex flex-col gap-4">
             @for (row of statusBars(); track row.key) {
               <li>
                 <div class="flex justify-between text-sm">
-                  <span class="font-semibold text-ink">{{ 'status.' + row.key | translate }}</span>
-                  <span class="font-bold text-ink">{{ row.count }} <span class="font-medium text-ink-mute">({{ row.percent }}%)</span></span>
+                  <span class="font-medium text-ink">{{ 'status.' + row.key | translate }}</span>
+                  <span class="font-medium tabular-nums text-ink">{{ row.count }} <span class="font-medium text-ink-mute">({{ row.percent }}%)</span></span>
                 </div>
-                <div class="mt-1.5 h-2.5 overflow-hidden rounded-full bg-lavender" aria-hidden="true">
+                <div class="mt-1.5 h-2.5 overflow-hidden rounded-full bg-brand-50" aria-hidden="true">
                   <div class="h-full rounded-full" [class]="row.barClass" [style.width.%]="row.percent"></div>
                 </div>
               </li>
             }
           </ul>
           @if ((s.vendorsByStatus.PENDING ?? 0) > 0) {
-            <p class="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-warning-soft px-4 py-3 text-sm text-warning">
+            <p class="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-card bg-warning-soft px-4 py-3 text-sm text-warning">
               <svg lucideIcon="hourglass" [size]="16" class="shrink-0"></svg>
               <span>{{ 'dash.admin.pendingCount' | translate: { count: s.vendorsByStatus.PENDING } }}</span>
-              <a routerLink="/admin/vendors" class="font-bold underline underline-offset-2 hover:no-underline">
+              <a routerLink="/admin/vendors" class="font-medium underline underline-offset-2 hover:no-underline">
                 {{ 'dash.admin.reviewNow' | translate }}
               </a>
             </p>
@@ -129,21 +129,21 @@ export const ADMIN_TOOLS: readonly { labelKey: string; icon: string; link: strin
       </div>
       @if (s.demoUsers > 0) {
         <p class="mt-6 flex items-center gap-2 text-sm text-ink-mute">
-          <svg lucideIcon="info" [size]="15"></svg>
+          <svg lucideIcon="info" [size]="16"></svg>
           {{ 'dash.admin.demoUsers' | translate: { count: s.demoUsers } }}
         </p>
       }
       <section class="mt-8" aria-labelledby="ad-tools">
-        <h2 id="ad-tools" class="font-bold text-ink">{{ 'dash.admin.tools' | translate }}</h2>
+        <h2 id="ad-tools" class="font-medium text-ink">{{ 'dash.admin.tools' | translate }}</h2>
         <ul class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           @for (tool of tools; track tool.link) {
             <li>
               <a
                 [routerLink]="tool.link"
-                class="flex h-full items-center gap-3 rounded-2xl border border-line bg-surface p-4 font-semibold text-ink transition hover:border-brand-400 hover:text-brand-700"
+                class="flex h-full items-center gap-3 rounded-card border border-line bg-surface p-4 font-medium text-ink transition hover:border-edge hover:text-brand-700"
               >
-                <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-lavender text-brand-700">
-                  <svg [lucideIcon]="tool.icon" [size]="17"></svg>
+                <span class="grid size-9 shrink-0 place-items-center rounded-control bg-brand-50 text-brand-700">
+                  <svg [lucideIcon]="tool.icon" [size]="18"></svg>
                 </span>
                 {{ tool.labelKey | translate }}
               </a>

@@ -59,9 +59,9 @@ export function systemNote(h: BookingHistoryEntry): SystemNote | null {
   imports: [LucideDynamicIcon, TranslatePipe, EvDateTimePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="rounded-3xl border border-line bg-surface p-6" aria-labelledby="ev-timeline-title">
-      <h2 id="ev-timeline-title" class="flex items-center gap-2 font-bold text-ink">
-        <svg lucideIcon="history" [size]="18" class="text-brand-700"></svg>
+    <section class="rounded-card border border-line bg-surface p-6" aria-labelledby="ev-timeline-title">
+      <h2 id="ev-timeline-title" class="flex items-center gap-2 font-medium text-ink">
+        <svg lucideIcon="history" [size]="18" class="text-ink-mute"></svg>
         {{ 'bookings.timeline.title' | translate }}
       </h2>
       @if (history().length === 0) {
@@ -73,11 +73,11 @@ export function systemNote(h: BookingHistoryEntry): SystemNote | null {
               @if (!last) {
                 <span class="absolute top-8 bottom-0 left-4 w-px bg-line" aria-hidden="true"></span>
               }
-              <span class="relative flex size-8 shrink-0 items-center justify-center rounded-full bg-lavender text-brand-700" aria-hidden="true">
+              <span class="relative flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700" aria-hidden="true">
                 <svg [lucideIcon]="icon(h.toStatus)" [size]="16"></svg>
               </span>
               <div class="min-w-0 pt-1 text-sm">
-                <p class="font-bold text-ink">
+                <p class="font-medium text-ink">
                   @if (h.fromStatus === null) {
                     {{ 'bookings.timeline.created' | translate }}
                   } @else {

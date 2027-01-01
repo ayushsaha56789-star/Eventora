@@ -160,7 +160,7 @@ export class BookingDetailPage {
   }
 
   protected complete(): void {
-    this.act('complete', (id) => this.api.complete(id), 'bookings.actions.completedNotice');
+    this.act('complete', (id) => this.api.complete(id), 'bookings.actions.completedNote');
   }
 
   protected submitReason(action: ReasonAction, reason: string): void {

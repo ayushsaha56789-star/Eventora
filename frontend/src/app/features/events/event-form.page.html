@@ -24,8 +24,8 @@
     }
   </div>
 } @else if (ready()) {
-  <section class="mt-8 max-w-3xl rounded-3xl border border-line bg-surface p-6 sm:p-8" aria-labelledby="ev-form-title">
-    <h2 id="ev-form-title" class="text-lg font-bold text-ink">
+  <section class="mt-8 max-w-3xl rounded-card border border-line bg-surface p-6 sm:p-8" aria-labelledby="ev-form-title">
+    <h2 id="ev-form-title" class="text-lg font-medium text-ink">
       {{ o ? o.event.title : ('events.form.detailsTitle' | translate) }}
     </h2>
 
@@ -163,7 +163,7 @@
         </div>
         @if (whenLocked()) {
           <p id="ev-when-hint" class="field-hint sm:col-span-3">
-            <svg lucideIcon="lock" [size]="14" class="inline align-[-2px]"></svg>
+            <svg lucideIcon="lock" [size]="16" class="inline align-[-2px]"></svg>
             {{ 'events.form.whenLockedHint' | translate }}
           </p>
         }
@@ -296,8 +296,8 @@
   </section>
 
   @if (o && o.event.myRole === 'OWNER') {
-    <section class="mt-6 max-w-3xl rounded-3xl border border-danger/30 bg-surface p-6 sm:p-8" aria-labelledby="ev-delete-title">
-      <h2 id="ev-delete-title" class="text-lg font-bold text-ink">{{ 'events.form.deleteTitle' | translate }}</h2>
+    <section class="mt-6 max-w-3xl rounded-card border border-danger/30 bg-surface p-6 sm:p-8" aria-labelledby="ev-delete-title">
+      <h2 id="ev-delete-title" class="text-lg font-medium text-ink">{{ 'events.form.deleteTitle' | translate }}</h2>
       @if (canDelete()) {
         <p class="mt-2 text-sm text-ink-soft">{{ 'events.form.deleteBody' | translate }}</p>
         @if (deleteError(); as err) {
@@ -306,8 +306,8 @@
           </div>
         }
         @if (confirmingDelete()) {
-          <div class="mt-4 flex flex-wrap items-center gap-3 rounded-2xl bg-danger-soft px-4 py-3" role="group" aria-labelledby="ev-delete-confirm">
-            <p id="ev-delete-confirm" class="flex-1 text-sm font-bold text-danger">
+          <div class="mt-4 flex flex-wrap items-center gap-3 rounded-card bg-danger-soft px-4 py-3" role="group" aria-labelledby="ev-delete-confirm">
+            <p id="ev-delete-confirm" class="flex-1 text-sm font-medium text-danger">
               {{ 'events.form.deleteConfirm' | translate: { title: o.event.title } }}
             </p>
             <button type="button" class="btn btn-sm bg-danger-strong text-white" [disabled]="deleting()" (click)="deleteEvent()">

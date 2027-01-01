@@ -83,7 +83,7 @@ describe('BookingDetailPage', () => {
   const t = (key: string, params?: Record<string, unknown>) =>
     TestBed.inject(TranslateService).instant(key, params) as string;
   const nextText = (viewer: Party, status: BookingStatus) =>
-    t(`bookings.detail.next.${viewer}.${status}`, { vendor: 'Beat Bazaar DJs', customer: 'Asha Verma' });
+    t(`bookings.detail.step.${viewer}.${status}`, { vendor: 'Beat Bazaar DJs', customer: 'Asha Verma' });
 
   async function render(): Promise<HTMLElement> {
     await new Promise((resolve) => setTimeout(resolve));
@@ -372,7 +372,7 @@ describe('BookingDetailPage', () => {
 
     it.each<[Party, BookingStatus, BookingAction, string, BookingStatus, string]>([
       ['CUSTOMER', 'ACCEPTED', 'CONFIRM', 'confirm', 'CONFIRMED', 'bookings.actions.confirmedNotice'],
-      ['VENDOR', 'CONFIRMED', 'COMPLETE', 'complete', 'COMPLETED', 'bookings.actions.completedNotice'],
+      ['VENDOR', 'CONFIRMED', 'COMPLETE', 'complete', 'COMPLETED', 'bookings.actions.completedNote'],
     ])('as the %s, moves a %s booking on with %s', async (viewer, status, action, path, after, noticeKey) => {
       const before = testDetail({ status, agreedAmount: 25_000, balanceDue: 25_000, actions: [action, 'CANCEL', 'MESSAGE'] });
       let root = viewer === 'VENDOR' ? await asVendor(before) : await asCustomer(before);

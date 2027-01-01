@@ -1,5 +1,5 @@
 @let vendor = isVendor();
-<a [routerLink]="listLink()" class="inline-flex items-center gap-1.5 text-sm font-bold text-brand-700 hover:underline">
+<a [routerLink]="listLink()" class="inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 hover:underline">
   <svg lucideIcon="arrow-left" [size]="16"></svg>
   {{ (vendor ? 'bookings.detail.backVendor' : 'bookings.detail.back') | translate }}
 </a>
@@ -56,26 +56,26 @@
 
   <!-- Where the booking stands and what happens next. -->
   <section
-    class="mt-6 rounded-3xl border p-5 sm:p-6"
+    class="mt-6 rounded-card border p-5 sm:p-6"
     [class]="b.status === 'CANCELLED' || b.status === 'REJECTED' ? 'border-danger/30 bg-danger-soft/40' : 'border-brand-200 bg-brand-50/60'"
     aria-labelledby="ev-next-title"
   >
-    <h2 id="ev-next-title" class="flex items-center gap-2 font-bold text-ink">
-      <svg lucideIcon="compass" [size]="18" class="text-brand-700"></svg>
+    <h2 id="ev-next-title" class="flex items-center gap-2 font-medium text-ink">
+      <svg lucideIcon="compass" [size]="18" class="text-ink-mute"></svg>
       {{ 'bookings.detail.nextTitle' | translate }}
     </h2>
     <p class="mt-2 text-sm text-ink-soft">
-      {{ 'bookings.detail.next.' + viewer() + '.' + b.status | translate: { vendor: b.vendor.businessName, customer: b.customer.name } }}
+      {{ 'bookings.detail.step.' + viewer() + '.' + b.status | translate: { vendor: b.vendor.businessName, customer: b.customer.name } }}
     </p>
     @if (b.status === 'REJECTED' && b.rejectionReason) {
       <p class="mt-3 text-sm text-ink">
-        <span class="font-bold">{{ 'bookings.detail.reason' | translate }}</span>
+        <span class="font-medium">{{ 'bookings.detail.reason' | translate }}</span>
         <span class="break-words whitespace-pre-line"> {{ b.rejectionReason }}</span>
       </p>
     }
     @if (b.status === 'CANCELLED') {
       <p class="mt-3 text-sm text-ink">
-        <span class="font-bold">
+        <span class="font-medium">
           {{ 'bookings.detail.cancelledBy.' + (b.cancelledBy === null ? 'unknown' : b.cancelledBy === viewer() ? 'you' : b.cancelledBy) | translate }}
         </span>
         @if (b.cancelledAt) {
@@ -176,12 +176,12 @@
     </div>
 
     <aside class="flex flex-col gap-4">
-      <section class="rounded-3xl border border-line bg-surface p-6" aria-labelledby="ev-summary-title">
-        <h2 id="ev-summary-title" class="font-bold text-ink">{{ 'bookings.detail.summaryTitle' | translate }}</h2>
+      <section class="rounded-card border border-line bg-surface p-6" aria-labelledby="ev-summary-title">
+        <h2 id="ev-summary-title" class="font-medium text-ink">{{ 'bookings.detail.summaryTitle' | translate }}</h2>
         <dl class="mt-4 flex flex-col gap-3 text-sm">
           <div>
             <dt class="text-ink-mute">{{ 'bookings.fields.event' | translate }}</dt>
-            <dd class="font-bold text-ink">
+            <dd class="font-medium text-ink">
               @if (vendor) {
                 {{ e.title }}
               } @else {
@@ -194,7 +194,7 @@
           </div>
           <div>
             <dt class="text-ink-mute">{{ 'bookings.fields.when' | translate }}</dt>
-            <dd class="font-bold text-ink">
+            <dd class="font-medium text-ink">
               {{ b.date | evDate: 'long' }}
               <span class="block font-medium text-ink-soft">
                 @if (b.allDay || !b.startTime) {
@@ -207,18 +207,18 @@
           </div>
           <div>
             <dt class="text-ink-mute">{{ 'events.fields.city' | translate }}</dt>
-            <dd class="font-bold text-ink">{{ e.city }}</dd>
+            <dd class="font-medium text-ink">{{ e.city }}</dd>
           </div>
           <div>
             <dt class="text-ink-mute">{{ 'events.fields.guestCount' | translate }}</dt>
-            <dd class="font-bold text-ink">
+            <dd class="font-medium text-ink">
               @let guests = b.guestCount ?? e.guestCount;
               {{ guests ? ('events.guests' | translate: { count: guests }) : ('events.overview.notSet' | translate) }}
             </dd>
           </div>
           <div>
             <dt class="text-ink-mute">{{ 'bookings.fields.package' | translate }}</dt>
-            <dd class="font-bold text-ink">
+            <dd class="font-medium text-ink">
               @if (b.servicePackage; as pkg) {
                 {{ pkg.name }}
                 <span class="block font-medium text-ink-soft">{{ pkg.price | price: pkg.priceUnit }}</span>
@@ -246,46 +246,46 @@
         </dl>
       </section>
 
-      <section class="rounded-3xl border border-line bg-surface p-6" aria-labelledby="ev-booking-money-title">
-        <h2 id="ev-booking-money-title" class="font-bold text-ink">{{ 'bookings.detail.moneyTitle' | translate }}</h2>
+      <section class="rounded-card border border-line bg-surface p-6" aria-labelledby="ev-booking-money-title">
+        <h2 id="ev-booking-money-title" class="font-medium text-ink">{{ 'bookings.detail.moneyTitle' | translate }}</h2>
         <dl class="mt-4 flex flex-col gap-3 text-sm">
           @if (b.estimatedAmount !== null) {
             <div class="flex justify-between gap-3">
               <dt class="text-ink-mute">{{ 'bookings.fields.estimate' | translate }}</dt>
-              <dd class="font-bold text-ink">{{ b.estimatedAmount | money }}</dd>
+              <dd class="font-medium tabular-nums text-ink">{{ b.estimatedAmount | money }}</dd>
             </div>
           }
           <div class="flex justify-between gap-3">
             <dt class="text-ink-mute">{{ 'bookings.fields.agreed' | translate }}</dt>
-            <dd class="text-right font-bold text-ink">
+            <dd class="text-right font-medium text-ink">
               {{ b.agreedAmount !== null ? (b.agreedAmount | money) : ('bookings.detail.notAgreed' | translate) }}
             </dd>
           </div>
           @if (b.advanceAmount !== null && b.advanceAmount > 0) {
             <div class="flex justify-between gap-3">
               <dt class="text-ink-mute">{{ 'bookings.fields.advance' | translate }}</dt>
-              <dd class="font-bold text-ink">{{ b.advanceAmount | money }}</dd>
+              <dd class="font-medium tabular-nums text-ink">{{ b.advanceAmount | money }}</dd>
             </div>
           }
           <div class="flex justify-between gap-3">
             <dt class="text-ink-mute">{{ 'bookings.fields.paid' | translate }}</dt>
-            <dd class="font-bold text-ink">{{ b.amountPaid | money }}</dd>
+            <dd class="font-medium tabular-nums text-ink">{{ b.amountPaid | money }}</dd>
           </div>
           @if (b.amountRefunded > 0) {
             <div class="flex justify-between gap-3">
               <dt class="text-ink-mute">{{ 'bookings.fields.refunded' | translate }}</dt>
-              <dd class="font-bold text-ink">{{ b.amountRefunded | money }}</dd>
+              <dd class="font-medium tabular-nums text-ink">{{ b.amountRefunded | money }}</dd>
             </div>
           }
           @if (b.balanceDue !== null) {
             <div class="flex justify-between gap-3 border-t border-line pt-3">
               <dt class="text-ink-mute">{{ 'bookings.fields.balanceDue' | translate }}</dt>
-              <dd class="font-bold" [class]="b.balanceDue > 0 ? 'text-ink' : 'text-success'">{{ b.balanceDue | money }}</dd>
+              <dd class="font-medium tabular-nums" [class]="b.balanceDue > 0 ? 'text-ink' : 'text-success'">{{ b.balanceDue | money }}</dd>
             </div>
           }
         </dl>
         <p class="mt-4 flex items-start gap-2 text-xs text-ink-mute">
-          <svg lucideIcon="info" [size]="14" class="mt-0.5 shrink-0"></svg>
+          <svg lucideIcon="info" [size]="16" class="mt-0.5 shrink-0"></svg>
           {{ 'bookings.detail.moneyNote' | translate }}
         </p>
       </section>
@@ -295,7 +295,7 @@
       <a
         [routerLink]="vendor ? '/vendor/complaints' : '/app/complaints'"
         [queryParams]="{ booking: b.id }"
-        class="inline-flex items-center gap-2 self-start px-1 text-sm font-bold text-brand-700 hover:underline"
+        class="inline-flex items-center gap-2 self-start px-1 text-sm font-medium text-brand-700 hover:underline"
       >
         <svg lucideIcon="flag" [size]="16"></svg>
         {{ 'complaints.reportLink' | translate }}

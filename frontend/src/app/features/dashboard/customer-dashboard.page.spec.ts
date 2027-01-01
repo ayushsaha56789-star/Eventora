@@ -50,11 +50,14 @@ describe('CustomerDashboardPage', () => {
     return render();
   }
 
+  /** The countdown's event first, then the shorter list after it. */
   function upcomingTitles(root: HTMLElement): string[] {
     const section = root.querySelector('[aria-labelledby="dash-upcoming-title"]') as HTMLElement;
-    return Array.from(section.querySelectorAll('li a')).map(
-      (a) => a.querySelector('.text-lg')?.textContent?.trim() ?? '',
+    const next = section.querySelector('[data-next-event] h3')?.textContent?.trim();
+    const later = Array.from(section.querySelectorAll('li a')).map(
+      (a) => a.querySelector('[data-event-title]')?.textContent?.trim() ?? '',
     );
+    return next ? [next, ...later] : later;
   }
 
   beforeEach(() => {
@@ -83,7 +86,7 @@ describe('CustomerDashboardPage', () => {
 
     const tools = root.querySelector('[aria-labelledby="dash-tools-title"]') as HTMLElement;
     const links = Array.from(tools.querySelectorAll<HTMLAnchorElement>('a')).map((a) => [
-      a.querySelector('h3, .font-bold')?.textContent?.trim(),
+      a.querySelector('.font-medium.text-ink')?.textContent?.trim(),
       a.getAttribute('href'),
     ]);
     // Budget, guests and the checklist live on each event's page, so they open the events list.
@@ -110,8 +113,35 @@ describe('CustomerDashboardPage', () => {
 
     expect(upcomingTitles(root)).toEqual(['Event 4', 'Event 6', 'Event 1']);
     expect(root.textContent).toContain('Office party');
-    const first = root.querySelector<HTMLAnchorElement>('[aria-labelledby="dash-upcoming-title"] li a');
+    const first = root.querySelector<HTMLAnchorElement>('[data-next-event] h3 a');
     expect(first?.getAttribute('href')).toBe('/app/events/4');
+  });
+
+  it('counts down the days to the next event, with links into its plan', async () => {
+    const root = await load([plannedEvent(1, 12), plannedEvent(2, 1)]);
+
+    const next = root.querySelector('[data-next-event]') as HTMLElement;
+    expect(next.querySelector('h3')?.textContent?.trim()).toBe('Event 2');
+    expect(next.textContent).toContain('1');
+    expect(next.textContent).toContain('day to go');
+    const links = Array.from(next.querySelectorAll<HTMLAnchorElement>('a')).map((a) => a.getAttribute('href'));
+    expect(links).toEqual([
+      '/app/events/2',
+      '/app/events/2',
+      '/app/events/2/budget',
+      '/app/events/2/guests',
+      '/app/events/2/checklist',
+    ]);
+    const later = root.querySelector('[aria-labelledby="dash-upcoming-title"] li') as HTMLElement;
+    expect(later.textContent).toContain('12');
+    expect(later.textContent).toContain('days to go');
+  });
+
+  it('says the next event is today on its day', async () => {
+    const root = await load([plannedEvent(3, 0)]);
+
+    const next = root.querySelector('[data-next-event]') as HTMLElement;
+    expect(next.textContent).toContain("It's today");
   });
 
   it(`shows at most ${UPCOMING_EVENTS_SHOWN} events and links to the rest`, async () => {

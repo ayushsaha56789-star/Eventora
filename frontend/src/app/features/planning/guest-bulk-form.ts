@@ -45,7 +45,7 @@ interface LineProblem {
       </div>
 
       @if (parsed().length > 0) {
-        <p class="text-sm font-semibold text-ink" aria-live="polite">
+        <p class="text-sm font-medium text-ink" aria-live="polite">
           {{ 'planning.guests.bulk.ready' | evCountKey: parsed().length | translate: { count: parsed().length } }}
         </p>
       }
@@ -53,8 +53,8 @@ interface LineProblem {
         <p [id]="uid + '-error'" class="field-error">{{ 'planning.guests.bulk.tooMany' | translate: { max: max } }}</p>
       }
       @if (problems().length > 0) {
-        <div class="rounded-2xl border border-danger/30 bg-danger-soft px-4 py-3 text-sm" role="alert">
-          <p class="font-bold text-danger">{{ 'planning.guests.bulk.fix' | translate }}</p>
+        <div class="rounded-card border border-danger/30 bg-danger-soft px-4 py-3 text-sm" role="alert">
+          <p class="font-medium text-danger">{{ 'planning.guests.bulk.fix' | translate }}</p>
           <ul class="mt-1 list-disc ps-5 text-ink">
             @for (p of problems(); track p.line) {
               <li>

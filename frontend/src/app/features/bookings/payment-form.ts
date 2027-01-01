@@ -195,8 +195,8 @@ export function kindForAmount(booking: Booking, room: number, amount: number): P
         }
       </div>
 
-      <p class="flex items-start gap-2 rounded-2xl bg-cream px-3 py-2 text-xs text-ink-soft">
-        <svg lucideIcon="info" [size]="14" class="mt-0.5 shrink-0"></svg>
+      <p class="flex items-start gap-2 rounded-card bg-cream px-3 py-2 text-xs text-ink-soft">
+        <svg lucideIcon="info" [size]="16" class="mt-0.5 shrink-0"></svg>
         {{ (refund ? 'bookings.payments.refundNote' : viewer() === 'VENDOR' ? 'bookings.payments.vendorRecordNote' : 'bookings.payments.customerRecordNote') | translate }}
       </p>
 

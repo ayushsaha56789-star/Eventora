@@ -38,10 +38,10 @@ type OpenForm = { kind: 'record'; preset?: PaymentPreset } | { kind: 'refund'; p
     @let d = detail();
     @let vendor = viewer() === 'VENDOR';
     @let open = openForm();
-    <section class="rounded-3xl border border-line bg-surface p-6" aria-labelledby="ev-payments-title">
+    <section class="rounded-card border border-line bg-surface p-6" aria-labelledby="ev-payments-title">
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="ev-payments-title" class="flex items-center gap-2 text-lg font-bold text-ink">
-          <svg lucideIcon="wallet" [size]="20" class="text-brand-700"></svg>
+        <h2 id="ev-payments-title" class="flex items-center gap-2 text-lg font-medium text-ink">
+          <svg lucideIcon="wallet" [size]="18" class="text-ink-mute"></svg>
           {{ 'bookings.payments.title' | translate }}
         </h2>
         @if (canRecord() && open?.kind !== 'record') {
@@ -60,7 +60,7 @@ type OpenForm = { kind: 'record'; preset?: PaymentPreset } | { kind: 'refund'; p
           <svg lucideIcon="badge-indian-rupee" [size]="16" class="mt-0.5 shrink-0 text-brand-700"></svg>
           <span>
             {{ 'bookings.upi.vendorHint' | translate }}
-            <a routerLink="/account" class="font-semibold text-brand-700 underline">{{ 'bookings.upi.vendorHintLink' | translate }}</a>
+            <a routerLink="/account" class="font-medium text-brand-700 underline">{{ 'bookings.upi.vendorHintLink' | translate }}</a>
           </span>
         </p>
       }
@@ -70,15 +70,15 @@ type OpenForm = { kind: 'record'; preset?: PaymentPreset } | { kind: 'refund'; p
           <ev-upi-pay [detail]="d" [payee]="upi" (paid)="openForm.set({ kind: 'record', preset: { amount: $event, method: 'UPI' } })" />
         }
       } @else if (!vendor && canRecord() && d.booking.vendor.demo && room() > 0) {
-        <p class="mt-3 flex items-start gap-2 rounded-2xl bg-cream px-3 py-2 text-sm text-ink-soft">
+        <p class="mt-3 flex items-start gap-2 rounded-card bg-cream px-3 py-2 text-sm text-ink-soft">
           <svg lucideIcon="info" [size]="16" class="mt-0.5 shrink-0"></svg>
           {{ 'bookings.upi.demoVendor' | translate }}
         </p>
       }
 
       @if (open?.kind === 'record') {
-        <div class="mt-5 rounded-2xl border border-brand-200 bg-brand-50/40 p-4 sm:p-5">
-          <h3 class="mb-4 font-bold text-ink">{{ 'bookings.payments.recordTitle' | translate }}</h3>
+        <div class="mt-5 rounded-card border border-brand-200 bg-brand-50/40 p-4 sm:p-5">
+          <h3 class="mb-4 font-medium text-ink">{{ 'bookings.payments.recordTitle' | translate }}</h3>
           <ev-payment-form
             mode="record"
             idPrefix="ev-record"
@@ -102,10 +102,10 @@ type OpenForm = { kind: 'record'; preset?: PaymentPreset } | { kind: 'refund'; p
         <ul class="mt-5 flex flex-col gap-3">
           @for (p of rows(); track p.id) {
             @let isRefund = p.kind === 'REFUND';
-            <li class="rounded-2xl border border-line p-4">
+            <li class="rounded-card border border-line p-4">
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div class="min-w-0">
-                  <p class="font-bold text-ink">
+                  <p class="font-medium text-ink">
                     {{ 'bookings.payments.kind.' + p.kind | translate }}
                     <span class="font-normal text-ink-soft">· {{ 'bookings.payments.method.' + p.method | translate }}</span>
                   </p>
@@ -114,7 +114,7 @@ type OpenForm = { kind: 'record'; preset?: PaymentPreset } | { kind: 'refund'; p
                   </p>
                 </div>
                 <div class="flex flex-col items-end gap-1.5">
-                  <p class="font-display text-xl font-semibold" [class]="isRefund ? 'text-danger' : 'text-ink'">
+                  <p class="font-display text-xl font-semibold tabular-nums" [class]="isRefund ? 'text-danger' : 'text-ink'">
                     {{ isRefund ? '−' : '' }}{{ p.amount | money }}
                   </p>
                   <div class="flex flex-wrap justify-end gap-1.5">
@@ -188,7 +188,7 @@ type OpenForm = { kind: 'record'; preset?: PaymentPreset } | { kind: 'refund'; p
               @if (vendor && canRefund() && p.status === 'CONFIRMED' && !isRefund && p.refundable > 0) {
                 @if (open?.kind === 'refund' && open.paymentId === p.id) {
                   <div class="mt-4 border-t border-line pt-4">
-                    <h3 class="mb-3 font-bold text-ink">{{ 'bookings.payments.refundTitle' | translate: { amount: (p.amount | money) } }}</h3>
+                    <h3 class="mb-3 font-medium text-ink">{{ 'bookings.payments.refundTitle' | translate: { amount: (p.amount | money) } }}</h3>
                     <ev-payment-form
                       mode="refund"
                       [idPrefix]="'ev-refund-' + p.id"

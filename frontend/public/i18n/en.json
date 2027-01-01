@@ -968,7 +968,7 @@
       "estimate": "Estimate a budget",
       "estimateBody": "See a typical split across services.",
       "toolsTitle": "Your planning space",
-      "toolsLead": "Your events and bookings are ready to use. The others are on the way.",
+      "toolsLead": "Every planning tool is ready. Budget, guests and the checklist open from each event.",
       "tools": {
         "myEvents": "Create events with a date, city, guest count and budget.",
         "bookings": "Send booking requests and track vendor replies.",
@@ -984,7 +984,14 @@
       "upcomingFailed": "We couldn't load your events.",
       "moreEvents": "See all {{count}} more",
       "noUpcoming": "No events coming up yet. Create one to start booking vendors for it.",
-      "upcomingLoading": "Loading your events…"
+      "upcomingLoading": "Loading your events…",
+      "next": {
+        "label": "Next up",
+        "days": "days to go",
+        "day": "day to go",
+        "today": "It's today",
+        "open": "Open plan"
+      }
     },
     "vendor": {
       "title": "Vendor dashboard",
@@ -1586,7 +1593,7 @@
       "cancelSubmit": "Yes, cancel booking",
       "cancelledNotice": "Booking {{ref}} cancelled.",
       "complete": "Mark as completed",
-      "completedNotice": "Booking {{ref}} marked as completed. Nice work!",
+      "completedNotice": "Booking {{ref}} is marked as completed.",
       "confirm": "Confirm booking",
       "confirmHint": "Confirming holds this time on your calendar. Other requests that clash with it can't be confirmed.",
       "confirmedNotice": "Booking {{ref}} confirmed. The date is now held.",
@@ -1595,7 +1602,8 @@
       "reject": "Decline request",
       "rejectReason": "Why can't you take this booking?",
       "rejectSubmit": "Yes, decline request",
-      "rejectedNotice": "Request {{ref}} declined."
+      "rejectedNotice": "Request {{ref}} declined.",
+      "completedNote": "Booking {{ref}} is marked as completed."
     },
     "allDay": "All day",
     "card": {
@@ -1623,8 +1631,8 @@
           "REQUESTED": "Waiting for {{vendor}} to reply. They can accept your request or send you a quotation. Nothing is booked yet.",
           "QUOTATION_SENT": "{{vendor}} sent you a quotation. Take a look below and accept or decline it before it expires.",
           "ACCEPTED": "The price is agreed. Next, {{vendor}} confirms the booking. Your date isn't held until they do.",
-          "CONFIRMED": "You're booked! {{vendor}} has confirmed your date. Sort out the details in messages, and keep a record here of any payment you make to them.",
-          "COMPLETED": "All done! {{vendor}} marked this booking as completed. Hope the celebration was a hit.",
+          "CONFIRMED": "You're booked. {{vendor}} has confirmed your date. Sort out the details in messages, and keep a record here of any payment you make to them.",
+          "COMPLETED": "{{vendor}} marked this booking as completed. We hope the celebration went well.",
           "CANCELLED": "This booking is cancelled and won't go ahead. Payments already recorded stay on record.",
           "REJECTED": "This request didn't go ahead. You can still ask another vendor for this event."
         },
@@ -1633,7 +1641,7 @@
           "QUOTATION_SENT": "Your quotation is with {{customer}}. They can accept or decline it, and you can send a revised one meanwhile.",
           "ACCEPTED": "The price is agreed with {{customer}}. Confirm the booking to hold the date for them.",
           "CONFIRMED": "You're booked for {{customer}}'s event. Mark it as completed once the job is done, and keep payment records up to date.",
-          "COMPLETED": "Nice work! This booking is completed. You can still record any payment that's due.",
+          "COMPLETED": "This booking is completed. You can still record any payment that's due.",
           "CANCELLED": "This booking is cancelled. If {{customer}} paid you anything, record any refund you give in the payments section.",
           "REJECTED": "This request is closed. Nothing more to do here."
         }
@@ -1647,7 +1655,27 @@
       "refresh": "Refresh",
       "summaryTitle": "Booking details",
       "viewEvent": "View event",
-      "viewVendor": "View vendor"
+      "viewVendor": "View vendor",
+      "step": {
+        "CUSTOMER": {
+          "REQUESTED": "Waiting for {{vendor}} to reply. They can accept your request or send you a quotation. Nothing is booked yet.",
+          "QUOTATION_SENT": "{{vendor}} sent you a quotation. Take a look below and accept or decline it before it expires.",
+          "ACCEPTED": "The price is agreed. Next, {{vendor}} confirms the booking. Your date isn't held until they do.",
+          "CONFIRMED": "You're booked. {{vendor}} has confirmed your date. Sort out the details in messages, and keep a record here of any payment you make to them.",
+          "COMPLETED": "{{vendor}} marked this booking as completed. We hope the celebration went well.",
+          "CANCELLED": "This booking is cancelled and won't go ahead. Payments already recorded stay on record.",
+          "REJECTED": "This request didn't go ahead. You can still ask another vendor for this event."
+        },
+        "VENDOR": {
+          "REQUESTED": "{{customer}} is waiting for your reply. Send a quotation, accept the request if it has an estimate, or decline it.",
+          "QUOTATION_SENT": "Your quotation is with {{customer}}. They can accept or decline it, and you can send a revised one meanwhile.",
+          "ACCEPTED": "The price is agreed with {{customer}}. Confirm the booking to hold the date for them.",
+          "CONFIRMED": "You're booked for {{customer}}'s event. Mark it as completed once the job is done, and keep payment records up to date.",
+          "COMPLETED": "This booking is completed. You can still record any payment that's due.",
+          "CANCELLED": "This booking is cancelled. If {{customer}} paid you anything, record any refund you give in the payments section.",
+          "REJECTED": "This request is closed. Nothing more to do here."
+        }
+      }
     },
     "fields": {
       "advance": "Advance",

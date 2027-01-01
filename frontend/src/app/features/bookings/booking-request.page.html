@@ -1,5 +1,5 @@
 <div class="container-page pt-6 pb-16">
-  <a [routerLink]="['/vendors', slug()]" class="inline-flex items-center gap-1.5 text-sm font-bold text-brand-700 hover:underline">
+  <a [routerLink]="['/vendors', slug()]" class="inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 hover:underline">
     <svg lucideIcon="arrow-left" [size]="16"></svg>
     {{ 'bookings.request.backToVendor' | translate }}
   </a>
@@ -18,8 +18,8 @@
     <div class="mt-8"><ev-error-state [error]="err" (retry)="reload()" /></div>
   } @else if (ready() && data(); as v) {
     <header class="mt-4 flex flex-col gap-3">
-      <p class="text-sm font-bold tracking-wide text-brand-700 uppercase">{{ 'bookings.request.eyebrow' | translate }}</p>
-      <h1 class="font-display text-3xl leading-tight font-semibold tracking-tight text-ink sm:text-4xl">
+      <p class="text-sm font-medium text-brand-700">{{ 'bookings.request.eyebrow' | translate }}</p>
+      <h1 class="font-display text-3xl leading-tight font-medium tracking-tight text-ink sm:text-4xl">
         {{ 'bookings.request.title' | translate: { vendor: v.businessName } }}
       </h1>
       <div class="flex flex-wrap items-center gap-2">
@@ -28,7 +28,7 @@
         }
         <span class="text-sm text-ink-soft">{{ v.city }}</span>
       </div>
-      <p class="flex max-w-3xl items-start gap-2 rounded-2xl border border-brand-200 bg-brand-50/70 px-4 py-3 text-sm text-ink-soft">
+      <p class="flex max-w-3xl items-start gap-2 rounded-card border border-brand-200 bg-brand-50/70 px-4 py-3 text-sm text-ink-soft">
         <svg lucideIcon="info" [size]="16" class="mt-0.5 shrink-0 text-brand-700"></svg>
         {{ 'bookings.request.howItWorks' | translate }}
       </p>
@@ -63,7 +63,7 @@
                   <p class="mt-1 text-xs font-normal">{{ m }}</p>
                 }
                 @if (err.code === 'DUPLICATE_REQUEST') {
-                  <a routerLink="/app/bookings" class="mt-2 inline-flex font-bold underline">{{ 'bookings.request.seeBookings' | translate }}</a>
+                  <a routerLink="/app/bookings" class="mt-2 inline-flex font-medium underline">{{ 'bookings.request.seeBookings' | translate }}</a>
                 }
               </ev-form-alert>
             </div>
@@ -73,7 +73,7 @@
           <section class="card flex flex-col gap-3 p-5 sm:p-6">
             <div class="flex flex-wrap items-baseline justify-between gap-2">
               <label for="ev-req-event" class="field-label">{{ 'bookings.request.event' | translate }}</label>
-              <a routerLink="/app/events/new" [queryParams]="newEventLink()" class="text-sm font-bold text-brand-700 hover:underline">
+              <a routerLink="/app/events/new" [queryParams]="newEventLink()" class="text-sm font-medium text-brand-700 hover:underline">
                 {{ 'bookings.request.newEvent' | translate }}
               </a>
             </div>
@@ -132,10 +132,10 @@
           <fieldset class="card flex flex-col gap-3 p-5 sm:p-6">
             <legend class="field-label float-left mb-1 w-full">{{ 'bookings.request.when' | translate }}</legend>
             @let ev = selectedEvent();
-            <label class="flex cursor-pointer items-start gap-3 rounded-2xl border border-line p-3 has-checked:border-brand-500 has-checked:bg-brand-50">
+            <label class="flex cursor-pointer items-start gap-3 rounded-card border border-line p-3 has-checked:border-brand-500 has-checked:bg-brand-50">
               <input type="radio" class="mt-1 accent-brand-600" formControlName="timing" value="event" />
               <span class="text-sm">
-                <span class="block font-bold text-ink">{{ 'bookings.request.eventTimes' | translate }}</span>
+                <span class="block font-medium text-ink">{{ 'bookings.request.eventTimes' | translate }}</span>
                 <span class="text-ink-soft">
                   @if (ev) {
                     {{ ev.eventDate | evDate: 'long' }} ·
@@ -150,10 +150,10 @@
                 </span>
               </span>
             </label>
-            <label class="flex cursor-pointer items-start gap-3 rounded-2xl border border-line p-3 has-checked:border-brand-500 has-checked:bg-brand-50">
+            <label class="flex cursor-pointer items-start gap-3 rounded-card border border-line p-3 has-checked:border-brand-500 has-checked:bg-brand-50">
               <input type="radio" class="mt-1 accent-brand-600" formControlName="timing" value="custom" />
               <span class="text-sm">
-                <span class="block font-bold text-ink">{{ 'bookings.request.customTimes' | translate }}</span>
+                <span class="block font-medium text-ink">{{ 'bookings.request.customTimes' | translate }}</span>
                 <span class="text-ink-soft">{{ 'bookings.request.customTimesHint' | translate }}</span>
               </span>
             </label>
@@ -274,19 +274,19 @@
 
         <aside class="flex flex-col gap-5">
           <section class="card p-5 sm:p-6" aria-labelledby="ev-req-estimate-title">
-            <h2 id="ev-req-estimate-title" class="flex items-center gap-2 font-bold text-ink">
-              <svg lucideIcon="receipt" [size]="18" class="text-brand-700"></svg>
+            <h2 id="ev-req-estimate-title" class="flex items-center gap-2 font-medium text-ink">
+              <svg lucideIcon="receipt" [size]="18" class="text-ink-mute"></svg>
               {{ 'bookings.request.estimateTitle' | translate }}
             </h2>
             @if (selectedPackage(); as p) {
               @if (estimate() !== null) {
-                <p class="mt-3 text-3xl font-extrabold tracking-tight text-ink">{{ estimate() | money }}</p>
+                <p class="mt-3 text-3xl font-semibold tabular-nums tracking-tight text-ink">{{ estimate() | money }}</p>
                 <p class="mt-1 text-sm text-ink-soft">{{ p.name }} · {{ p.price | price: p.priceUnit }}</p>
               } @else if (estimateMissingKey(); as key) {
                 <p class="mt-3 text-sm text-ink-soft">{{ key | translate }}</p>
               }
               <p class="mt-3 flex items-start gap-2 text-xs text-ink-mute">
-                <svg lucideIcon="info" [size]="14" class="mt-0.5 shrink-0"></svg>
+                <svg lucideIcon="info" [size]="16" class="mt-0.5 shrink-0"></svg>
                 {{ (p.demo ? 'bookings.request.estimateNoteSample' : 'bookings.request.estimateNote') | translate }}
               </p>
             } @else {
@@ -295,8 +295,8 @@
           </section>
 
           <section class="card p-5 sm:p-6" aria-labelledby="ev-req-calendar-title">
-            <h2 id="ev-req-calendar-title" class="flex items-center gap-2 font-bold text-ink">
-              <svg lucideIcon="calendar-check" [size]="18" class="text-brand-700"></svg>
+            <h2 id="ev-req-calendar-title" class="flex items-center gap-2 font-medium text-ink">
+              <svg lucideIcon="calendar-check" [size]="18" class="text-ink-mute"></svg>
               {{ 'bookings.request.calendarTitle' | translate }}
             </h2>
             <p class="mt-1 text-xs text-ink-mute">{{ 'bookings.request.calendarLead' | translate }}</p>

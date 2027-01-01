@@ -55,9 +55,9 @@ type CategoryForm = FormGroup<{
         }
       </div>
 
-      <div class="flex flex-col gap-3 rounded-2xl border border-line bg-lavender p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div class="flex flex-col gap-3 rounded-card border border-line bg-brand-50 p-4 sm:flex-row sm:items-center sm:justify-between">
         <p class="text-sm text-ink-soft">
-          <span class="font-semibold text-ink">{{ 'planning.budget.plan.suggestTitle' | translate }}</span>
+          <span class="font-medium text-ink">{{ 'planning.budget.plan.suggestTitle' | translate }}</span>
           {{ 'planning.budget.plan.suggestBody' | translate }}
         </p>
         <button type="button" class="btn btn-secondary btn-sm shrink-0" (click)="useSuggestion()" [disabled]="suggesting()">
@@ -76,15 +76,15 @@ type CategoryForm = FormGroup<{
       <fieldset>
         <legend class="field-label">{{ 'planning.budget.plan.categories' | translate }}</legend>
         @if (rows.length === 0) {
-          <p class="rounded-2xl border border-dashed border-line p-4 text-sm text-ink-soft">
+          <p class="rounded-card border border-dashed border-line p-4 text-sm text-ink-soft">
             {{ 'planning.budget.plan.noCategories' | translate }}
           </p>
         }
         <ul class="flex flex-col gap-3" formArrayName="categories">
           @for (row of rows.controls; track row; let i = $index) {
-            <li [formGroupName]="i" class="grid gap-3 rounded-2xl border border-line p-3 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1.2fr)_minmax(0,1fr)_auto] sm:items-start">
+            <li [formGroupName]="i" class="grid gap-3 rounded-card border border-line p-3 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1.2fr)_minmax(0,1fr)_auto] sm:items-start">
               <div>
-                <label [for]="'cat-name-' + i" class="sr-only sm:not-sr-only sm:mb-1 sm:block sm:text-xs sm:font-bold sm:text-ink-mute">
+                <label [for]="'cat-name-' + i" class="sr-only sm:not-sr-only sm:mb-1 sm:block sm:text-sm sm:font-medium sm:text-ink-mute">
                   {{ 'planning.budget.plan.name' | translate }}
                 </label>
                 <input
@@ -101,7 +101,7 @@ type CategoryForm = FormGroup<{
                 }
               </div>
               <div>
-                <label [for]="'cat-service-' + i" class="sr-only sm:not-sr-only sm:mb-1 sm:block sm:text-xs sm:font-bold sm:text-ink-mute">
+                <label [for]="'cat-service-' + i" class="sr-only sm:not-sr-only sm:mb-1 sm:block sm:text-sm sm:font-medium sm:text-ink-mute">
                   {{ 'planning.budget.plan.service' | translate }}
                 </label>
                 <select
@@ -121,7 +121,7 @@ type CategoryForm = FormGroup<{
                 }
               </div>
               <div>
-                <label [for]="'cat-amount-' + i" class="sr-only sm:not-sr-only sm:mb-1 sm:block sm:text-xs sm:font-bold sm:text-ink-mute">
+                <label [for]="'cat-amount-' + i" class="sr-only sm:not-sr-only sm:mb-1 sm:block sm:text-sm sm:font-medium sm:text-ink-mute">
                   {{ 'planning.budget.plan.allocated' | translate }}
                 </label>
                 <input
@@ -156,7 +156,7 @@ type CategoryForm = FormGroup<{
             <svg lucideIcon="plus" [size]="16"></svg>
             {{ 'planning.budget.plan.addCategory' | translate }}
           </button>
-          <p class="text-sm" [class]="overAllocated() ? 'font-semibold text-danger' : 'text-ink-soft'" aria-live="polite">
+          <p class="text-sm" [class]="overAllocated() ? 'font-medium text-danger' : 'text-ink-soft'" aria-live="polite">
             @if (total() !== null) {
               {{ 'planning.budget.plan.sharedOut' | translate: { allocated: (allocatedSum() | money), total: (total() | money) } }}
             } @else {

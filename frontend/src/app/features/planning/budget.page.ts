@@ -17,7 +17,7 @@ import { DemoBadge } from '../../shared/ui/demo-badge';
 import { PendingFeature } from '../../shared/ui/pending-feature';
 import { EmptyState, ErrorState, FormAlert } from '../../shared/ui/status-blocks';
 import { BudgetPlanForm } from './budget-plan-form';
-import { alertMessage, alertTone, barWidth, budgetNameKey } from './budget-helpers';
+import { alertMessage, alertTone, barWidth, budgetNameKey, budgetSplit } from './budget-helpers';
 import { ExpenseForm } from './expense-form';
 import { PlanningHeader, parseEventId } from './planning-header';
 
@@ -127,6 +127,7 @@ export class BudgetPage {
   protected readonly pageError = signal<ApiError | null>(null);
 
   protected barWidth = barWidth;
+  protected split = budgetSplit;
   protected budgetNameKey = budgetNameKey;
 
   protected barClass(usedPercent: number | null, over: boolean): string {

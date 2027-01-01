@@ -80,7 +80,7 @@ export class ActionRunner {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let err = error();
-    <div role="alert" class="flex flex-wrap items-start gap-3 rounded-2xl border border-danger/40 bg-danger-soft px-4 py-3 text-sm text-danger">
+    <div role="alert" class="flex flex-wrap items-start gap-3 rounded-card border border-danger/40 bg-danger-soft px-4 py-3 text-sm text-danger">
       <svg lucideIcon="circle-exclamation-point" [size]="18" class="mt-0.5 shrink-0"></svg>
       <p class="min-w-0 flex-1 font-medium">
         {{ err.i18nKey | translate: { fallback: err.message } }}

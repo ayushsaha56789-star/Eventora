@@ -65,8 +65,8 @@ type PendingFocus = { kind: 'thread' } | { kind: 'item'; id: number };
     >
       @if (inbox.hasValue() && conversations().length > 0) {
         <p
-          class="inline-flex items-center gap-2 self-start rounded-full px-4 py-2 text-sm font-bold shadow-card sm:self-auto"
-          [class]="totalUnread() > 0 ? 'bg-linear-to-r from-brand-600 to-accent-600 text-white' : 'bg-success-soft text-success'"
+          class="inline-flex items-center gap-2 self-start rounded-full px-3.5 py-1.5 text-sm font-medium sm:self-auto"
+          [class]="totalUnread() > 0 ? 'bg-brand-600 text-white' : 'bg-success-soft text-success'"
           aria-live="polite"
         >
           <svg [lucideIcon]="totalUnread() > 0 ? 'bell-dot' : 'check-check'" [size]="16"></svg>
@@ -99,12 +99,12 @@ type PendingFocus = { kind: 'thread' } | { kind: 'item'; id: number };
           </ev-empty-state>
         </div>
       } @else {
-        <div class="mt-6 grid gap-6 lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start">
+        <div class="mt-6 grid gap-6 lg:grid-cols-[24rem_minmax(0,1fr)] lg:items-start">
           <section [class]="selectedId() !== null ? 'hidden lg:block' : 'block'" aria-labelledby="ev-conversations-title">
             <div class="card overflow-hidden lg:sticky lg:top-24">
-              <div class="border-b border-line bg-linear-to-br from-lavender via-blush/50 to-peach/50 p-4">
-                <h2 id="ev-conversations-title" class="flex items-center gap-2 font-display text-lg font-semibold text-ink">
-                  <svg lucideIcon="messages-square" [size]="20" class="text-brand-700"></svg>
+              <div class="border-b border-line p-4">
+                <h2 id="ev-conversations-title" class="flex items-center gap-2 font-display text-lg font-medium text-ink">
+                  <svg lucideIcon="messages-square" [size]="18" class="text-ink-mute"></svg>
                   {{ 'messages.conversations' | translate }}
                 </h2>
                 <div class="relative mt-3">
@@ -113,7 +113,7 @@ type PendingFocus = { kind: 'thread' } | { kind: 'item'; id: number };
                   <input
                     id="ev-conversation-search"
                     type="search"
-                    class="input pr-10 pl-10"
+                    class="input pr-10 pl-10 lg:text-sm"
                     autocomplete="off"
                     [value]="query()"
                     [placeholder]="(vendor ? 'messages.searchPlaceholderVendor' : 'messages.searchPlaceholderCustomer') | translate"
@@ -128,11 +128,11 @@ type PendingFocus = { kind: 'thread' } | { kind: 'item'; id: number };
                       [attr.aria-label]="'messages.clearSearch' | translate"
                       (click)="clearSearch()"
                     >
-                      <svg lucideIcon="x" [size]="14"></svg>
+                      <svg lucideIcon="x" [size]="16"></svg>
                     </button>
                   }
                 </div>
-                <p id="ev-conversation-count" class="mt-2 text-xs font-semibold text-ink-soft" aria-live="polite">
+                <p id="ev-conversation-count" class="mt-2 text-xs font-medium text-ink-soft" aria-live="polite">
                   @if (filtered().length === 0) {
                     {{ 'messages.noMatch' | translate: { query: query().trim() } }}
                   } @else {
@@ -155,27 +155,27 @@ type PendingFocus = { kind: 'thread' } | { kind: 'item'; id: number };
                         [replaceUrl]="true"
                         [attr.data-conversation]="b.id"
                         [attr.aria-current]="current ? 'true' : null"
-                        class="group flex items-start gap-3 rounded-2xl p-3 transition-colors"
-                        [class]="current ? 'bg-lavender ring-1 ring-brand-300' : 'hover:bg-brand-50'"
+                        class="group flex items-start gap-3 rounded-card p-3 transition-colors"
+                        [class]="current ? 'bg-brand-50 ring-1 ring-brand-300' : 'hover:bg-brand-50'"
                         (click)="onOpen()"
                       >
                         <span
-                          class="grid size-11 shrink-0 place-items-center rounded-2xl bg-linear-to-br text-sm font-extrabold text-white shadow-card"
+                          class="grid size-11 shrink-0 place-items-center rounded-full text-sm font-medium"
                           [class]="tone(b.id)"
                           aria-hidden="true"
                           >{{ initials(name) }}</span
                         >
                         <span class="min-w-0 flex-1">
                           <span class="flex items-baseline justify-between gap-2">
-                            <span class="truncate text-ink" [class]="unread > 0 ? 'font-extrabold' : 'font-bold'">{{ name }}</span>
-                            <span class="shrink-0 text-[11px] text-ink-mute">{{ b.updatedAt | evDateTime: 'relative' }}</span>
+                            <span class="truncate text-ink" [class]="unread > 0 ? 'font-medium' : 'font-normal'">{{ name }}</span>
+                            <span class="shrink-0 text-xs text-ink-mute">{{ b.updatedAt | evDateTime: 'relative' }}</span>
                           </span>
                           <span class="block truncate text-sm text-ink-soft">{{ b.event.title }} · {{ b.date | evDate: 'short' }}</span>
                           <span class="mt-1.5 flex flex-wrap items-center gap-1.5">
                             <ev-booking-status [status]="b.status" />
                             @if (unread > 0) {
-                              <span class="badge bg-accent-600 text-white">
-                                <svg lucideIcon="bell-dot" [size]="12"></svg>
+                              <span class="badge bg-brand-600 text-white">
+                                <svg lucideIcon="bell-dot" [size]="16"></svg>
                                 {{ 'messages.unread' | translate: { count: unread } }}
                               </span>
                             }
@@ -190,7 +190,7 @@ type PendingFocus = { kind: 'thread' } | { kind: 'item'; id: number };
                 </ul>
               } @else {
                 <div class="flex flex-col items-center gap-2 px-4 py-8 text-center text-sm text-ink-soft">
-                  <svg lucideIcon="search" [size]="22" class="text-ink-mute"></svg>
+                  <svg lucideIcon="search" [size]="18" class="text-ink-mute"></svg>
                   <button type="button" class="btn btn-ghost btn-sm" (click)="clearSearch()">
                     {{ 'messages.clearSearch' | translate }}
                   </button>
@@ -199,10 +199,10 @@ type PendingFocus = { kind: 'thread' } | { kind: 'item'; id: number };
 
               @if (inbox.value().totalItems > inbox.value().items.length) {
                 <p class="flex items-start gap-2 border-t border-line px-4 py-3 text-xs text-ink-mute">
-                  <svg lucideIcon="info" [size]="14" class="mt-0.5 shrink-0"></svg>
+                  <svg lucideIcon="info" [size]="16" class="mt-0.5 shrink-0"></svg>
                   <span>
                     {{ 'messages.more' | translate: { count: inbox.value().items.length } }}
-                    <a [routerLink]="vendor ? '/vendor/bookings' : '/app/bookings'" class="font-bold text-brand-700 underline underline-offset-2">
+                    <a [routerLink]="vendor ? '/vendor/bookings' : '/app/bookings'" class="font-medium text-brand-700 underline underline-offset-2">
                       {{ 'messages.allBookings' | translate }}
                     </a>
                   </span>
@@ -214,12 +214,8 @@ type PendingFocus = { kind: 'thread' } | { kind: 'item'; id: number };
           <section [class]="selectedId() !== null ? 'block' : 'hidden lg:block'" [attr.aria-label]="'messages.threadRegion' | translate">
             @for (b of threadList(); track b.id) {
               @let name = nameOf(b);
-              <div class="card animate-pop-in relative overflow-hidden p-4 sm:p-5">
-                <div
-                  class="pointer-events-none absolute -top-16 -right-16 size-44 rounded-full bg-linear-to-br from-brand-200/60 to-accent-200/50 blur-3xl"
-                  aria-hidden="true"
-                ></div>
-                <div class="relative flex flex-wrap items-center gap-3 sm:gap-4">
+              <div class="card p-4 sm:p-5">
+                <div class="flex flex-wrap items-center gap-3 sm:gap-4">
                   <a
                     routerLink="."
                     [queryParams]="{ booking: null }"
@@ -229,22 +225,22 @@ type PendingFocus = { kind: 'thread' } | { kind: 'item'; id: number };
                     [attr.aria-label]="'messages.back' | translate"
                     (click)="onBack(b.id)"
                   >
-                    <svg lucideIcon="arrow-left" [size]="20"></svg>
+                    <svg lucideIcon="arrow-left" [size]="18"></svg>
                   </a>
                   <span
-                    class="grid size-12 shrink-0 place-items-center rounded-2xl bg-linear-to-br text-base font-extrabold text-white shadow-pop-sm"
+                    class="grid size-12 shrink-0 place-items-center rounded-full text-base font-medium"
                     [class]="tone(b.id)"
                     aria-hidden="true"
                     >{{ initials(name) }}</span
                   >
                   <div class="min-w-0 flex-1">
-                    <h2 id="ev-thread-title" tabindex="-1" class="truncate font-display text-xl font-semibold text-ink outline-none">
+                    <h2 id="ev-thread-title" tabindex="-1" class="truncate font-display text-xl font-medium text-ink outline-none">
                       {{ name }}
                     </h2>
                     <p class="truncate text-sm text-ink-soft">{{ b.event.title }} · {{ b.date | evDate }}</p>
                     <p class="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-ink-mute">
                       <ev-booking-status [status]="b.status" />
-                      <span class="font-semibold">{{ b.bookingRef }}</span>
+                      <span class="font-medium">{{ b.bookingRef }}</span>
                       @if (b.demo) {
                         <ev-demo-badge />
                       }
@@ -257,7 +253,7 @@ type PendingFocus = { kind: 'thread' } | { kind: 'item'; id: number };
                 </div>
               </div>
               @if (!canSend(b)) {
-                <p class="mt-3 flex items-start gap-2 rounded-2xl bg-cream px-4 py-3 text-sm text-ink-soft">
+                <p class="mt-3 flex items-start gap-2 rounded-card bg-cream px-4 py-3 text-sm text-ink-soft">
                   <svg lucideIcon="lock" [size]="16" class="mt-0.5 shrink-0 text-ink-mute"></svg>
                   {{ 'messages.readOnly' | translate }}
                 </p>
@@ -267,13 +263,12 @@ type PendingFocus = { kind: 'thread' } | { kind: 'item'; id: number };
               </div>
             } @empty {
               @if (selectedId() === null) {
-                <div class="card relative flex min-h-80 flex-col items-center justify-center gap-3 overflow-hidden p-8 text-center">
-                  <div class="pointer-events-none absolute inset-0 bg-linear-to-br from-lavender via-blush/40 to-peach/40" aria-hidden="true"></div>
-                  <span class="relative grid size-16 place-items-center rounded-3xl bg-surface text-brand-700 shadow-pop-sm motion-safe:animate-float" aria-hidden="true">
-                    <svg lucideIcon="message-circle" [size]="30"></svg>
+                <div class="card flex min-h-80 flex-col items-center justify-center gap-3 p-8 text-center">
+                  <span class="grid size-12 place-items-center rounded-full bg-brand-50 text-brand-700" aria-hidden="true">
+                    <svg lucideIcon="message-circle" [size]="18"></svg>
                   </span>
-                  <h2 class="relative font-display text-xl font-semibold text-ink">{{ 'messages.pickTitle' | translate }}</h2>
-                  <p class="relative max-w-sm text-sm text-ink-soft">{{ 'messages.pickBody' | translate }}</p>
+                  <h2 class="font-display text-lg font-medium text-ink">{{ 'messages.pickTitle' | translate }}</h2>
+                  <p class="max-w-sm text-sm text-ink-soft">{{ 'messages.pickBody' | translate }}</p>
                 </div>
               } @else if (threadError(); as err) {
                 <a
@@ -306,7 +301,7 @@ type PendingFocus = { kind: 'thread' } | { kind: 'item'; id: number };
         </div>
       }
     } @else {
-      <div class="mt-6 grid gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]" role="status" [attr.aria-label]="'messages.loading' | translate">
+      <div class="mt-6 grid gap-6 lg:grid-cols-[24rem_minmax(0,1fr)]" role="status" [attr.aria-label]="'messages.loading' | translate">
         <div class="flex flex-col gap-2">
           <div class="skeleton h-28"></div>
           <div class="skeleton h-20"></div>

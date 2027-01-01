@@ -86,9 +86,9 @@ export function drawQr(factory: QrFactory, text: string): QrDrawing {
     @let p = payee();
     @let link = payLink();
     @let amountMsg = message();
-    <section class="mt-5 rounded-2xl border border-brand-200 bg-brand-50/40 p-4 sm:p-5" aria-labelledby="ev-upi-title">
-      <h3 id="ev-upi-title" class="flex items-center gap-2 font-bold text-ink">
-        <svg lucideIcon="badge-indian-rupee" [size]="18" class="text-brand-700"></svg>
+    <section class="mt-5 rounded-card border border-brand-200 bg-brand-50/40 p-4 sm:p-5" aria-labelledby="ev-upi-title">
+      <h3 id="ev-upi-title" class="flex items-center gap-2 font-medium text-ink">
+        <svg lucideIcon="badge-indian-rupee" [size]="18" class="text-ink-mute"></svg>
         {{ 'bookings.upi.title' | translate }}
       </h3>
       <p class="mt-1 text-sm text-ink-soft">{{ 'bookings.upi.lead' | translate: { name: p.payeeName } }}</p>
@@ -121,7 +121,7 @@ export function drawQr(factory: QrFactory, text: string): QrDrawing {
             <div class="mt-0.5 flex flex-wrap items-center gap-2">
               <span class="font-mono text-sm break-all text-ink select-all" data-upi-id>{{ p.upiId }}</span>
               <button type="button" class="btn btn-ghost btn-sm" (click)="copyId()">
-                <svg lucideIcon="copy" [size]="14"></svg>
+                <svg lucideIcon="copy" [size]="16"></svg>
                 {{ 'bookings.upi.copy' | translate }}
               </button>
             </div>
@@ -151,7 +151,7 @@ export function drawQr(factory: QrFactory, text: string): QrDrawing {
           @if (qr(); as code) {
             <svg
               role="img"
-              class="h-44 w-44 rounded-xl border border-line"
+              class="h-44 w-44 rounded-control border border-line"
               shape-rendering="crispEdges"
               [attr.viewBox]="'0 0 ' + (code.size + quiet * 2) + ' ' + (code.size + quiet * 2)"
               [attr.aria-label]="'bookings.upi.qrLabel' | translate: { name: p.payeeName, amount: (payable() | money) }"
@@ -161,7 +161,7 @@ export function drawQr(factory: QrFactory, text: string): QrDrawing {
               <path [attr.d]="code.path" [attr.transform]="'translate(' + quiet + ' ' + quiet + ')'" fill="#000000" />
             </svg>
           } @else {
-            <div class="flex h-44 w-44 items-center justify-center rounded-xl border border-dashed border-line bg-surface p-3 text-center text-xs text-ink-mute">
+            <div class="flex h-44 w-44 items-center justify-center rounded-control border border-dashed border-line bg-surface p-3 text-center text-xs text-ink-mute">
               {{ (!link ? 'bookings.upi.qrNeedsAmount' : qrFailed() ? 'bookings.upi.qrFailed' : 'bookings.upi.qrLoading') | translate }}
             </div>
           }
@@ -169,12 +169,12 @@ export function drawQr(factory: QrFactory, text: string): QrDrawing {
         </figure>
       </div>
 
-      <p class="mt-4 flex items-start gap-2 rounded-2xl bg-warning-soft px-3 py-2 text-xs text-ink">
-        <svg lucideIcon="circle-exclamation-point" [size]="14" class="mt-0.5 shrink-0 text-warning"></svg>
+      <p class="mt-4 flex items-start gap-2 rounded-card bg-warning-soft px-3 py-2 text-xs text-ink">
+        <svg lucideIcon="circle-exclamation-point" [size]="16" class="mt-0.5 shrink-0 text-warning"></svg>
         {{ 'bookings.upi.checkName' | translate: { name: p.payeeName } }}
       </p>
-      <p class="mt-2 flex items-start gap-2 rounded-2xl bg-cream px-3 py-2 text-xs text-ink-soft">
-        <svg lucideIcon="info" [size]="14" class="mt-0.5 shrink-0"></svg>
+      <p class="mt-2 flex items-start gap-2 rounded-card bg-cream px-3 py-2 text-xs text-ink-soft">
+        <svg lucideIcon="info" [size]="16" class="mt-0.5 shrink-0"></svg>
         {{ 'bookings.upi.honest' | translate }}
       </p>
     </section>
