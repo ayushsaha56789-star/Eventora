@@ -129,7 +129,7 @@ export function mapBoxes(vendors: readonly Pick<VendorCard, 'city'>[]): MapBox[]
               <svg lucideIcon="map-pin" [size]="15"></svg>
               {{ 'map.results.city' | evCountKey: g.count | translate: { city: g.city, count: g.count } }}
               @if (!g.centre) {
-                <span class="text-xs opacity-75">· {{ 'map.where.notOnMap' | translate }}</span>
+                <span class="text-xs">· {{ 'map.where.notOnMap' | translate }}</span>
               }
             </button>
           </li>

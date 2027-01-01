@@ -87,7 +87,7 @@ const DEMO_PASSWORD = 'Demo@12345';
             />
             <button
               type="button"
-              class="absolute top-1/2 right-1.5 grid size-9 -translate-y-1/2 place-items-center rounded-full text-ink-soft hover:bg-lavender"
+              class="absolute top-1/2 right-1.5 grid size-9 -translate-y-1/2 place-items-center rounded-full text-ink-soft hover:bg-raised"
               [attr.aria-label]="(showPassword() ? 'auth.hidePassword' : 'auth.showPassword') | translate"
               [attr.aria-pressed]="showPassword()"
               (click)="showPassword.set(!showPassword())"
@@ -109,7 +109,7 @@ const DEMO_PASSWORD = 'Demo@12345';
             aria-describedby="login-remember-hint"
           />
           <span>
-            <span class="block text-sm font-semibold text-ink">{{ 'auth.login.remember' | translate }}</span>
+            <span class="block text-sm font-medium text-ink">{{ 'auth.login.remember' | translate }}</span>
             <span id="login-remember-hint" class="block text-sm text-ink-soft">{{ 'auth.login.rememberHint' | translate }}</span>
           </span>
         </label>
@@ -127,20 +127,20 @@ const DEMO_PASSWORD = 'Demo@12345';
 
       <p class="mt-6 text-center text-ink-soft">
         {{ 'auth.login.noAccount' | translate }}
-        <a routerLink="/register" [queryParams]="returnQuery()" class="font-bold text-brand-700 underline-offset-4 hover:underline">{{
+        <a routerLink="/register" [queryParams]="returnQuery()" class="font-medium text-brand-700 underline-offset-4 hover:underline">{{
           'auth.login.createOne' | translate
         }}</a>
       </p>
 
       @if (showDemoAccounts) {
-        <details class="mt-8 rounded-3xl border-2 border-dashed border-edge/40 bg-peach/50 p-5">
-          <summary class="cursor-pointer font-bold text-ink">{{ 'auth.demo.title' | translate }}</summary>
+        <details class="mt-8 rounded-card border border-dashed border-line bg-raised p-5">
+          <summary class="cursor-pointer font-medium text-ink">{{ 'auth.demo.title' | translate }}</summary>
           <p class="mt-2 text-sm text-ink-soft">{{ 'auth.demo.body' | translate }}</p>
           <ul class="mt-4 flex flex-col gap-2">
             @for (account of demoAccounts; track account.email) {
-              <li class="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-surface px-4 py-2.5">
+              <li class="flex flex-wrap items-center justify-between gap-2 rounded-control bg-surface px-4 py-2.5">
                 <span class="text-sm">
-                  <span class="font-bold text-ink">{{ account.roleKey | translate }}</span>
+                  <span class="font-medium text-ink">{{ account.roleKey | translate }}</span>
                   <span class="block text-ink-mute">{{ account.email }}</span>
                 </span>
                 <button type="button" class="btn btn-sm btn-secondary" (click)="useDemo(account.email)">

@@ -38,7 +38,10 @@ describe('AuthShell', () => {
     expect(new Set(AUTH_WALL.flat().map((tile) => tile.word)).size).toBeGreaterThanOrEqual(10);
     expect(images.every((src) => src?.startsWith('/images/events/thumbs/'))).toBe(true);
     expect(wall!.querySelectorAll('video')).toHaveLength(2);
-    expect(wall!.textContent).toContain('Garba night');
+    expect(wall!.textContent).toContain('Birthday bash');
+    // The photos carry no captions of their own: on the wall they would sit under the headline.
+    expect(wall!.querySelectorAll('.wall-tile span')).toHaveLength(0);
+    expect(wall!.textContent).not.toContain('Garba night');
     expect(wall!.textContent).toContain('Why plan with Eventora?');
     // Screen readers get one plain sentence instead of the moving headline.
     expect(el.querySelector('.sr-only')?.textContent).toContain('plan them all in one place');

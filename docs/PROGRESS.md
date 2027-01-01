@@ -589,6 +589,17 @@ The plan for the rest of the backend is in [BACKEND_PLAN.md](BACKEND_PLAN.md): e
 
 ---
 
+## The new look
+
+- [x] **Every page restyled, free of cost** (2027-01-01). The rules are in [DESIGN.md](DESIGN.md), following the unslop method.
+  - Fonts: Plus Jakarta Sans for the interface and Fraunces for titles, with Noto Sans and Noto Serif Devanagari for Hindi. All are under the SIL Open Font License and self-hosted through @fontsource. Icons are lucide (ISC). No paid fonts, images or services.
+  - Quiet surfaces in tinted neutrals, one accent colour, 1px hairlines, three radii (10, 16 and 20px), weights 400 and 500, and sentence case. The calendar leaf (`ev-date-tile`) is the one signature detail. Gradients, glows, blobs, hover lifts and `!` in the interface text are gone.
+  - Order of the work: the shared base; home, sign-in, join, the event guide and 404; RSVP, the planning team, the assistant and the account; vendors, the vendor profile, compare, favourites, reviews and complaints; the vendor studio and admin; bookings, the dashboards, events, messages and planning; and last the sign-in and register forms and the offline and update banners.
+  - Translations: keys only added, never removed or renamed. Values that had a `!` were reworded in place in English and Hindi together.
+  - Checks: axe finds nothing serious on the checked pages in light and dark. Pressed chips no longer fade their counts, which failed contrast. Tests: 555 backend tests, 1,147 frontend unit tests and the 66 browser tests pass.
+
+---
+
 ## Known limitations (current)
 
 - **Staying signed in needs one site.** The refresh cookie is `SameSite=Strict` and goes only to `/api/auth` on the same site, so the frontend and the API must be served from one site (as [DEPLOYMENT.md](DEPLOYMENT.md) describes).

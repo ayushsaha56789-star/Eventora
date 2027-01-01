@@ -13,7 +13,8 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { AutoplayVideoDirective } from '../../shared/directives/autoplay-video.directive';
 import { prefersReducedMotion } from '../../shared/directives/motion';
 
-/** One photo on the moving wall, labelled with an `auth.side.words.*` key. */
+/** One photo on the moving wall. Its `auth.side.words.*` label shows on the small-screen strip only:
+ * on the wall it would sit under the headline. */
 interface WallTile {
   src: string;
   word: string;
@@ -237,11 +238,6 @@ const WIDE_QUERY = '(min-width: 64rem)';
                               decoding="async"
                               class="size-full object-cover"
                             />
-                            <span
-                              class="absolute bottom-2.5 left-2.5 rounded-full bg-night/70 px-2.5 py-1 text-xs font-medium text-white backdrop-blur-sm"
-                            >
-                              {{ 'auth.side.words.' + tile.word | translate }}
-                            </span>
                           </div>
                         </div>
                       }

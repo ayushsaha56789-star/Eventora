@@ -17,11 +17,11 @@ import { AppStatusService } from './app-status.service';
       @if (status.broken()) {
         <div
           data-testid="app-broken"
-          class="pointer-events-auto flex items-start gap-3 rounded-2xl border-2 border-edge bg-danger-soft px-4 py-3 text-sm text-ink shadow-pop-sm"
+          class="pointer-events-auto flex items-start gap-3 rounded-control border border-line bg-danger-soft px-4 py-3 text-sm text-ink shadow-pop-sm"
         >
           <svg lucideIcon="circle-exclamation-point" [size]="18" class="mt-0.5 shrink-0 text-danger"></svg>
           <div class="min-w-0 flex-1">
-            <p class="font-bold">{{ 'pwa.broken.title' | translate }}</p>
+            <p class="font-medium">{{ 'pwa.broken.title' | translate }}</p>
             <p class="text-ink-soft">{{ 'pwa.broken.body' | translate }}</p>
           </div>
           <button type="button" class="btn btn-primary btn-sm shrink-0" (click)="status.reload()">
@@ -31,11 +31,11 @@ import { AppStatusService } from './app-status.service';
       } @else if (status.updateReady()) {
         <div
           data-testid="app-update"
-          class="pointer-events-auto flex items-start gap-3 rounded-2xl border-2 border-edge bg-surface px-4 py-3 text-sm text-ink shadow-pop-sm"
+          class="pointer-events-auto flex items-start gap-3 rounded-control border border-line bg-surface px-4 py-3 text-sm text-ink shadow-pop-sm"
         >
-          <svg lucideIcon="refresh-cw" [size]="18" class="mt-0.5 shrink-0 text-brand-700"></svg>
+          <svg lucideIcon="refresh-cw" [size]="18" class="mt-0.5 shrink-0 text-ink-mute"></svg>
           <div class="min-w-0 flex-1">
-            <p class="font-bold">{{ 'pwa.update.title' | translate }}</p>
+            <p class="font-medium">{{ 'pwa.update.title' | translate }}</p>
             <p class="text-ink-soft">{{ 'pwa.update.body' | translate }}</p>
             <div class="mt-2 flex flex-wrap gap-2">
               <button type="button" class="btn btn-primary btn-sm" (click)="status.reload()">
@@ -51,11 +51,11 @@ import { AppStatusService } from './app-status.service';
       @if (!status.online()) {
         <div
           data-testid="app-offline"
-          class="pointer-events-auto flex items-start gap-3 rounded-2xl border-2 border-edge bg-surface px-4 py-3 text-sm text-ink shadow-pop-sm"
+          class="pointer-events-auto flex items-start gap-3 rounded-control border border-line bg-surface px-4 py-3 text-sm text-ink shadow-pop-sm"
         >
           <svg lucideIcon="wifi-off" [size]="18" class="mt-0.5 shrink-0 text-ink-soft"></svg>
           <div class="min-w-0 flex-1">
-            <p class="font-bold">{{ 'pwa.offline.title' | translate }}</p>
+            <p class="font-medium">{{ 'pwa.offline.title' | translate }}</p>
             <p class="text-ink-soft">{{ 'pwa.offline.body' | translate }}</p>
           </div>
         </div>

@@ -11,12 +11,8 @@
       <div class="grid gap-3 sm:grid-cols-2">
         @for (type of ['CUSTOMER', 'VENDOR']; track type) {
           <label
-            class="flex cursor-pointer items-start gap-3 rounded-3xl border-2 p-4 transition-all has-focus-visible:ring-4 has-focus-visible:ring-brand-300"
-            [class]="
-              accountType() === type
-                ? 'border-edge bg-lavender shadow-pop-sm'
-                : 'border-line bg-surface hover:border-brand-400'
-            "
+            class="flex cursor-pointer items-start gap-3 rounded-card border p-4 transition-colors duration-150 ease-out has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-600"
+            [class]="accountType() === type ? 'border-brand-600 bg-raised' : 'border-line bg-surface hover:border-edge'"
           >
             <input
               type="radio"
@@ -26,14 +22,11 @@
               [checked]="accountType() === type"
               (change)="chooseAccountType($any(type))"
             />
-            <span
-              class="grid size-10 shrink-0 place-items-center rounded-2xl border-2 border-edge"
-              [class]="type === 'VENDOR' ? 'bg-peach' : 'bg-blush'"
-            >
+            <span class="grid size-10 shrink-0 place-items-center rounded-control border border-line bg-surface text-ink-soft">
               <svg [lucideIcon]="type === 'VENDOR' ? 'store' : 'party-popper'" [size]="20"></svg>
             </span>
             <span class="min-w-0">
-              <span class="block font-bold text-ink">{{ 'auth.register.as.' + type + '.title' | translate }}</span>
+              <span class="block font-medium text-ink">{{ 'auth.register.as.' + type + '.title' | translate }}</span>
               <span class="block text-sm text-ink-soft">{{ 'auth.register.as.' + type + '.body' | translate }}</span>
             </span>
             @if (accountType() === type) {
@@ -45,9 +38,9 @@
     </fieldset>
 
     @if (isVendor()) {
-      <div class="grid gap-5 rounded-3xl border border-line bg-surface p-5">
+      <div class="grid gap-5 rounded-card border border-line bg-surface p-5">
         <p class="flex items-start gap-2 text-sm text-ink-soft">
-          <svg lucideIcon="info" [size]="16" class="mt-0.5 shrink-0 text-brand-700"></svg>
+          <svg lucideIcon="info" [size]="16" class="mt-0.5 shrink-0 text-ink-mute"></svg>
           {{ 'auth.register.vendorNote' | translate }}
         </p>
         <div>
@@ -85,7 +78,7 @@
           @if (vendorCategories.error()) {
             <p class="field-error">
               {{ 'auth.register.categoriesFailed' | translate }}
-              <button type="button" class="font-bold underline" (click)="vendorCategories.reload()">
+              <button type="button" class="font-medium underline" (click)="vendorCategories.reload()">
                 {{ 'common.retry' | translate }}
               </button>
             </p>
@@ -129,7 +122,7 @@
         <p id="reg-email-error" class="field-error">
           {{ msg.key | translate: msg.params }}
           @if (form.controls.email.hasError('taken')) {
-            <a routerLink="/login" [queryParams]="returnQuery()" class="font-bold underline">{{ 'auth.register.signInInstead' | translate }}</a>
+            <a routerLink="/login" [queryParams]="returnQuery()" class="font-medium underline">{{ 'auth.register.signInInstead' | translate }}</a>
           }
         </p>
       }
@@ -150,7 +143,7 @@
         />
         <button
           type="button"
-          class="absolute top-1/2 right-1.5 grid size-9 -translate-y-1/2 place-items-center rounded-full text-ink-soft hover:bg-lavender"
+          class="absolute top-1/2 right-1.5 grid size-9 -translate-y-1/2 place-items-center rounded-full text-ink-soft hover:bg-raised"
           [attr.aria-label]="(showPassword() ? 'auth.hidePassword' : 'auth.showPassword') | translate"
           [attr.aria-pressed]="showPassword()"
           (click)="showPassword.set(!showPassword())"
@@ -158,7 +151,7 @@
           <svg [lucideIcon]="showPassword() ? 'eye-off' : 'eye'" [size]="18"></svg>
         </button>
       </div>
-      <ul id="reg-password-rules" class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold">
+      <ul id="reg-password-rules" class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium">
         @for (check of passwordChecks(); track check.key) {
           <li class="flex items-center gap-1" [class]="check.met ? 'text-success' : 'text-ink-mute'">
             <svg [lucideIcon]="check.met ? 'circle-check' : 'circle-x'" [size]="14" aria-hidden="true"></svg>
@@ -227,8 +220,8 @@
       <div class="flex gap-3">
         @for (lang of ['en', 'hi']; track lang) {
           <label
-            class="flex cursor-pointer items-center gap-2 rounded-full border-2 px-4 py-2 text-sm font-bold has-focus-visible:ring-4 has-focus-visible:ring-brand-300"
-            [class]="form.controls.preferredLanguage.value === lang ? 'border-edge bg-lavender' : 'border-line bg-surface'"
+            class="flex cursor-pointer items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition-colors duration-150 ease-out has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-600"
+            [class]="form.controls.preferredLanguage.value === lang ? 'border-brand-600 bg-raised' : 'border-line bg-surface hover:border-edge'"
           >
             <input type="radio" class="accent-brand-600" formControlName="preferredLanguage" [value]="lang" />
             {{ 'lang.' + lang | translate }}
@@ -250,7 +243,7 @@
 
   <p class="mt-6 text-center text-ink-soft">
     {{ 'auth.register.haveAccount' | translate }}
-    <a routerLink="/login" [queryParams]="returnQuery()" class="font-bold text-brand-700 underline-offset-4 hover:underline">{{
+    <a routerLink="/login" [queryParams]="returnQuery()" class="font-medium text-brand-700 underline-offset-4 hover:underline">{{
       'auth.register.signIn' | translate
     }}</a>
   </p>
