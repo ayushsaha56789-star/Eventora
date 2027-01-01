@@ -2,7 +2,7 @@
 
 Eventora is an all-in-one event planning and booking platform. Customers plan events (birthdays, weddings, college fests, pujas, office parties and more), find vendors, compare them and book them. Vendors manage their services, packages, availability and bookings. Admins verify vendors and moderate the platform.
 
-> **Status:** every phase is done, frontend and backend, so every page works against the server. Phase 9, the final checks in [docs/BACKEND_PLAN.md](docs/BACKEND_PLAN.md), added the demo data, browser tests against the real server, changing the password, a security review with its fixes ([docs/SECURITY.md](docs/SECURITY.md)), a dependency audit and a check that the server fits in 512 MB. 555 backend tests, 1,147 frontend unit tests and 66 browser tests pass. Every page has the new look, made with free fonts and icons only; its rules are in [docs/DESIGN.md](docs/DESIGN.md) and what changed is in [docs/PROGRESS.md](docs/PROGRESS.md#the-new-look). Nothing is deployed yet: that needs your own free accounts ([docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)). Details are in [docs/PROGRESS.md](docs/PROGRESS.md) and its [known limitations](docs/PROGRESS.md#known-limitations-current).
+> **Status:** every phase is done, frontend and backend, so every page works against the server. Phase 9, the final checks in [docs/BACKEND_PLAN.md](docs/BACKEND_PLAN.md), added the demo data, browser tests against the real server, changing the password, a security review with its fixes ([docs/SECURITY.md](docs/SECURITY.md)), a dependency audit and a check that the server fits in 512 MB. 555 backend tests, 1,147 frontend unit tests and 66 browser tests pass. Every page has the new look, made with free fonts and icons only; its rules are in [docs/DESIGN.md](docs/DESIGN.md) and what changed is in [docs/PROGRESS.md](docs/PROGRESS.md#the-new-look). It runs online on Render's and Neon's free plans ([docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)). Details are in [docs/PROGRESS.md](docs/PROGRESS.md) and its [known limitations](docs/PROGRESS.md#known-limitations-current).
 
 **Works today, end to end:**
 - signing up and in as a customer, vendor or admin;
@@ -173,8 +173,8 @@ More in [docs/SECURITY.md](docs/SECURITY.md). Please report security problems pr
 
 ## Deploying
 
-Nothing has to be deployed to use Eventora, and this project isn't deployed anywhere yet. To put it online, follow [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md):
+Nothing has to be deployed to use Eventora. The project itself runs on Render's and Neon's free plans. To put your own copy online, follow [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md):
 
 - **One container**: `docker build -t eventora .` makes an image in which the backend serves the frontend too, with the security headers. CI builds it and checks it with [deploy/smoke-test.sh](deploy/smoke-test.sh) on every push.
-- **Free hosting, optional**: [render.yaml](render.yaml) runs that container on Render's free plan, with the database on Neon's free plan. This hasn't been tried yet. It needs your own accounts, and the free plans sleep when nobody visits, so the first visit after a while takes a few minutes.
+- **Free hosting, optional**: [render.yaml](render.yaml) runs that container on Render's free plan, with the database on Neon's free plan. The project itself runs this way, and the smoke test passes on it. It needs your own accounts, and the free plans sleep when nobody visits, so the first visit after a while takes a few minutes.
 - **Your own server**: the `prod` profile with a real signing key, one site serving the frontend with `/api` passed to the backend, HTTPS, and the security headers.

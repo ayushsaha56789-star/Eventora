@@ -2,9 +2,9 @@
 
 Eventora is built to run on your own machine, and nothing in this project has to be deployed to be used. This guide is for anyone who wants to put it online.
 
-**This project is not deployed anywhere yet.** There are two ways to do it:
+**This project runs online on Render's and Neon's free plans.** There are two ways to deploy it:
 
-- **[One container](#the-one-container-image)**, built from the `Dockerfile`. The backend serves the app too. The image is built and checked on every push to GitHub (CI) and was tried on a Windows machine with Docker Desktop. The [free hosting steps](#free-hosting-render-and-neon-optional) (Render and Neon) use it, but they have not been tried on those hosts yet: someone has to create the accounts first.
+- **[One container](#the-one-container-image)**, built from the `Dockerfile`. The backend serves the app too. The image is built and checked on every push to GitHub (CI) and was tried on a Windows machine with Docker Desktop. The [free hosting steps](#free-hosting-render-and-neon-optional) (Render and Neon) use it, and the smoke test passes on the live site (1 January 2027).
 - **[Your own server](#your-own-server)**, with a web server such as nginx in front. Not tried on a real server.
 
 Read [SECURITY.md](SECURITY.md) alongside this guide.
@@ -112,11 +112,9 @@ You don't need a host to use Eventora: the [README](../README.md) shows how to r
 
 Render also has free databases, but they expire after 30 days. Neon's free plan doesn't expire.
 
-**Not tried yet.** These steps follow Render's and Neon's documentation (December 2026) and the image tested above, but nobody has deployed this project to them. Some things can only be checked there:
+**Tried and working.** The project runs on these free plans, set up with the steps below. On 1 January 2027 the smoke test passed on the live site, HSTS included, so the app trusts Render's proxy and sees each visitor's address and HTTPS. The app reaches its Neon database, where it created its tables on the first start.
 
-- whether Render's proxy passes the visitor's address and HTTPS in a way the app trusts (the smoke test shows it);
-- how fast the app starts on Render: its documentation gives the free plan's CPU as 0.1 but doesn't say whether a service may use more when the machine is idle;
-- which regions Neon offers.
+Not measured there yet: how fast the app starts on Render. Render's documentation gives the free plan's CPU as 0.1 but doesn't say whether a service may use more when the machine is idle.
 
 ### What the free plans allow
 
@@ -177,7 +175,7 @@ The app creates the tables itself the first time it starts. The bookings table n
 
    Every line should say `PASS`. A `WARN` about HSTS means the app doesn't trust Render's proxy (see [Behind a proxy](#behind-a-proxy-the-visitors-address-and-https)). The site still works; tell the maintainers, because the sign-in limit then works less well.
 
-From then on, each push to `main` is deployed once its CI checks pass (`autoDeployTrigger: checksPass`). Settings can be changed later on the service's **Environment** page in Render; secrets belong there, never in the repository. To turn on the AI assistant's model, add `GEMINI_API_KEY` there (a free key from Google AI Studio). The assistant works without it, with built-in answers.
+From then on, each push to `main` is deployed once its CI checks pass (`autoDeployTrigger: checksPass`). If pushes don't go live on their own (on this project's own service they didn't, in December 2026), check **Auto-Deploy** in the service's **Settings**, or choose **Manual Deploy → Deploy latest commit**. Settings can be changed later on the service's **Environment** page in Render; secrets belong there, never in the repository. To turn on the AI assistant's model, add `GEMINI_API_KEY` there (a free key from Google AI Studio). The assistant works without it, with built-in answers.
 
 ### 3. First steps on the live site
 
