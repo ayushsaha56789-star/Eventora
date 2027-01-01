@@ -39,11 +39,12 @@ import { formatFileSize } from './photo-upload';
       tabindex="-1"
       data-card
       class="card group flex h-full flex-col overflow-hidden outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30"
-      [class.ring-gradient]="m.cover"
+      [class.ring-2]="m.cover"
+      [class.ring-brand-600]="m.cover"
       [attr.aria-labelledby]="base() + '-title'"
       [attr.aria-busy]="busy"
     >
-      <div class="relative aspect-[4/3] overflow-hidden bg-lavender">
+      <div class="relative aspect-[4/3] overflow-hidden bg-raised">
         @if (!broken()) {
           <img
             [src]="m.url"
@@ -52,7 +53,7 @@ import { formatFileSize } from './photo-upload';
             [attr.height]="m.height"
             loading="lazy"
             decoding="async"
-            class="size-full object-cover transition-transform duration-500 motion-safe:group-hover:scale-105"
+            class="size-full object-cover"
             (error)="broken.set(true)"
           />
         } @else {
@@ -62,14 +63,14 @@ import { formatFileSize } from './photo-upload';
             [attr.aria-label]="m.caption || ('studioPhotos.card.alt' | translate: { n })"
           >
             <span class="flex flex-col items-center gap-2 text-sm" aria-hidden="true">
-              <svg lucideIcon="image-off" [size]="30"></svg>
+              <svg lucideIcon="image-off" [size]="18"></svg>
               {{ 'studioPhotos.card.broken' | translate }}
             </span>
           </div>
         }
         @if (m.cover) {
-          <span class="badge absolute top-3 left-3 border-0 bg-linear-to-r from-brand-600 to-accent-600 text-white shadow-pop-sm">
-            <svg lucideIcon="star" [size]="12"></svg>
+          <span class="badge absolute top-3 left-3 border-0 bg-brand-600 text-white">
+            <svg lucideIcon="star" [size]="16"></svg>
             {{ 'studioPhotos.card.cover' | translate }}
           </span>
         }
@@ -121,7 +122,7 @@ import { formatFileSize } from './photo-upload';
             </div>
           </form>
         } @else if (m.caption) {
-          <p class="text-sm font-semibold break-words text-ink">{{ m.caption }}</p>
+          <p class="text-sm font-medium break-words text-ink">{{ m.caption }}</p>
         } @else {
           <p class="text-sm text-ink-mute italic">{{ 'studioPhotos.card.noCaption' | translate }}</p>
         }
@@ -131,9 +132,9 @@ import { formatFileSize } from './photo-upload';
         @if (pendingNote()) {
           <p
             role="status"
-            class="flex items-start gap-2 rounded-2xl border border-brand-300/60 bg-brand-50 px-3 py-2 text-xs font-medium text-brand-800"
+            class="flex items-start gap-2 rounded-control border border-brand-300/60 bg-brand-50 px-3 py-2 text-xs font-medium text-brand-800"
           >
-            <svg lucideIcon="hourglass" [size]="14" class="mt-0.5 shrink-0"></svg>
+            <svg lucideIcon="hourglass" [size]="16" class="mt-0.5 shrink-0"></svg>
             {{ 'pending.body' | translate }}
           </p>
         }
@@ -145,10 +146,10 @@ import { formatFileSize } from './photo-upload';
           <div
             role="group"
             [attr.aria-labelledby]="base() + '-confirm'"
-            class="mt-auto flex flex-col gap-3 rounded-2xl border border-danger/40 bg-danger-soft p-3 animate-pop-in motion-reduce:animate-none"
+            class="mt-auto flex flex-col gap-3 rounded-control border border-danger/40 bg-danger-soft p-3"
           >
             <div [id]="base() + '-confirm'" class="text-sm">
-              <p class="font-bold text-danger">{{ 'studioPhotos.card.confirmDelete' | translate: { n } }}</p>
+              <p class="font-medium text-danger">{{ 'studioPhotos.card.confirmDelete' | translate: { n } }}</p>
               <p class="mt-0.5 text-ink-soft">
                 {{ (m.cover ? 'studioPhotos.card.confirmDeleteCover' : 'studioPhotos.card.confirmDeleteBody') | translate }}
               </p>

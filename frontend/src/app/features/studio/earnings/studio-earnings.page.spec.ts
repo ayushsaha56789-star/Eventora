@@ -192,7 +192,7 @@ describe('StudioEarningsPage', () => {
     expect(items[11].querySelector('.bar-booked')).not.toBeNull();
     expect(items[11].querySelector('.bar-received')).not.toBeNull();
     expect(root.querySelectorAll('.bar-booked[aria-hidden="true"], .bar-received[aria-hidden="true"]')).toHaveLength(2);
-    expect(text(root.querySelector('ev-earnings-chart p.uppercase'))).toBe(t('studioEarnings.chart.yearTotal', { year: 2026 }));
+    expect(text(root.querySelector('ev-earnings-chart [data-testid="chart-readout"]'))).toBe(t('studioEarnings.chart.yearTotal', { year: 2026 }));
 
     items[11].focus();
     key(items[11], 'ArrowLeft');
@@ -200,7 +200,7 @@ describe('StudioEarningsPage', () => {
     expect(document.activeElement).toBe(months(now)[10]);
     expect(months(now)[10].getAttribute('tabindex')).toBe('0');
     expect(months(now)[11].getAttribute('tabindex')).toBe('-1');
-    expect(text(now.querySelector('ev-earnings-chart p.uppercase'))).toBe(formatMonth('2026-11', 'en'));
+    expect(text(now.querySelector('ev-earnings-chart [data-testid="chart-readout"]'))).toBe(formatMonth('2026-11', 'en'));
 
     key(months(now)[10], 'Home');
     now = await render();
@@ -220,6 +220,9 @@ describe('StudioEarningsPage', () => {
 
     const table = root.querySelector('#ev-earn-table') as HTMLElement;
     expect(table.classList).toContain('sr-only');
+    // Hidden, it is no scroll box and no tab stop.
+    expect(table.classList).not.toContain('overflow-x-auto');
+    expect(table.hasAttribute('tabindex')).toBe(false);
     expect(text(table.querySelector('caption'))).toBe(t('studioEarnings.chart.tableCaption', { year: 2026 }));
     const rows = Array.from(table.querySelectorAll('tbody tr'));
     expect(rows).toHaveLength(12);
@@ -235,7 +238,13 @@ describe('StudioEarningsPage', () => {
     expect(toggle.getAttribute('aria-controls')).toBe('ev-earn-table');
     toggle.click();
     root = await render();
-    expect(root.querySelector('#ev-earn-table')!.classList).not.toContain('sr-only');
+    const shown = root.querySelector('#ev-earn-table') as HTMLElement;
+    expect(shown.classList).not.toContain('sr-only');
+    // Shown, it may scroll sideways, so the keyboard can reach it and it has a name.
+    expect(shown.classList).toContain('overflow-x-auto');
+    expect(shown.getAttribute('tabindex')).toBe('0');
+    expect(shown.getAttribute('role')).toBe('region');
+    expect(shown.getAttribute('aria-label')).toBe(t('studioEarnings.chart.tableCaption', { year: 2026 }));
     expect(button(root, t('studioEarnings.chart.hideTable')).getAttribute('aria-pressed')).toBe('true');
   });
 

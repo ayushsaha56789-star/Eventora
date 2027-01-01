@@ -48,14 +48,14 @@ export const STATE_ICONS: Record<DayState, string> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <section class="card animate-pop-in overflow-hidden" [attr.aria-labelledby]="ids.title">
-      <div class="relative px-5 pt-5 pb-4" [class]="headerTone()">
-        <p class="eyebrow">{{ 'studioCalendar.panel.eyebrow' | translate }}</p>
-        <h2 [id]="ids.title" tabindex="-1" class="mt-1 font-display text-xl leading-snug font-semibold text-ink outline-none">
+    <section class="card overflow-hidden" [attr.aria-labelledby]="ids.title">
+      <div class="border-b border-line px-5 pt-5 pb-4" [class]="headerTone()">
+        <p class="text-sm text-ink-mute">{{ 'studioCalendar.panel.eyebrow' | translate }}</p>
+        <h2 [id]="ids.title" tabindex="-1" class="mt-1 font-display text-xl leading-snug font-medium text-ink outline-none">
           {{ date() | evDate: 'long' }}
         </h2>
-        <p class="mt-2 inline-flex items-center gap-1.5 rounded-full bg-surface/80 px-3 py-1 text-xs font-bold text-ink shadow-card">
-          <svg [lucideIcon]="stateIcon()" [size]="14" [class]="stateIconTone()"></svg>
+        <p class="mt-2 inline-flex items-center gap-1.5 rounded-control bg-surface px-2.5 py-1 text-xs font-medium text-ink ring-1 ring-line">
+          <svg [lucideIcon]="stateIcon()" [size]="16" [class]="stateIconTone()"></svg>
           {{ 'studioCalendar.state.' + state() | translate }}
         </p>
       </div>
@@ -64,16 +64,16 @@ export const STATE_ICONS: Record<DayState, string> = {
         <p class="text-sm text-ink-soft">{{ 'studioCalendar.panel.' + state() + 'Text' | translate }}</p>
 
         @if (state() === 'blocked' && !editable() && day()?.note) {
-          <p class="rounded-2xl bg-cream px-4 py-3 text-sm text-ink">{{ day()?.note }}</p>
+          <p class="rounded-control bg-cream px-4 py-3 text-sm text-ink">{{ day()?.note }}</p>
         }
 
         @if (slots().length > 0) {
           <div>
-            <h3 class="text-sm font-bold text-ink">{{ 'studioCalendar.panel.slotsTitle' | translate }}</h3>
+            <h3 class="text-sm font-medium text-ink">{{ 'studioCalendar.panel.slotsTitle' | translate }}</h3>
             <ul class="mt-2 flex flex-wrap gap-2">
               @for (slot of slots(); track $index) {
-                <li class="inline-flex items-center gap-1.5 rounded-full bg-success-soft px-3 py-1 text-xs font-bold text-success">
-                  <svg lucideIcon="clock" [size]="13"></svg>
+                <li class="inline-flex items-center gap-1.5 rounded-control bg-success-soft px-2.5 py-1 text-xs font-medium text-success tabular-nums">
+                  <svg lucideIcon="clock" [size]="16"></svg>
                   @if (slot.allDay || !slot.startTime) {
                     {{ 'studioCalendar.allDay' | translate }}
                   } @else {
@@ -88,25 +88,25 @@ export const STATE_ICONS: Record<DayState, string> = {
 
         @if (bookings().length > 0) {
           <div>
-            <h3 class="text-sm font-bold text-ink">{{ 'studioCalendar.panel.whoTitle' | translate }}</h3>
+            <h3 class="text-sm font-medium text-ink">{{ 'studioCalendar.panel.whoTitle' | translate }}</h3>
             <ul class="mt-2 flex flex-col gap-2">
               @for (b of bookings(); track b.id) {
                 <li>
                   <a
                     [routerLink]="['/vendor/bookings', b.id]"
-                    class="group flex items-center gap-3 rounded-2xl border border-line bg-cream/60 px-3 py-2.5 text-sm transition-colors hover:border-brand-300 hover:bg-brand-50"
+                    class="group flex items-center gap-3 rounded-control border border-line bg-cream/60 px-3 py-2.5 text-sm transition-colors hover:border-brand-300 hover:bg-brand-50"
                   >
-                    <span class="grid size-9 shrink-0 place-items-center rounded-full bg-success-soft text-success">
+                    <span class="grid size-9 shrink-0 place-items-center rounded-full bg-raised text-ink-soft">
                       <svg lucideIcon="users" [size]="16"></svg>
                     </span>
                     <span class="min-w-0 flex-1">
-                      <span class="block truncate font-bold text-ink">{{ b.customer.name }}</span>
+                      <span class="block truncate font-medium text-ink">{{ b.customer.name }}</span>
                       <span class="block truncate text-xs text-ink-soft">{{ b.event.title }} · {{ b.bookingRef }}</span>
                     </span>
                     @if (b.demo) {
                       <ev-demo-badge />
                     }
-                    <svg lucideIcon="chevron-right" [size]="16" class="shrink-0 text-ink-mute transition-transform group-hover:translate-x-0.5"></svg>
+                    <svg lucideIcon="chevron-right" [size]="16" class="shrink-0 text-ink-mute"></svg>
                   </a>
                 </li>
               }
@@ -134,11 +134,11 @@ export const STATE_ICONS: Record<DayState, string> = {
                   [id]="ids.pending"
                   tabindex="-1"
                   role="status"
-                  class="flex items-start gap-2 rounded-2xl border-2 border-dashed border-brand-300 bg-brand-50/70 px-4 py-3 text-sm text-ink-soft outline-none"
+                  class="flex items-start gap-2 rounded-control border border-dashed border-brand-300 bg-brand-50 px-4 py-3 text-sm text-ink-soft outline-none"
                 >
                   <svg lucideIcon="hourglass" [size]="16" class="mt-0.5 shrink-0 text-brand-700"></svg>
                   <span>
-                    <span class="badge mb-1 bg-lavender text-brand-800">{{ 'pending.badge' | translate }}</span>
+                    <span class="badge mb-1 bg-raised text-brand-800">{{ 'pending.badge' | translate }}</span>
                     <span class="block">{{ 'pending.body' | translate }}</span>
                   </span>
                 </p>
@@ -161,10 +161,10 @@ export const STATE_ICONS: Record<DayState, string> = {
                 ></textarea>
                 <div class="mt-1 flex items-start justify-between gap-3 text-xs">
                   <p [id]="ids.noteHint" class="text-ink-mute">
-                    <svg lucideIcon="eye-off" [size]="12" class="mr-1 inline-block align-[-1px]"></svg>
+                    <svg lucideIcon="eye-off" [size]="16" class="mr-1 inline-block align-text-bottom"></svg>
                     {{ 'studioCalendar.panel.noteHint' | translate }}
                   </p>
-                  <p class="shrink-0 font-bold tabular-nums" [class]="noteLength() > max ? 'text-danger' : 'text-ink-mute'" aria-hidden="true">
+                  <p class="shrink-0 font-medium tabular-nums" [class]="noteLength() > max ? 'text-danger' : 'text-ink-mute'" aria-hidden="true">
                     {{ noteLength() }}/{{ max }}
                   </p>
                 </div>
@@ -191,8 +191,8 @@ export const STATE_ICONS: Record<DayState, string> = {
               </div>
 
               @if (confirming()) {
-                <div class="flex flex-col gap-3 rounded-2xl border border-danger/40 bg-danger-soft px-4 py-3" role="group" [attr.aria-labelledby]="ids.confirm">
-                  <p [id]="ids.confirm" class="text-sm font-bold text-ink">
+                <div class="flex flex-col gap-3 rounded-control border border-danger/40 bg-danger-soft px-4 py-3" role="group" [attr.aria-labelledby]="ids.confirm">
+                  <p [id]="ids.confirm" class="text-sm font-medium text-ink">
                     {{ 'studioCalendar.panel.unblockConfirm' | translate: { date: (date() | evDate: 'long') } }}
                   </p>
                   <div class="flex flex-wrap gap-2">
@@ -212,15 +212,15 @@ export const STATE_ICONS: Record<DayState, string> = {
               }
             </form>
           } @else {
-            <p class="flex items-start gap-2 rounded-2xl bg-lavender/70 px-4 py-3 text-sm text-ink-soft">
-              <svg lucideIcon="hourglass" [size]="16" class="mt-0.5 shrink-0 text-brand-700"></svg>
+            <p class="flex items-start gap-2 rounded-control bg-raised px-4 py-3 text-sm text-ink-soft">
+              <svg lucideIcon="hourglass" [size]="16" class="mt-0.5 shrink-0 text-ink-mute"></svg>
               {{ 'studioCalendar.panel.readOnly' | translate }}
             </p>
           }
         }
 
         <p class="flex items-start gap-2 text-xs text-ink-mute">
-          <svg lucideIcon="info" [size]="14" class="mt-0.5 shrink-0"></svg>
+          <svg lucideIcon="info" [size]="16" class="mt-0.5 shrink-0"></svg>
           {{ 'studioCalendar.panel.explain' | translate }}
         </p>
       </div>
@@ -298,13 +298,13 @@ export class CalendarDayPanel implements OnInit {
   protected readonly headerTone = computed(() => {
     switch (this.state()) {
       case 'blocked':
-        return 'bg-linear-to-br from-danger-soft via-blush/70 to-surface';
+        return 'bg-danger-soft';
       case 'booked':
-        return 'bg-linear-to-br from-success-soft via-lavender/60 to-surface';
+        return 'bg-success-soft';
       case 'past':
         return 'bg-cream';
       default:
-        return 'bg-linear-to-br from-lavender via-blush/60 to-peach/60';
+        return 'bg-cream';
     }
   });
 

@@ -22,19 +22,19 @@ const STATUS: Record<VerificationStatus, { icon: string; classes: string }> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let s = style();
-    <div class="flex flex-col gap-3 rounded-3xl border-2 p-5 sm:flex-row sm:items-center" [class]="s.classes">
-      <span class="grid size-11 shrink-0 place-items-center rounded-2xl bg-surface shadow-card">
-        <svg [lucideIcon]="s.icon" [size]="22"></svg>
+    <div class="flex flex-col gap-3 rounded-card border p-5 sm:flex-row sm:items-center" [class]="s.classes">
+      <span class="grid size-11 shrink-0 place-items-center rounded-control bg-surface shadow-card">
+        <svg [lucideIcon]="s.icon" [size]="18"></svg>
       </span>
       <div class="min-w-0 flex-1">
-        <p class="font-bold">{{ 'studioProfile.status.' + status() + '.title' | translate }}</p>
+        <p class="font-medium">{{ 'studioProfile.status.' + status() + '.title' | translate }}</p>
         <p class="mt-1 text-sm text-ink-soft">{{ 'studioProfile.status.' + status() + '.body' | translate }}</p>
       </div>
       @if (status() === 'APPROVED') {
         <a [routerLink]="['/vendors', slug()]" target="_blank" rel="noopener" class="btn btn-secondary btn-sm shrink-0 self-start sm:self-center">
           <svg lucideIcon="eye" [size]="16"></svg>
           {{ 'studioProfile.status.viewPublic' | translate }}
-          <svg lucideIcon="external-link" [size]="14" class="text-ink-mute"></svg>
+          <svg lucideIcon="external-link" [size]="16" class="text-ink-mute"></svg>
           <span class="sr-only">{{ 'common.newTab' | translate }}</span>
         </a>
       }

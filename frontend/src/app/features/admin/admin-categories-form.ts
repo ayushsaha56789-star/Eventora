@@ -115,7 +115,7 @@ type Field = 'name' | 'code' | 'description' | 'icon' | 'sortOrder';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form [formGroup]="form" (ngSubmit)="save()" novalidate class="flex flex-col gap-4" [attr.aria-labelledby]="uid + '-title'">
-      <h3 [id]="uid + '-title'" class="text-lg font-bold text-ink">
+      <h3 [id]="uid + '-title'" class="text-lg font-medium text-ink">
         @if (category(); as c) {
           {{ 'admin.categories.formTitle.edit' | translate: { name: c.name } }}
         } @else {
@@ -183,11 +183,11 @@ type Field = 'name' | 'code' | 'description' | 'icon' | 'sortOrder';
         <div class="flex flex-wrap gap-2">
           @for (name of icons(); track name) {
             <label
-              class="grid size-11 cursor-pointer place-items-center rounded-xl border border-line bg-surface text-ink-soft hover:bg-lavender has-[:checked]:border-brand-700 has-[:checked]:bg-lavender has-[:checked]:text-brand-700 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-700"
+              class="grid size-11 cursor-pointer place-items-center rounded-control border border-line bg-surface text-ink-soft hover:bg-raised has-[:checked]:border-brand-700 has-[:checked]:bg-raised has-[:checked]:text-brand-700 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-700"
               [title]="name"
             >
               <input type="radio" class="sr-only" formControlName="icon" [value]="name" [attr.aria-label]="name" />
-              <svg [lucideIcon]="name" [size]="20" aria-hidden="true"></svg>
+              <svg [lucideIcon]="name" [size]="18" aria-hidden="true"></svg>
             </label>
           }
         </div>
@@ -233,7 +233,7 @@ type Field = 'name' | 'code' | 'description' | 'icon' | 'sortOrder';
           <label class="flex items-start gap-3">
             <input type="checkbox" class="mt-1 size-4 accent-brand-700" formControlName="trending" [attr.aria-describedby]="uid + '-trending-hint'" />
             <span>
-              <span class="block text-sm font-semibold text-ink">{{ 'admin.categories.fields.trending' | translate }}</span>
+              <span class="block text-sm font-medium text-ink">{{ 'admin.categories.fields.trending' | translate }}</span>
               <span [id]="uid + '-trending-hint'" class="block text-sm text-ink-soft">{{ 'admin.categories.fields.trendingHint' | translate }}</span>
             </span>
           </label>
@@ -241,7 +241,7 @@ type Field = 'name' | 'code' | 'description' | 'icon' | 'sortOrder';
         <label class="flex items-start gap-3">
           <input type="checkbox" class="mt-1 size-4 accent-brand-700" formControlName="active" [attr.aria-describedby]="uid + '-active-hint'" />
           <span>
-            <span class="block text-sm font-semibold text-ink">{{ 'admin.categories.fields.active' | translate }}</span>
+            <span class="block text-sm font-medium text-ink">{{ 'admin.categories.fields.active' | translate }}</span>
             <span [id]="uid + '-active-hint'" class="block text-sm text-ink-soft">{{ 'admin.categories.fields.activeHint' | translate }}</span>
           </span>
         </label>

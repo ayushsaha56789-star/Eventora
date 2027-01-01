@@ -88,18 +88,18 @@ import {
         </p>
         <ul class="mt-3 flex flex-col gap-4">
           @for (b of page.items; track b.id) {
-            <li class="rounded-3xl border border-line bg-surface p-5">
+            <li class="rounded-card border border-line bg-surface p-5">
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div class="min-w-0">
                   <p class="flex flex-wrap items-center gap-2">
-                    <span class="font-mono text-sm font-bold text-ink">{{ b.bookingRef }}</span>
+                    <span class="font-mono text-sm font-medium text-ink">{{ b.bookingRef }}</span>
                     <ev-booking-status [status]="b.status" />
                     <ev-payment-status [status]="b.paymentStatus" />
                     @if (b.demo) {
                       <ev-demo-badge />
                     }
                   </p>
-                  <p class="mt-2 text-lg font-bold text-ink">
+                  <p class="mt-2 text-lg font-medium text-ink">
                     {{ b.eventTitle }}
                     @if (b.packageName) {
                       <span class="font-normal text-ink-soft">· {{ b.packageName }}</span>
@@ -110,13 +110,13 @@ import {
                   </p>
                   <p class="mt-0.5 text-sm text-ink-soft">
                     {{ 'admin.bookings.vendor' | translate }}:
-                    <a [routerLink]="['/vendors', b.vendorSlug]" class="font-semibold text-ink hover:text-brand-700 hover:underline">{{
+                    <a [routerLink]="['/vendors', b.vendorSlug]" class="font-medium text-ink hover:text-brand-700 hover:underline">{{
                       b.vendorName
                     }}</a>
                   </p>
                   <p class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-soft">
                     <span class="inline-flex items-center gap-1.5">
-                      <svg lucideIcon="calendar-days" [size]="15"></svg>
+                      <svg lucideIcon="calendar-days" [size]="16"></svg>
                       @if (b.allDay) {
                         {{ b.startAt | adminDay }} · {{ 'bookings.allDay' | translate }}
                       } @else {
@@ -124,7 +124,7 @@ import {
                       }
                     </span>
                     <span class="inline-flex items-center gap-1.5">
-                      <svg lucideIcon="clock" [size]="15"></svg>
+                      <svg lucideIcon="clock" [size]="16"></svg>
                       {{ 'admin.bookings.requested' | translate: { date: (b.createdAt | adminDay) } }}
                     </span>
                   </p>
@@ -132,15 +132,15 @@ import {
                 <dl class="grid shrink-0 grid-cols-3 gap-4 text-right text-sm">
                   <div>
                     <dt class="text-xs text-ink-mute">{{ 'bookings.fields.estimate' | translate }}</dt>
-                    <dd class="font-semibold text-ink">{{ b.estimatedAmount === null ? '—' : (b.estimatedAmount | money) }}</dd>
+                    <dd class="font-medium text-ink">{{ b.estimatedAmount === null ? '—' : (b.estimatedAmount | money) }}</dd>
                   </div>
                   <div>
                     <dt class="text-xs text-ink-mute">{{ 'bookings.fields.agreed' | translate }}</dt>
-                    <dd class="font-semibold text-ink">{{ b.agreedAmount === null ? '—' : (b.agreedAmount | money) }}</dd>
+                    <dd class="font-medium text-ink">{{ b.agreedAmount === null ? '—' : (b.agreedAmount | money) }}</dd>
                   </div>
                   <div>
                     <dt class="text-xs text-ink-mute">{{ 'bookings.fields.paid' | translate }}</dt>
-                    <dd class="font-semibold text-ink">{{ b.amountPaid | money }}</dd>
+                    <dd class="font-medium text-ink">{{ b.amountPaid | money }}</dd>
                   </div>
                 </dl>
               </div>

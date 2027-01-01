@@ -15,20 +15,20 @@ import { IN_USE_CODES } from './services-helpers';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <div class="flex flex-col gap-3 rounded-2xl border border-danger/30 bg-danger-soft p-3 motion-safe:animate-pop-in" (keydown.escape)="cancel()">
-      <p [id]="questionId()" tabindex="-1" class="flex items-start gap-2 text-sm font-semibold text-danger outline-none">
+    <div class="flex flex-col gap-3 rounded-control border border-danger/30 bg-danger-soft p-3" (keydown.escape)="cancel()">
+      <p [id]="questionId()" tabindex="-1" class="flex items-start gap-2 text-sm font-medium text-danger outline-none">
         <svg lucideIcon="trash-2" [size]="16" class="mt-0.5 shrink-0" aria-hidden="true"></svg>
         <span class="min-w-0">{{ question() }}</span>
       </p>
 
       @if (error(); as err) {
         @if (pending()) {
-          <p role="alert" class="flex items-start gap-2 rounded-xl bg-surface px-3 py-2 text-sm text-ink-soft">
+          <p role="alert" class="flex items-start gap-2 rounded-control bg-surface px-3 py-2 text-sm text-ink-soft">
             <svg lucideIcon="hourglass" [size]="16" class="mt-0.5 shrink-0 text-brand-700" aria-hidden="true"></svg>
-            <span><span class="font-bold text-ink">{{ 'studioServices.form.notDeleted' | translate }}</span> {{ 'pending.body' | translate }}</span>
+            <span><span class="font-medium text-ink">{{ 'studioServices.form.notDeleted' | translate }}</span> {{ 'pending.body' | translate }}</span>
           </p>
         } @else if (inUse()) {
-          <div role="alert" class="flex flex-col gap-3 rounded-xl bg-surface p-3 text-sm">
+          <div role="alert" class="flex flex-col gap-3 rounded-control bg-surface p-3 text-sm">
             <p class="flex items-start gap-2 font-medium text-ink">
               <svg lucideIcon="circle-exclamation-point" [size]="16" class="mt-0.5 shrink-0 text-danger" aria-hidden="true"></svg>
               {{ err.i18nKey | translate: { fallback: err.message } }}

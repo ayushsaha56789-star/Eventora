@@ -42,7 +42,7 @@ export const ADMIN_PAYMENT_STATUSES: readonly PaymentRecordStatus[] = ['RECORDED
   template: `
     <ev-dashboard-heading [title]="'admin.payments.title' | translate" [lead]="'admin.payments.lead' | translate" />
 
-    <div role="note" class="mt-6 flex items-start gap-3 rounded-2xl border border-line bg-lavender px-4 py-3 text-sm text-ink">
+    <div role="note" class="mt-6 flex items-start gap-3 rounded-control border border-line bg-raised px-4 py-3 text-sm text-ink">
       <svg lucideIcon="info" [size]="18" class="mt-0.5 shrink-0 text-brand-700"></svg>
       <p>{{ 'admin.payments.noMoneyMoved' | translate }}</p>
     </div>
@@ -77,22 +77,22 @@ export const ADMIN_PAYMENT_STATUSES: readonly PaymentRecordStatus[] = ['RECORDED
           />
         </div>
       } @else {
-        <section class="mt-6 rounded-3xl border border-line bg-surface p-5" aria-labelledby="admin-payment-totals">
-          <h2 id="admin-payment-totals" class="font-display text-lg font-semibold text-ink">
+        <section class="mt-6 rounded-card border border-line bg-surface p-5" aria-labelledby="admin-payment-totals">
+          <h2 id="admin-payment-totals" class="font-display text-lg font-medium text-ink">
             {{ 'admin.payments.totals.title' | translate }}
           </h2>
           <p class="mt-1 text-xs text-ink-mute">{{ 'admin.payments.totals.note' | translate }}</p>
           <dl class="mt-4 grid gap-4 sm:grid-cols-3">
-            <div class="rounded-2xl bg-success-soft px-4 py-3">
-              <dt class="text-xs font-semibold text-success">{{ 'admin.payments.totals.confirmed' | translate }}</dt>
+            <div class="rounded-control bg-success-soft px-4 py-3">
+              <dt class="text-xs font-medium text-success">{{ 'admin.payments.totals.confirmed' | translate }}</dt>
               <dd class="mt-1 font-display text-2xl font-semibold text-ink">{{ page.totals.confirmed | money }}</dd>
             </div>
-            <div class="rounded-2xl bg-warning-soft px-4 py-3">
-              <dt class="text-xs font-semibold text-warning">{{ 'admin.payments.totals.awaiting' | translate }}</dt>
+            <div class="rounded-control bg-warning-soft px-4 py-3">
+              <dt class="text-xs font-medium text-warning">{{ 'admin.payments.totals.awaiting' | translate }}</dt>
               <dd class="mt-1 font-display text-2xl font-semibold text-ink">{{ page.totals.awaitingConfirmation | money }}</dd>
             </div>
-            <div class="rounded-2xl bg-cream px-4 py-3 ring-1 ring-line">
-              <dt class="text-xs font-semibold text-ink-soft">{{ 'admin.payments.totals.refunded' | translate }}</dt>
+            <div class="rounded-control bg-cream px-4 py-3 ring-1 ring-line">
+              <dt class="text-xs font-medium text-ink-soft">{{ 'admin.payments.totals.refunded' | translate }}</dt>
               <dd class="mt-1 font-display text-2xl font-semibold text-ink">{{ page.totals.refunded | money }}</dd>
             </div>
           </dl>
@@ -104,15 +104,15 @@ export const ADMIN_PAYMENT_STATUSES: readonly PaymentRecordStatus[] = ['RECORDED
         <ul class="mt-3 flex flex-col gap-3">
           @for (p of page.items; track p.id) {
             @let isRefund = p.kind === 'REFUND';
-            <li class="rounded-3xl border border-line bg-surface p-5">
+            <li class="rounded-card border border-line bg-surface p-5">
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div class="min-w-0">
-                  <p class="font-bold text-ink">
+                  <p class="font-medium text-ink">
                     {{ 'bookings.payments.kind.' + p.kind | translate }}
                     <span class="font-normal text-ink-soft">· {{ 'bookings.payments.method.' + p.method | translate }}</span>
                   </p>
                   <p class="mt-1 text-sm text-ink-soft">
-                    <span class="font-mono font-semibold text-ink">{{ p.bookingRef }}</span>
+                    <span class="font-mono font-medium text-ink">{{ p.bookingRef }}</span>
                     · {{ 'admin.payments.parties' | translate: { customer: p.customerName, vendor: p.vendorName } }}
                   </p>
                   <p class="mt-1 text-xs text-ink-mute">

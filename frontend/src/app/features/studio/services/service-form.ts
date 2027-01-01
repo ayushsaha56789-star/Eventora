@@ -44,15 +44,15 @@ export const SERVICE_TITLE_MIN = 2;
       (ngSubmit)="submit()"
       (keydown.escape)="cancel()"
       novalidate
-      class="flex flex-col gap-5 rounded-4xl border-2 border-brand-300 bg-surface p-5 shadow-pop-sm motion-safe:animate-pop-in sm:p-6"
+      class="flex flex-col gap-5 rounded-panel border border-edge bg-surface p-5 shadow-card sm:p-6"
       [attr.aria-labelledby]="idPrefix() + '-heading'"
     >
       <div class="flex items-start gap-3">
-        <span class="grid size-11 shrink-0 place-items-center rounded-2xl bg-linear-135 from-brand-600 to-accent-600 text-white shadow-glow" aria-hidden="true">
-          <svg [lucideIcon]="service() ? 'pencil' : 'sparkles'" [size]="20"></svg>
+        <span class="grid size-10 shrink-0 place-items-center rounded-control bg-raised text-ink-soft" aria-hidden="true">
+          <svg [lucideIcon]="service() ? 'pencil' : 'plus'" [size]="18"></svg>
         </span>
         <div class="min-w-0">
-          <p role="heading" [attr.aria-level]="headingLevel()" [id]="idPrefix() + '-heading'" class="font-display text-xl font-semibold text-ink">
+          <p role="heading" [attr.aria-level]="headingLevel()" [id]="idPrefix() + '-heading'" class="font-display text-xl font-medium text-ink">
             {{ (service() ? 'studioServices.serviceForm.editTitle' : 'studioServices.serviceForm.newTitle') | translate }}
           </p>
           <p class="mt-0.5 text-sm text-ink-soft">{{ 'studioServices.serviceForm.lead' | translate }}</p>
@@ -63,7 +63,7 @@ export const SERVICE_TITLE_MIN = 2;
         <div tabindex="-1" class="outline-none" data-form-alert>
           @if (pendingSave()) {
             <ev-form-alert tone="info">
-              <span class="block font-bold">{{ 'studioServices.form.notSaved' | translate }}</span>
+              <span class="block font-medium">{{ 'studioServices.form.notSaved' | translate }}</span>
               {{ 'pending.body' | translate }}
             </ev-form-alert>
           } @else {
@@ -144,7 +144,7 @@ export const SERVICE_TITLE_MIN = 2;
       <div>
         <label
           [for]="idPrefix() + '-active'"
-          class="flex cursor-pointer items-start gap-3 rounded-2xl border border-line bg-cream/60 p-4 transition-colors hover:border-brand-300 motion-reduce:transition-none"
+          class="flex cursor-pointer items-start gap-3 rounded-control border border-line bg-cream p-4 transition-colors hover:border-edge motion-reduce:transition-none"
         >
           <input
             type="checkbox"
@@ -165,7 +165,7 @@ export const SERVICE_TITLE_MIN = 2;
             ></span>
           </span>
           <span class="min-w-0">
-            <span class="block text-sm font-bold text-ink">{{ 'studioServices.serviceForm.active' | translate }}</span>
+            <span class="block text-sm font-medium text-ink">{{ 'studioServices.serviceForm.active' | translate }}</span>
             <span [id]="idPrefix() + '-active-hint'" class="mt-0.5 block text-sm text-ink-soft">
               {{ (active() ? 'studioServices.serviceForm.activeOn' : 'studioServices.serviceForm.activeOff') | translate }}
             </span>

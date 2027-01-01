@@ -37,7 +37,7 @@ interface MonthBars {
       background-color: var(--color-brand-600);
     }
     .bar-received {
-      background-color: var(--color-accent-500);
+      background-color: var(--color-brand-300);
       background-image: repeating-linear-gradient(
         45deg,
         color-mix(in oklab, var(--color-surface) 62%, transparent) 0 2px,
@@ -65,11 +65,11 @@ interface MonthBars {
     }
   `,
   template: `
-    <section class="rounded-3xl border border-line bg-surface p-5 shadow-card sm:p-6" aria-labelledby="ev-earn-chart-title">
+    <section class="rounded-card border border-line bg-surface p-5 shadow-card sm:p-6" aria-labelledby="ev-earn-chart-title">
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div class="min-w-0">
-          <h2 id="ev-earn-chart-title" class="flex items-center gap-2 text-lg font-bold text-ink">
-            <svg lucideIcon="chart-column" [size]="20" class="text-brand-700"></svg>
+          <h2 id="ev-earn-chart-title" class="flex items-center gap-2 text-lg font-medium text-ink">
+            <svg lucideIcon="chart-column" [size]="18" class="text-ink-mute"></svg>
             {{ 'studioEarnings.chart.title' | translate }}
           </h2>
           <p class="mt-1 text-sm text-ink-soft">{{ 'studioEarnings.chart.lead' | translate: { year: year() } }}</p>
@@ -89,22 +89,22 @@ interface MonthBars {
       <!-- Legend, which doubles as the readout for the month under the pointer or focus. -->
       @let am = activeMonth();
       <div class="mt-5 flex flex-wrap items-end gap-x-8 gap-y-3">
-        <p class="w-full text-xs font-bold tracking-wide text-ink-mute uppercase sm:w-auto">
+        <p class="w-full text-xs font-medium text-ink-mute sm:w-auto" data-testid="chart-readout">
           {{ am ? am.long : ('studioEarnings.chart.yearTotal' | translate: { year: year() }) }}
         </p>
         <div class="flex items-center gap-2.5">
-          <span class="bar-booked inline-block size-4 shrink-0 rounded-[4px]" aria-hidden="true"></span>
+          <span class="bar-booked inline-block size-4 shrink-0 rounded-sm" aria-hidden="true"></span>
           <span class="flex flex-col leading-tight">
-            <span class="text-xs font-semibold text-ink-soft">{{ 'studioEarnings.chart.booked' | translate }}</span>
+            <span class="text-xs font-medium text-ink-soft">{{ 'studioEarnings.chart.booked' | translate }}</span>
             <span class="font-display text-lg font-semibold text-ink tabular-nums">
               {{ (am ? am.bookedValue : totals().bookedValue) | money }}
             </span>
           </span>
         </div>
         <div class="flex items-center gap-2.5">
-          <span class="bar-received inline-block size-4 shrink-0 rounded-[4px]" aria-hidden="true"></span>
+          <span class="bar-received inline-block size-4 shrink-0 rounded-sm" aria-hidden="true"></span>
           <span class="flex flex-col leading-tight">
-            <span class="text-xs font-semibold text-ink-soft">{{ 'studioEarnings.chart.received' | translate }}</span>
+            <span class="text-xs font-medium text-ink-soft">{{ 'studioEarnings.chart.received' | translate }}</span>
             <span class="font-display text-lg font-semibold text-ink tabular-nums">
               {{ (am ? am.received : totals().received) | money }}
             </span>
@@ -113,12 +113,12 @@ interface MonthBars {
       </div>
 
       <div class="mt-4 -mx-1 overflow-x-auto px-1 pb-1">
-        <div class="relative min-w-[34rem] pt-3">
+        <div class="relative min-w-[30rem] pt-3">
           <div class="flex">
             <div class="relative w-14 shrink-0" aria-hidden="true">
               @for (t of scale().ticks; track t) {
                 <span
-                  class="absolute right-2 -translate-y-1/2 text-[11px] font-semibold whitespace-nowrap text-ink-mute tabular-nums"
+                  class="absolute right-2 -translate-y-1/2 text-xs whitespace-nowrap text-ink-mute tabular-nums"
                   [style.top.%]="at(t)"
                 >
                   {{ compact(t) }}
@@ -144,7 +144,7 @@ interface MonthBars {
                 @for (m of bars(); track m.month; let i = $index) {
                   <div
                     role="listitem"
-                    class="month relative flex flex-1 cursor-default justify-center gap-[2px] rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
+                    class="month relative flex flex-1 cursor-default justify-center gap-[2px] rounded-control outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
                     [class.bg-brand-50]="activeIndex() === i"
                     [attr.tabindex]="i === focusIndex() ? 0 : -1"
                     [attr.aria-label]="
@@ -158,7 +158,7 @@ interface MonthBars {
                     <span class="relative h-full w-[min(36%,1.25rem)]" aria-hidden="true">
                       <span
                         class="bar bar-booked absolute inset-x-0"
-                        [class]="m.booked.negative ? 'rounded-b-[4px]' : 'rounded-t-[4px]'"
+                        [class]="m.booked.negative ? 'rounded-b-sm' : 'rounded-t-sm'"
                         [style.top.%]="m.booked.top"
                         [style.height.%]="m.booked.height"
                         [style.min-height.px]="m.bookedValue !== 0 ? 2 : 0"
@@ -167,7 +167,7 @@ interface MonthBars {
                     <span class="relative h-full w-[min(36%,1.25rem)]" aria-hidden="true">
                       <span
                         class="bar bar-received absolute inset-x-0"
-                        [class]="m.receivedBar.negative ? 'rounded-b-[4px]' : 'rounded-t-[4px]'"
+                        [class]="m.receivedBar.negative ? 'rounded-b-sm' : 'rounded-t-sm'"
                         [style.top.%]="m.receivedBar.top"
                         [style.height.%]="m.receivedBar.height"
                         [style.min-height.px]="m.received !== 0 ? 2 : 0"
@@ -178,7 +178,7 @@ interface MonthBars {
               </div>
               @if (empty()) {
                 <p class="pointer-events-none absolute inset-0 grid place-items-center px-4 text-center">
-                  <span class="rounded-full border border-line bg-surface px-4 py-2 text-sm font-semibold text-ink-soft shadow-card">
+                  <span class="rounded-control border border-line bg-surface px-4 py-2 text-sm font-medium text-ink-soft">
                     {{ 'studioEarnings.chart.empty' | translate: { year: year() } }}
                   </span>
                 </p>
@@ -187,7 +187,7 @@ interface MonthBars {
           </div>
           <div class="ml-14 flex" aria-hidden="true">
             @for (m of bars(); track m.month; let i = $index) {
-              <span class="flex-1 pt-2 text-center text-xs font-semibold" [class]="activeIndex() === i ? 'text-ink' : 'text-ink-mute'">
+              <span class="flex-1 pt-2 text-center text-xs" [class]="activeIndex() === i ? 'text-ink' : 'text-ink-mute'">
                 {{ m.short }}
               </span>
             }
@@ -196,11 +196,20 @@ interface MonthBars {
       </div>
       <p class="mt-3 text-xs text-ink-mute">{{ 'studioEarnings.chart.keyboardHint' | translate }}</p>
 
-      <div id="ev-earn-table" class="mt-5 overflow-x-auto" [class.sr-only]="!tableShown()">
+      <!-- Shown, the table can scroll sideways on a narrow screen, so it takes focus for the keyboard. -->
+      <div
+        id="ev-earn-table"
+        class="mt-5 rounded-control"
+        [class.sr-only]="!tableShown()"
+        [class.overflow-x-auto]="tableShown()"
+        [attr.role]="tableShown() ? 'region' : null"
+        [attr.tabindex]="tableShown() ? 0 : null"
+        [attr.aria-label]="tableShown() ? ('studioEarnings.chart.tableCaption' | translate: { year: year() }) : null"
+      >
         <table class="w-full min-w-[22rem] text-sm">
           <caption class="sr-only">{{ 'studioEarnings.chart.tableCaption' | translate: { year: year() } }}</caption>
           <thead>
-            <tr class="border-b border-line text-xs font-bold tracking-wide text-ink-mute uppercase">
+            <tr class="border-b border-line text-xs font-medium text-ink-mute">
               <th scope="col" class="py-2 pr-3 text-left">{{ 'studioEarnings.chart.month' | translate }}</th>
               <th scope="col" class="px-3 py-2 text-right">{{ 'studioEarnings.chart.booked' | translate }}</th>
               <th scope="col" class="py-2 pl-3 text-right">{{ 'studioEarnings.chart.received' | translate }}</th>
@@ -209,14 +218,14 @@ interface MonthBars {
           <tbody>
             @for (m of bars(); track m.month) {
               <tr class="border-b border-line/70">
-                <th scope="row" class="py-2 pr-3 text-left font-semibold text-ink">{{ m.long }}</th>
+                <th scope="row" class="py-2 pr-3 text-left font-medium text-ink">{{ m.long }}</th>
                 <td class="px-3 py-2 text-right text-ink-soft tabular-nums">{{ m.bookedValue | money }}</td>
                 <td class="py-2 pl-3 text-right text-ink-soft tabular-nums">{{ m.received | money }}</td>
               </tr>
             }
           </tbody>
           <tfoot>
-            <tr class="font-bold text-ink">
+            <tr class="font-medium text-ink">
               <th scope="row" class="py-2 pr-3 text-left">{{ 'studioEarnings.chart.yearTotal' | translate: { year: year() } }}</th>
               <td class="px-3 py-2 text-right tabular-nums">{{ totals().bookedValue | money }}</td>
               <td class="py-2 pl-3 text-right tabular-nums">{{ totals().received | money }}</td>

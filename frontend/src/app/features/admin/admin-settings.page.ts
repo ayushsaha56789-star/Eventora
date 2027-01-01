@@ -99,19 +99,19 @@ export function settingFieldErrors(error: ApiError): Record<string, string> {
               @let serverError = serverErrors()[s.key];
               @let invalid = !!problem || serverError !== undefined;
               <li
-                class="rounded-3xl border bg-surface p-5"
+                class="rounded-card border bg-surface p-5"
                 [class.border-line]="!invalid"
                 [class.border-danger]="invalid"
                 [attr.data-setting]="s.key"
               >
                 <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                   <div class="min-w-0 flex-1">
-                    <label [id]="id + '-label'" [for]="id" class="font-bold text-ink">
+                    <label [id]="id + '-label'" [for]="id" class="font-medium text-ink">
                       {{ 'admin.settings.descriptions.' + s.key | translate: { fallback: s.description || s.key } }}
                     </label>
                     <p class="mt-1 font-mono text-xs break-all text-ink-mute">{{ s.key }}</p>
                     <p [id]="id + '-meta'" class="mt-2 flex items-center gap-1.5 text-xs text-ink-mute">
-                      <svg lucideIcon="history" [size]="13" class="shrink-0"></svg>
+                      <svg lucideIcon="history" [size]="16" class="shrink-0"></svg>
                       @if (s.updatedAt && s.updatedBy) {
                         {{ 'admin.settings.lastChangedBy' | translate: { when: (s.updatedAt | evDateTime), who: s.updatedBy } }}
                       } @else if (s.updatedAt) {
@@ -140,7 +140,7 @@ export function settingFieldErrors(error: ApiError): Record<string, string> {
                             aria-hidden="true"
                             class="relative h-6 w-11 shrink-0 rounded-full bg-line transition-colors peer-checked:bg-brand-600 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-600 peer-disabled:opacity-60 after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-surface after:shadow-soft after:transition-transform peer-checked:after:translate-x-5"
                           ></span>
-                          <span class="text-sm font-semibold text-ink" aria-hidden="true">
+                          <span class="text-sm font-medium text-ink" aria-hidden="true">
                             {{ (value === 'true' ? 'admin.settings.on' : 'admin.settings.off') | translate }}
                           </span>
                         </label>
@@ -208,7 +208,7 @@ export function settingFieldErrors(error: ApiError): Record<string, string> {
                           : s.value === ''
                             ? '—'
                             : s.value;
-                      <p class="mt-2 text-xs font-semibold text-brand-700" data-changed>
+                      <p class="mt-2 text-xs font-medium text-brand-700" data-changed>
                         {{ 'admin.settings.was' | translate: { value: saved } }}
                       </p>
                     }
@@ -223,7 +223,7 @@ export function settingFieldErrors(error: ApiError): Record<string, string> {
           }
 
           <div
-            class="sticky bottom-4 mt-6 flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-line bg-surface px-5 py-4 shadow-soft"
+            class="sticky bottom-4 mt-6 flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-surface px-5 py-4 shadow-soft"
           >
             <p class="text-sm text-ink-soft" aria-live="polite">
               @if (changeCount() === 0) {

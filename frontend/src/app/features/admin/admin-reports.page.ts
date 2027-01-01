@@ -94,7 +94,7 @@ function monthly<T extends { month: string }>(
         [allowAll]="false"
       />
       <div class="sm:max-w-sm">
-        <label class="inline-flex items-center gap-2 text-sm font-semibold text-ink">
+        <label class="inline-flex items-center gap-2 text-sm font-medium text-ink">
           <input
             type="checkbox"
             class="size-4 accent-brand-600"
@@ -175,7 +175,7 @@ function monthly<T extends { month: string }>(
               />
             }
             <p class="mt-4 flex items-start gap-2 text-sm text-ink-mute">
-              <svg lucideIcon="info" [size]="15" class="mt-0.5 shrink-0"></svg>
+              <svg lucideIcon="info" [size]="16" class="mt-0.5 shrink-0"></svg>
               {{ 'admin.reports.revenue.note' | translate }}
             </p>
             <ev-admin-demo-note [count]="v.demoRows" />

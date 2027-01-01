@@ -101,11 +101,11 @@ export const COMPLAINT_ACTIONS_NEEDING_NOTE: ReadonlySet<ComplaintAction> = new 
         </p>
         <ul class="mt-3 flex flex-col gap-4">
           @for (c of page.items; track c.id) {
-            <li class="rounded-3xl border border-line bg-surface p-5">
+            <li class="rounded-card border border-line bg-surface p-5">
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div class="min-w-0 flex-1">
                   <p class="flex flex-wrap items-center gap-2">
-                    <span class="text-lg font-bold text-ink">{{ c.subject }}</span>
+                    <span class="text-lg font-medium text-ink">{{ c.subject }}</span>
                     <span class="badge" [class]="tones[c.status]">{{ 'admin.complaints.status.' + c.status | translate }}</span>
                   </p>
                   <p class="mt-1 whitespace-pre-line break-words text-sm text-ink">{{ c.description }}</p>
@@ -116,15 +116,15 @@ export const COMPLAINT_ACTIONS_NEEDING_NOTE: ReadonlySet<ComplaintAction> = new 
                   <p class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-soft">
                     @if (c.bookingRef) {
                       <span class="inline-flex items-center gap-1.5">
-                        <svg lucideIcon="ticket" [size]="15"></svg>
+                        <svg lucideIcon="ticket" [size]="16"></svg>
                         <span class="font-mono">{{ c.bookingRef }}</span>
                       </span>
                     }
                     @if (c.vendorName) {
                       <span class="inline-flex items-center gap-1.5">
-                        <svg lucideIcon="store" [size]="15"></svg>
+                        <svg lucideIcon="store" [size]="16"></svg>
                         @if (c.vendorSlug) {
-                          <a [routerLink]="['/vendors', c.vendorSlug]" class="font-semibold text-ink hover:text-brand-700 hover:underline">{{
+                          <a [routerLink]="['/vendors', c.vendorSlug]" class="font-medium text-ink hover:text-brand-700 hover:underline">{{
                             c.vendorName
                           }}</a>
                         } @else {
@@ -133,7 +133,7 @@ export const COMPLAINT_ACTIONS_NEEDING_NOTE: ReadonlySet<ComplaintAction> = new 
                       </span>
                     }
                     <span class="inline-flex items-center gap-1.5">
-                      <svg lucideIcon="user-round" [size]="15"></svg>
+                      <svg lucideIcon="user-round" [size]="16"></svg>
                       @if (c.assignedAdmin; as admin) {
                         {{ 'admin.complaints.assigned' | translate: { name: admin.fullName } }}
                       } @else {
@@ -141,12 +141,12 @@ export const COMPLAINT_ACTIONS_NEEDING_NOTE: ReadonlySet<ComplaintAction> = new 
                       }
                     </span>
                     <span class="inline-flex items-center gap-1.5">
-                      <svg lucideIcon="calendar-days" [size]="15"></svg>
+                      <svg lucideIcon="calendar-days" [size]="16"></svg>
                       {{ 'admin.complaints.raisedOn' | translate: { date: (c.createdAt | adminDay) } }}
                     </span>
                     @if (c.updatedAt !== c.createdAt) {
                       <span class="inline-flex items-center gap-1.5">
-                        <svg lucideIcon="history" [size]="15"></svg>
+                        <svg lucideIcon="history" [size]="16"></svg>
                         {{ 'admin.complaints.updated' | translate: { when: (c.updatedAt | evDateTime: 'relative') } }}
                       </span>
                     }
@@ -169,8 +169,8 @@ export const COMPLAINT_ACTIONS_NEEDING_NOTE: ReadonlySet<ComplaintAction> = new 
               </div>
 
               @if (c.resolution) {
-                <div class="mt-4 rounded-2xl bg-success-soft px-4 py-3 text-sm">
-                  <p class="text-xs font-semibold text-success">{{ 'admin.complaints.resolution' | translate }}</p>
+                <div class="mt-4 rounded-control bg-success-soft px-4 py-3 text-sm">
+                  <p class="text-xs font-medium text-success">{{ 'admin.complaints.resolution' | translate }}</p>
                   <p class="mt-1 whitespace-pre-line break-words text-ink">{{ c.resolution }}</p>
                 </div>
               }

@@ -49,7 +49,7 @@ interface StatusCount {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <a routerLink="/admin/vendors" class="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline">
+    <a routerLink="/admin/vendors" class="inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 hover:underline">
       <svg lucideIcon="arrow-left" [size]="16"></svg>
       {{ 'admin.vendorDetail.back' | translate }}
     </a>
@@ -57,12 +57,12 @@ interface StatusCount {
     @if (vendorId() === null || notFound()) {
       <div
         role="status"
-        class="mt-6 flex flex-col items-center gap-3 rounded-3xl border-2 border-dashed border-line bg-surface/70 px-6 py-10 text-center"
+        class="mt-6 flex flex-col items-center gap-3 rounded-card border border-dashed border-edge bg-cream px-6 py-10 text-center"
       >
-        <span class="grid size-14 place-items-center rounded-full bg-lavender text-brand-700">
-          <svg lucideIcon="circle-dashed" [size]="26"></svg>
+        <span class="grid size-10 place-items-center rounded-control bg-raised text-ink-soft" aria-hidden="true">
+          <svg lucideIcon="circle-dashed" [size]="18"></svg>
         </span>
-        <p class="font-display text-xl font-semibold text-ink">{{ 'admin.vendorDetail.notFoundTitle' | translate }}</p>
+        <p class="font-display text-xl font-medium text-ink">{{ 'admin.vendorDetail.notFoundTitle' | translate }}</p>
         <p class="max-w-md text-sm text-ink-soft">{{ 'admin.vendorDetail.notFoundBody' | translate }}</p>
         <div class="mt-1 flex flex-wrap justify-center gap-2">
           @if (vendorId() !== null) {
@@ -88,32 +88,32 @@ interface StatusCount {
           <span class="badge bg-danger-soft text-danger">{{ 'admin.vendors.accountSuspended' | translate }}</span>
         }
         @if (v.featured) {
-          <span class="badge bg-lavender text-brand-700">{{ 'vendor.featured' | translate }}</span>
+          <span class="badge bg-raised text-brand-700">{{ 'vendor.featured' | translate }}</span>
         }
         @if (v.demo) {
           <ev-demo-badge />
         }
       </p>
       <p class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-soft">
-        <span class="inline-flex items-center gap-1.5"><svg lucideIcon="map-pin" [size]="15"></svg>{{ v.city }}</span>
+        <span class="inline-flex items-center gap-1.5"><svg lucideIcon="map-pin" [size]="16"></svg>{{ v.city }}</span>
         <span class="inline-flex items-center gap-1.5">
-          <svg lucideIcon="package" [size]="15"></svg>
+          <svg lucideIcon="package" [size]="16"></svg>
           {{ 'admin.vendors.offer' | translate: { services: v.serviceCount, packages: v.packageCount } }}
         </span>
         <span class="inline-flex items-center gap-1.5">
-          <svg lucideIcon="calendar-days" [size]="15"></svg>
+          <svg lucideIcon="calendar-days" [size]="16"></svg>
           {{ 'admin.vendorDetail.joined' | translate: { date: (v.createdAt | adminDay) } }}
         </span>
         @if (v.verifiedAt) {
           <span class="inline-flex items-center gap-1.5">
-            <svg lucideIcon="badge-check" [size]="15"></svg>
+            <svg lucideIcon="badge-check" [size]="16"></svg>
             {{ 'admin.vendorDetail.verifiedOn' | translate: { date: (v.verifiedAt | adminDay) } }}
           </span>
         }
       </p>
 
       <section class="card mt-6 p-5" aria-labelledby="vendor-decision-title">
-        <h2 id="vendor-decision-title" class="text-lg font-bold text-ink">{{ 'admin.vendorDetail.actionsTitle' | translate }}</h2>
+        <h2 id="vendor-decision-title" class="text-lg font-medium text-ink">{{ 'admin.vendorDetail.actionsTitle' | translate }}</h2>
         @if (v.actions.length === 0) {
           <p class="mt-2 text-sm text-ink-soft">{{ 'admin.vendorDetail.noActions' | translate }}</p>
         } @else {
@@ -157,20 +157,20 @@ interface StatusCount {
       <div class="mt-6 grid gap-6 lg:grid-cols-3">
         <div class="flex flex-col gap-6 lg:col-span-2">
           <section class="card p-5" aria-labelledby="vendor-about-title">
-            <h2 id="vendor-about-title" class="text-lg font-bold text-ink">{{ 'admin.vendorDetail.about' | translate }}</h2>
+            <h2 id="vendor-about-title" class="text-lg font-medium text-ink">{{ 'admin.vendorDetail.about' | translate }}</h2>
             <p class="mt-2 text-sm whitespace-pre-line text-ink-soft">
               {{ v.description || ('admin.vendorDetail.noDescription' | translate) }}
             </p>
           </section>
 
           <section class="card p-5" aria-labelledby="vendor-business-title">
-            <h2 id="vendor-business-title" class="text-lg font-bold text-ink">{{ 'admin.vendorDetail.business' | translate }}</h2>
+            <h2 id="vendor-business-title" class="text-lg font-medium text-ink">{{ 'admin.vendorDetail.business' | translate }}</h2>
             <dl class="mt-3 grid gap-4 text-sm sm:grid-cols-2">
               <div>
                 <dt class="text-ink-mute">{{ 'admin.vendorDetail.primary' | translate }}</dt>
-                <dd class="mt-1 font-semibold text-ink">
+                <dd class="mt-1 font-medium text-ink">
                   @if (v.primaryCategory; as c) {
-                    <span class="inline-flex items-center gap-1.5"><svg [lucideIcon]="c.icon" [size]="15"></svg>{{ 'cat.vendor.' + c.code | translate: { fallback: c.name } }}</span>
+                    <span class="inline-flex items-center gap-1.5"><svg [lucideIcon]="c.icon" [size]="16"></svg>{{ 'cat.vendor.' + c.code | translate: { fallback: c.name } }}</span>
                   } @else {
                     {{ 'admin.vendorDetail.noValue' | translate }}
                   }
@@ -178,7 +178,7 @@ interface StatusCount {
               </div>
               <div>
                 <dt class="text-ink-mute">{{ 'admin.vendorDetail.startingPrice' | translate }}</dt>
-                <dd class="mt-1 font-semibold text-ink">
+                <dd class="mt-1 font-medium text-ink">
                   @if (v.startingPrice !== null) {
                     {{ v.startingPrice | price: v.startingPriceUnit }}
                   } @else {
@@ -188,7 +188,7 @@ interface StatusCount {
               </div>
               <div>
                 <dt class="text-ink-mute">{{ 'admin.vendorDetail.years' | translate }}</dt>
-                <dd class="mt-1 font-semibold text-ink">{{ v.yearsInBusiness ?? ('admin.vendorDetail.noValue' | translate) }}</dd>
+                <dd class="mt-1 font-medium text-ink">{{ v.yearsInBusiness ?? ('admin.vendorDetail.noValue' | translate) }}</dd>
               </div>
               <div class="sm:col-span-2">
                 <dt class="text-ink-mute">{{ 'admin.vendorDetail.categories' | translate }}</dt>
@@ -197,7 +197,7 @@ interface StatusCount {
                     <ul class="flex flex-wrap gap-2">
                       @for (c of v.categories; track c.code) {
                         <li class="badge bg-cream text-ink-soft ring-1 ring-line">
-                          <svg [lucideIcon]="c.icon" [size]="14"></svg>
+                          <svg [lucideIcon]="c.icon" [size]="16"></svg>
                           {{ 'cat.vendor.' + c.code | translate: { fallback: c.name } }}
                         </li>
                       }
@@ -231,7 +231,7 @@ interface StatusCount {
           </section>
 
           <section class="card p-5" aria-labelledby="vendor-history-title">
-            <h2 id="vendor-history-title" class="text-lg font-bold text-ink">{{ 'admin.vendorDetail.history' | translate }}</h2>
+            <h2 id="vendor-history-title" class="text-lg font-medium text-ink">{{ 'admin.vendorDetail.history' | translate }}</h2>
             @if (v.history.length === 0) {
               <p class="mt-2 text-sm text-ink-soft">{{ 'admin.vendorDetail.noHistory' | translate }}</p>
             } @else {
@@ -239,7 +239,7 @@ interface StatusCount {
                 @for (h of v.history; track h.id) {
                   <li class="relative">
                     <span class="absolute top-1.5 -left-[27px] size-3 rounded-full bg-brand-700 ring-4 ring-surface" aria-hidden="true"></span>
-                    <p class="font-semibold text-ink">
+                    <p class="font-medium text-ink">
                       {{ 'admin.vendorDetail.historyActions.' + h.action | translate: { fallback: h.action } }}
                     </p>
                     <p class="text-xs text-ink-mute">
@@ -264,23 +264,23 @@ interface StatusCount {
 
         <div class="flex flex-col gap-6">
           <section class="card p-5" aria-labelledby="vendor-contact-title">
-            <h2 id="vendor-contact-title" class="text-lg font-bold text-ink">{{ 'admin.vendorDetail.contact' | translate }}</h2>
+            <h2 id="vendor-contact-title" class="text-lg font-medium text-ink">{{ 'admin.vendorDetail.contact' | translate }}</h2>
             <dl class="mt-3 flex flex-col gap-3 text-sm">
               <div>
                 <dt class="text-ink-mute">{{ 'admin.vendorDetail.owner' | translate }}</dt>
-                <dd class="font-semibold text-ink">{{ v.ownerName }}</dd>
+                <dd class="font-medium text-ink">{{ v.ownerName }}</dd>
               </div>
               <div>
                 <dt class="text-ink-mute">{{ 'admin.vendorDetail.email' | translate }}</dt>
                 <dd class="break-all">
-                  <a [href]="'mailto:' + v.email" class="font-semibold text-brand-700 hover:underline">{{ v.email }}</a>
+                  <a [href]="'mailto:' + v.email" class="font-medium text-brand-700 hover:underline">{{ v.email }}</a>
                 </dd>
               </div>
               <div>
                 <dt class="text-ink-mute">{{ 'admin.vendorDetail.phone' | translate }}</dt>
                 <dd>
                   @if (v.phone) {
-                    <a [href]="'tel:' + phoneHref(v.phone)" class="font-semibold text-brand-700 hover:underline">{{ v.phone }}</a>
+                    <a [href]="'tel:' + phoneHref(v.phone)" class="font-medium text-brand-700 hover:underline">{{ v.phone }}</a>
                   } @else {
                     <span class="text-ink-soft">{{ 'admin.vendorDetail.noValue' | translate }}</span>
                   }
@@ -298,11 +298,11 @@ interface StatusCount {
           </section>
 
           <section class="card p-5" aria-labelledby="vendor-links-title">
-            <h2 id="vendor-links-title" class="text-lg font-bold text-ink">{{ 'admin.vendorDetail.links' | translate }}</h2>
+            <h2 id="vendor-links-title" class="text-lg font-medium text-ink">{{ 'admin.vendorDetail.links' | translate }}</h2>
             @let site = website(v);
             @let ig = instagram(v);
             @if (site || ig) {
-              <ul class="mt-3 flex flex-col gap-2 text-sm font-semibold">
+              <ul class="mt-3 flex flex-col gap-2 text-sm font-medium">
                 @if (site) {
                   <li>
                     <a
@@ -312,7 +312,7 @@ interface StatusCount {
                       class="inline-flex items-center gap-1.5 text-brand-700 hover:underline"
                     >
                       {{ 'admin.vendorDetail.website' | translate }}: {{ host(site) }}
-                      <svg lucideIcon="external-link" [size]="14"></svg>
+                      <svg lucideIcon="external-link" [size]="16"></svg>
                       <span class="sr-only">{{ 'common.newTab' | translate }}</span>
                     </a>
                   </li>
@@ -326,7 +326,7 @@ interface StatusCount {
                       class="inline-flex items-center gap-1.5 text-brand-700 hover:underline"
                     >
                       {{ 'admin.vendorDetail.instagram' | translate }}: {{ ig.handle }}
-                      <svg lucideIcon="external-link" [size]="14"></svg>
+                      <svg lucideIcon="external-link" [size]="16"></svg>
                       <span class="sr-only">{{ 'common.newTab' | translate }}</span>
                     </a>
                   </li>
@@ -338,7 +338,7 @@ interface StatusCount {
           </section>
 
           <section class="card p-5" aria-labelledby="vendor-rating-title">
-            <h2 id="vendor-rating-title" class="text-lg font-bold text-ink">{{ 'admin.vendorDetail.rating' | translate }}</h2>
+            <h2 id="vendor-rating-title" class="text-lg font-medium text-ink">{{ 'admin.vendorDetail.rating' | translate }}</h2>
             <p class="mt-2 flex items-center gap-1.5 text-sm text-ink-soft">
               <svg lucideIcon="star" [size]="16"></svg>
               @if (v.ratingAvg !== null && v.reviewCount > 0) {
@@ -350,7 +350,7 @@ interface StatusCount {
           </section>
 
           <section class="card p-5" aria-labelledby="vendor-bookings-title">
-            <h2 id="vendor-bookings-title" class="text-lg font-bold text-ink">{{ 'admin.vendorDetail.bookings' | translate }}</h2>
+            <h2 id="vendor-bookings-title" class="text-lg font-medium text-ink">{{ 'admin.vendorDetail.bookings' | translate }}</h2>
             @let counts = bookingCounts(v);
             @if (counts.length === 0) {
               <p class="mt-2 text-sm text-ink-soft">{{ 'admin.vendorDetail.noBookings' | translate }}</p>
@@ -359,7 +359,7 @@ interface StatusCount {
                 @for (c of counts; track c.status) {
                   <div class="flex items-center justify-between gap-3">
                     <dt class="text-ink-soft">{{ 'bookings.status.' + c.status | translate }}</dt>
-                    <dd class="font-bold text-ink tabular-nums">{{ c.count }}</dd>
+                    <dd class="font-medium text-ink tabular-nums">{{ c.count }}</dd>
                   </div>
                 }
               </dl>

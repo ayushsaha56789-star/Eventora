@@ -160,7 +160,7 @@ describe('AdminReviewsPage', () => {
   it('shows an empty state for each tab', async () => {
     create();
     let root = await load([]);
-    expect(textOf(root)).toContain('No reported reviews. All clear!');
+    expect(textOf(root)).toContain('No reported reviews right now.');
 
     fixture.componentRef.setInput('status', 'HIDDEN');
     fixture.detectChanges();

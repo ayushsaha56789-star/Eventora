@@ -55,15 +55,15 @@ const GUESTS_MAX_LABEL = new Intl.NumberFormat('en-IN').format(PACKAGE_LIMITS.gu
       (ngSubmit)="submit()"
       (keydown.escape)="cancel()"
       novalidate
-      class="flex flex-col gap-6 rounded-4xl border-2 border-brand-300 bg-surface p-5 shadow-pop-sm motion-safe:animate-pop-in sm:p-6"
+      class="flex flex-col gap-6 rounded-panel border border-edge bg-surface p-5 shadow-card sm:p-6"
       [attr.aria-labelledby]="idPrefix() + '-heading'"
     >
       <div class="flex items-start gap-3">
-        <span class="grid size-11 shrink-0 place-items-center rounded-2xl bg-linear-135 from-brand-600 to-accent-600 text-white shadow-glow" aria-hidden="true">
-          <svg [lucideIcon]="pkg() ? 'pencil' : 'package'" [size]="20"></svg>
+        <span class="grid size-10 shrink-0 place-items-center rounded-control bg-raised text-ink-soft" aria-hidden="true">
+          <svg [lucideIcon]="pkg() ? 'pencil' : 'package'" [size]="18"></svg>
         </span>
         <div class="min-w-0">
-          <p role="heading" [attr.aria-level]="headingLevel()" [id]="idPrefix() + '-heading'" class="font-display text-xl font-semibold text-ink">
+          <p role="heading" [attr.aria-level]="headingLevel()" [id]="idPrefix() + '-heading'" class="font-display text-xl font-medium text-ink">
             {{ (pkg() ? 'studioServices.packageForm.editTitle' : 'studioServices.packageForm.newTitle') | translate }}
           </p>
           @if (serviceTitle()) {
@@ -76,7 +76,7 @@ const GUESTS_MAX_LABEL = new Intl.NumberFormat('en-IN').format(PACKAGE_LIMITS.gu
         <div tabindex="-1" class="outline-none" data-form-alert>
           @if (pendingSave()) {
             <ev-form-alert tone="info">
-              <span class="block font-bold">{{ 'studioServices.form.notSaved' | translate }}</span>
+              <span class="block font-medium">{{ 'studioServices.form.notSaved' | translate }}</span>
               {{ 'pending.body' | translate }}
             </ev-form-alert>
           } @else {
@@ -133,8 +133,8 @@ const GUESTS_MAX_LABEL = new Intl.NumberFormat('en-IN').format(PACKAGE_LIMITS.gu
       </fieldset>
 
       <!-- Price -->
-      <fieldset class="flex flex-col gap-3 rounded-3xl bg-cream/70 p-4">
-        <legend class="float-left mb-1 flex items-center gap-2 text-sm font-bold text-ink">
+      <fieldset class="flex flex-col gap-3 rounded-card bg-cream/70 p-4">
+        <legend class="float-left mb-1 flex items-center gap-2 text-sm font-medium text-ink">
           <svg lucideIcon="indian-rupee" [size]="16" class="text-brand-600" aria-hidden="true"></svg>
           {{ 'studioServices.packageForm.priceGroup' | translate }}
         </legend>
@@ -143,7 +143,7 @@ const GUESTS_MAX_LABEL = new Intl.NumberFormat('en-IN').format(PACKAGE_LIMITS.gu
           <div>
             <label [for]="idPrefix() + '-price'" class="field-label">{{ 'studioServices.packageForm.price' | translate }}</label>
             <div class="relative">
-              <span class="pointer-events-none absolute inset-y-0 left-4 flex items-center font-semibold text-ink-mute" aria-hidden="true">₹</span>
+              <span class="pointer-events-none absolute inset-y-0 left-4 flex items-center font-medium text-ink-mute" aria-hidden="true">₹</span>
               <input
                 [id]="idPrefix() + '-price'"
                 class="input pl-9"
@@ -182,7 +182,7 @@ const GUESTS_MAX_LABEL = new Intl.NumberFormat('en-IN').format(PACKAGE_LIMITS.gu
 
       <!-- Guests and duration -->
       <fieldset class="flex flex-col gap-3">
-        <legend class="float-left mb-1 flex items-center gap-2 text-sm font-bold text-ink">
+        <legend class="float-left mb-1 flex items-center gap-2 text-sm font-medium text-ink">
           <svg lucideIcon="users-round" [size]="16" class="text-brand-600" aria-hidden="true"></svg>
           {{ 'studioServices.packageForm.sizeGroup' | translate }}
         </legend>
@@ -261,7 +261,7 @@ const GUESTS_MAX_LABEL = new Intl.NumberFormat('en-IN').format(PACKAGE_LIMITS.gu
 
       <!-- What's included -->
       <fieldset class="flex flex-col gap-3" formArrayName="inclusions">
-        <legend class="float-left mb-1 flex items-center gap-2 text-sm font-bold text-ink">
+        <legend class="float-left mb-1 flex items-center gap-2 text-sm font-medium text-ink">
           <svg lucideIcon="list-checks" [size]="16" class="text-brand-600" aria-hidden="true"></svg>
           {{ 'package.inclusions' | translate }}
           <span class="font-normal text-ink-mute">({{ 'common.optional' | translate }})</span>
@@ -275,7 +275,7 @@ const GUESTS_MAX_LABEL = new Intl.NumberFormat('en-IN').format(PACKAGE_LIMITS.gu
               @let itemMsg = message(item, '');
               <li class="flex items-start gap-2">
                 <span class="mt-3 grid size-6 shrink-0 place-items-center rounded-full bg-success-soft text-success" aria-hidden="true">
-                  <svg lucideIcon="check" [size]="14"></svg>
+                  <svg lucideIcon="check" [size]="16"></svg>
                 </span>
                 <div class="min-w-0 flex-1">
                   <label [for]="idPrefix() + '-inclusion-' + i" class="sr-only">
@@ -374,7 +374,7 @@ const GUESTS_MAX_LABEL = new Intl.NumberFormat('en-IN').format(PACKAGE_LIMITS.gu
       <div>
         <label
           [for]="idPrefix() + '-active'"
-          class="flex cursor-pointer items-start gap-3 rounded-2xl border border-line bg-cream/60 p-4 transition-colors hover:border-brand-300 motion-reduce:transition-none"
+          class="flex cursor-pointer items-start gap-3 rounded-control border border-line bg-cream p-4 transition-colors hover:border-edge motion-reduce:transition-none"
         >
           <input
             type="checkbox"
@@ -395,7 +395,7 @@ const GUESTS_MAX_LABEL = new Intl.NumberFormat('en-IN').format(PACKAGE_LIMITS.gu
             ></span>
           </span>
           <span class="min-w-0">
-            <span class="block text-sm font-bold text-ink">{{ 'studioServices.packageForm.active' | translate }}</span>
+            <span class="block text-sm font-medium text-ink">{{ 'studioServices.packageForm.active' | translate }}</span>
             <span [id]="idPrefix() + '-active-hint'" class="mt-0.5 block text-sm text-ink-soft">
               {{ (values().active ? 'studioServices.packageForm.activeOn' : 'studioServices.packageForm.activeOff') | translate }}
             </span>
@@ -404,7 +404,7 @@ const GUESTS_MAX_LABEL = new Intl.NumberFormat('en-IN').format(PACKAGE_LIMITS.gu
       </div>
 
       @if (pkg()) {
-        <p class="flex items-start gap-2 rounded-2xl bg-lavender/60 px-4 py-3 text-sm text-ink-soft">
+        <p class="flex items-start gap-2 rounded-control bg-raised px-4 py-3 text-sm text-ink-soft">
           <svg lucideIcon="history" [size]="16" class="mt-0.5 shrink-0 text-brand-700" aria-hidden="true"></svg>
           {{ 'studioServices.packageForm.snapshotNote' | translate }}
         </p>

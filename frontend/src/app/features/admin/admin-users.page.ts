@@ -30,7 +30,7 @@ import {
 } from './admin-ui';
 
 const ROLE_TONES: Record<Role, string> = {
-  CUSTOMER: 'bg-lavender text-brand-700',
+  CUSTOMER: 'bg-raised text-brand-700',
   VENDOR: 'bg-cream text-ink-soft ring-1 ring-line',
   ADMIN: 'bg-warning-soft text-warning',
 };
@@ -90,15 +90,15 @@ const ROLE_TONES: Record<Role, string> = {
         <ul class="mt-3 flex flex-col gap-4">
           @for (u of page.items; track u.id) {
             @let self = isSelf(u);
-            <li class="rounded-3xl border border-line bg-surface p-5">
+            <li class="rounded-card border border-line bg-surface p-5">
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div class="min-w-0">
                   <p class="flex flex-wrap items-center gap-2">
-                    <span class="text-lg font-bold text-ink">{{ u.fullName }}</span>
+                    <span class="text-lg font-medium text-ink">{{ u.fullName }}</span>
                     <span class="badge" [class]="roleTones[u.role]">{{ 'roles.' + u.role | translate }}</span>
                     <span class="badge" [class]="statusTones[u.status]">{{ 'admin.users.status.' + u.status | translate }}</span>
                     @if (self) {
-                      <span class="badge bg-lavender text-brand-700">{{ 'admin.users.you' | translate }}</span>
+                      <span class="badge bg-raised text-brand-700">{{ 'admin.users.you' | translate }}</span>
                     }
                     @if (u.demo) {
                       <ev-demo-badge />
@@ -107,13 +107,13 @@ const ROLE_TONES: Record<Role, string> = {
                   <p class="mt-1 text-sm break-all text-ink-soft">{{ u.email }}@if (u.phone) { · {{ u.phone }} }</p>
                   <p class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-soft">
                     @if (u.city) {
-                      <span class="inline-flex items-center gap-1.5"><svg lucideIcon="map-pin" [size]="15"></svg>{{ u.city }}</span>
+                      <span class="inline-flex items-center gap-1.5"><svg lucideIcon="map-pin" [size]="16"></svg>{{ u.city }}</span>
                     }
                     @if (u.role === 'VENDOR' && u.businessName) {
                       <span class="inline-flex items-center gap-1.5">
-                        <svg lucideIcon="store" [size]="15"></svg>
+                        <svg lucideIcon="store" [size]="16"></svg>
                         @if (u.vendorProfileId !== null) {
-                          <a [routerLink]="['/admin/vendors', u.vendorProfileId]" class="font-semibold text-brand-700 hover:underline">
+                          <a [routerLink]="['/admin/vendors', u.vendorProfileId]" class="font-medium text-brand-700 hover:underline">
                             {{ 'admin.users.business' | translate: { name: u.businessName } }}
                           </a>
                         } @else {
@@ -123,12 +123,12 @@ const ROLE_TONES: Record<Role, string> = {
                     }
                     @if (u.role !== 'ADMIN') {
                       <span class="inline-flex items-center gap-1.5">
-                        <svg lucideIcon="ticket" [size]="15"></svg>
+                        <svg lucideIcon="ticket" [size]="16"></svg>
                         {{ (u.role === 'VENDOR' ? 'admin.users.bookingsReceived' : 'admin.users.bookingsMade') | evCountKey: u.bookingCount | translate: { count: u.bookingCount } }}
                       </span>
                     }
                     <span class="inline-flex items-center gap-1.5">
-                      <svg lucideIcon="history" [size]="15"></svg>
+                      <svg lucideIcon="history" [size]="16"></svg>
                       @if (u.lastLoginAt) {
                         {{ 'admin.users.lastLogin' | translate: { when: (u.lastLoginAt | evDateTime: 'relative') } }}
                       } @else {
@@ -136,7 +136,7 @@ const ROLE_TONES: Record<Role, string> = {
                       }
                     </span>
                     <span class="inline-flex items-center gap-1.5">
-                      <svg lucideIcon="calendar-days" [size]="15"></svg>
+                      <svg lucideIcon="calendar-days" [size]="16"></svg>
                       {{ 'admin.users.joined' | translate: { date: (u.createdAt | adminDay) } }}
                     </span>
                   </p>

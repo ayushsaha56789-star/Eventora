@@ -106,7 +106,7 @@ const STARS = [1, 2, 3, 4, 5] as const;
         </p>
         <ul class="mt-3 flex flex-col gap-4">
           @for (r of page.items; track r.id) {
-            <li class="rounded-3xl border border-line bg-surface p-5">
+            <li class="rounded-card border border-line bg-surface p-5">
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div class="min-w-0 flex-1">
                   <div class="flex flex-wrap items-center gap-2">
@@ -122,7 +122,7 @@ const STARS = [1, 2, 3, 4, 5] as const;
                     <span class="badge" [class]="tones[r.status]">{{ 'admin.reviews.status.' + r.status | translate }}</span>
                     @if (r.verified) {
                       <span class="badge bg-success-soft text-success">
-                        <svg lucideIcon="badge-check" [size]="14"></svg>
+                        <svg lucideIcon="badge-check" [size]="16"></svg>
                         {{ 'admin.reviews.verified' | translate }}
                       </span>
                     }
@@ -131,12 +131,12 @@ const STARS = [1, 2, 3, 4, 5] as const;
                     }
                   </div>
                   @if (r.title) {
-                    <p class="mt-2 text-lg font-bold text-ink">{{ r.title }}</p>
+                    <p class="mt-2 text-lg font-medium text-ink">{{ r.title }}</p>
                   }
                   <p class="mt-1 whitespace-pre-line break-words text-sm text-ink">{{ r.body }}</p>
                   <p class="mt-2 text-sm text-ink-soft">
                     {{ 'admin.reviews.by' | translate: { customer: r.customerName } }} ·
-                    <a [routerLink]="['/vendors', r.vendorSlug]" class="font-semibold text-ink hover:text-brand-700 hover:underline">{{
+                    <a [routerLink]="['/vendors', r.vendorSlug]" class="font-medium text-ink hover:text-brand-700 hover:underline">{{
                       r.vendorName
                     }}</a>
                     @if (r.bookingRef) {
@@ -162,10 +162,10 @@ const STARS = [1, 2, 3, 4, 5] as const;
               </div>
 
               @if (r.reportCount > 0) {
-                <div class="mt-4 flex items-start gap-2 rounded-2xl bg-warning-soft px-4 py-3 text-sm text-warning">
+                <div class="mt-4 flex items-start gap-2 rounded-control bg-warning-soft px-4 py-3 text-sm text-warning">
                   <svg lucideIcon="circle-exclamation-point" [size]="18" class="mt-0.5 shrink-0"></svg>
                   <div class="min-w-0">
-                    <p class="font-semibold">{{ 'admin.reviews.reports' | translate: { count: r.reportCount } }}</p>
+                    <p class="font-medium">{{ 'admin.reviews.reports' | translate: { count: r.reportCount } }}</p>
                     @if (r.lastReportReason) {
                       <p class="mt-0.5 break-words text-ink">{{ 'admin.reviews.lastReason' | translate: { reason: r.lastReportReason } }}</p>
                     }
@@ -174,8 +174,8 @@ const STARS = [1, 2, 3, 4, 5] as const;
               }
 
               @if (r.vendorReply) {
-                <div class="mt-4 rounded-2xl bg-cream px-4 py-3 text-sm">
-                  <p class="text-xs font-semibold text-ink-soft">{{ 'admin.reviews.vendorReply' | translate }}</p>
+                <div class="mt-4 rounded-control bg-cream px-4 py-3 text-sm">
+                  <p class="text-xs font-medium text-ink-soft">{{ 'admin.reviews.vendorReply' | translate }}</p>
                   <p class="mt-1 whitespace-pre-line break-words text-ink">{{ r.vendorReply }}</p>
                 </div>
               }

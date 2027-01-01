@@ -97,7 +97,7 @@ export function sortCategories<T extends AdminCategory>(items: readonly T[]): T[
         <p class="mt-6 text-sm text-ink-soft" aria-live="polite">{{ 'admin.categories.count' | evCountKey: list.items.length | translate: { count: list.items.length } }}</p>
         <ul class="mt-3 flex flex-col gap-4">
           @for (c of list.items; track c.id) {
-            <li class="rounded-3xl border border-line bg-surface p-5" [class.opacity-80]="!c.active">
+            <li class="rounded-card border border-line bg-surface p-5" [class.opacity-80]="!c.active">
               @if (editing() === c.id) {
                 <ev-admin-category-form
                   [kind]="list.kind"
@@ -109,12 +109,12 @@ export function sortCategories<T extends AdminCategory>(items: readonly T[]): T[
               } @else {
                 <div class="flex flex-wrap items-start justify-between gap-3">
                   <div class="flex min-w-0 items-start gap-3">
-                    <span class="grid size-11 shrink-0 place-items-center rounded-2xl bg-lavender text-brand-700" aria-hidden="true">
-                      <svg [lucideIcon]="c.icon" [size]="20"></svg>
+                    <span class="grid size-10 shrink-0 place-items-center rounded-control bg-raised text-ink-soft" aria-hidden="true">
+                      <svg [lucideIcon]="c.icon" [size]="18"></svg>
                     </span>
                     <div class="min-w-0">
                       <p class="flex flex-wrap items-center gap-2">
-                        <span class="text-lg font-bold text-ink">{{ c.name }}</span>
+                        <span class="text-lg font-medium text-ink">{{ c.name }}</span>
                         <span class="badge" [class]="c.active ? 'bg-success-soft text-success' : 'bg-cream text-ink-mute ring-1 ring-line'">
                           {{ (c.active ? 'admin.categories.on' : 'admin.categories.off') | translate }}
                         </span>

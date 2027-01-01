@@ -19,24 +19,24 @@ import { inclusionsKey } from './services-helpers';
   template: `
     @let p = pkg();
     <article
-      class="flex h-full flex-col gap-4 rounded-3xl border-2 bg-surface p-4 transition-shadow duration-300 hover:shadow-pop-sm motion-reduce:transition-none"
-      [class]="paused() ? 'border-dashed border-line' : 'border-edge'"
+      class="flex h-full flex-col gap-4 rounded-card border bg-surface p-4"
+      [class]="paused() ? 'border-dashed border-edge' : 'border-line'"
       [attr.aria-labelledby]="headingId()"
     >
       <div class="flex items-start gap-3">
         <span
-          class="grid size-10 shrink-0 place-items-center rounded-2xl"
-          [class]="paused() ? 'bg-lavender text-ink-mute' : 'bg-linear-135 from-brand-600 to-accent-600 text-white shadow-glow'"
+          class="grid size-10 shrink-0 place-items-center rounded-control"
+          [class]="paused() ? 'border border-line bg-surface text-ink-mute' : 'bg-raised text-ink-soft'"
           aria-hidden="true"
         >
           <svg lucideIcon="package" [size]="18"></svg>
         </span>
         <div class="min-w-0 flex-1">
-          <h4 [id]="headingId()" tabindex="-1" class="font-bold leading-snug text-ink break-words outline-none">{{ p.name }}</h4>
+          <h4 [id]="headingId()" tabindex="-1" class="font-medium leading-snug text-ink break-words outline-none">{{ p.name }}</h4>
           <div class="mt-1 flex flex-wrap items-center gap-1.5">
             @if (paused()) {
               <span class="badge bg-warning-soft text-warning">
-                <svg lucideIcon="circle-pause" [size]="12"></svg>
+                <svg lucideIcon="circle-pause" [size]="16"></svg>
                 {{ 'studioServices.status.paused' | translate }}
               </span>
             }
@@ -47,8 +47,8 @@ import { inclusionsKey } from './services-helpers';
         </div>
       </div>
 
-      <div class="rounded-2xl px-4 py-3" [class]="paused() ? 'bg-cream/60' : 'bg-cream'">
-        <p class="text-xs font-semibold tracking-wide text-ink-mute uppercase">
+      <div class="rounded-control px-4 py-3" [class]="paused() ? 'bg-cream/60' : 'bg-cream'">
+        <p class="text-xs font-medium text-ink-mute">
           {{ (p.demo ? 'price.samplePrice' : 'price.price') | translate }}
         </p>
         <p class="mt-0.5 font-display text-2xl leading-tight font-semibold" [class]="paused() ? 'text-ink-soft' : 'text-brand-700'">

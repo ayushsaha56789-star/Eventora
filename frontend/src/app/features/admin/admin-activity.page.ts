@@ -120,27 +120,27 @@ export function detailText(value: unknown): string {
         </p>
         <ul class="mt-3 flex flex-col gap-3" [class.opacity-60]="log.isLoading()">
           @for (a of page.items; track a.id) {
-            <li class="rounded-3xl border border-line bg-surface p-5" [attr.data-activity]="a.id">
+            <li class="rounded-card border border-line bg-surface p-5" [attr.data-activity]="a.id">
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div class="min-w-0">
                   <p class="flex flex-wrap items-center gap-2">
-                    <span class="font-bold text-ink" data-action>{{ 'admin.activity.actions.' + a.action | translate: { fallback: a.action } }}</span>
-                    <span class="badge bg-lavender text-brand-700">
+                    <span class="font-medium text-ink" data-action>{{ 'admin.activity.actions.' + a.action | translate: { fallback: a.action } }}</span>
+                    <span class="badge bg-raised text-brand-700">
                       {{ 'admin.activity.targets.' + a.targetType | translate: { fallback: a.targetType } }}
                     </span>
                   </p>
                   <p class="mt-1 text-sm break-words text-ink" data-target>
                     @let label = targetText(a);
                     @if (a.targetType === 'VENDOR' && a.targetId !== null) {
-                      <a [routerLink]="['/admin/vendors', a.targetId]" class="font-semibold text-brand-700 hover:underline">{{ label ?? '#' + a.targetId }}</a>
+                      <a [routerLink]="['/admin/vendors', a.targetId]" class="font-medium text-brand-700 hover:underline">{{ label ?? '#' + a.targetId }}</a>
                     } @else if (label) {
-                      <span class="font-semibold">{{ label }}</span>
+                      <span class="font-medium">{{ label }}</span>
                     } @else {
                       <span class="text-ink-mute">{{ 'admin.activity.unknownTarget' | translate }}</span>
                     }
                   </p>
                   <p class="mt-1 flex items-center gap-1.5 text-sm text-ink-soft">
-                    <svg lucideIcon="user-round" [size]="14" class="shrink-0"></svg>
+                    <svg lucideIcon="user-round" [size]="16" class="shrink-0"></svg>
                     @if (a.admin; as admin) {
                       {{ 'admin.activity.by' | translate: { name: admin.fullName } }}
                     } @else {
@@ -149,14 +149,14 @@ export function detailText(value: unknown): string {
                   </p>
                 </div>
                 <p class="text-sm sm:text-right">
-                  <time class="font-semibold text-ink" [attr.datetime]="a.createdAt">{{ a.createdAt | evDateTime: 'relative' }}</time>
+                  <time class="font-medium text-ink" [attr.datetime]="a.createdAt">{{ a.createdAt | evDateTime: 'relative' }}</time>
                   <span class="block text-xs text-ink-mute">{{ a.createdAt | evDateTime }}</span>
                 </p>
               </div>
               @if (detailsOf(a); as details) {
-                <dl class="mt-3 grid gap-x-4 gap-y-1 rounded-2xl bg-cream px-4 py-3 text-sm sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)]">
+                <dl class="mt-3 grid gap-x-4 gap-y-1 rounded-control bg-cream px-4 py-3 text-sm sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)]">
                   @for (d of details; track d.key) {
-                    <dt class="font-semibold text-ink-soft">{{ 'admin.activity.details.' + d.key | translate: { fallback: d.key } }}</dt>
+                    <dt class="font-medium text-ink-soft">{{ 'admin.activity.details.' + d.key | translate: { fallback: d.key } }}</dt>
                     <dd class="break-words text-ink">{{ d.text }}</dd>
                   }
                 </dl>

@@ -3,22 +3,19 @@
 <!-- What makes a good photo: shown with the gallery and while the endpoints are pending. -->
 <ng-template #tipsPanel>
   <aside class="card overflow-hidden" aria-labelledby="ph-tips-title">
-    <div class="relative overflow-hidden bg-linear-to-br from-brand-600 via-accent-600 to-pop-600 px-5 py-4 text-white">
-      <span class="pointer-events-none absolute -top-6 -right-6 size-24 rounded-full bg-white/15 blur-xl" aria-hidden="true"></span>
-      <p class="flex items-center gap-2 text-xs font-bold tracking-wide uppercase opacity-90">
-        <svg lucideIcon="camera" [size]="14"></svg>
+    <div class="border-b border-line bg-cream px-5 py-4">
+      <p class="flex items-center gap-2 text-sm text-ink-mute">
+        <svg lucideIcon="camera" [size]="16"></svg>
         {{ 'studioPhotos.tips.eyebrow' | translate }}
       </p>
-      <h2 id="ph-tips-title" class="mt-1 font-display text-xl leading-tight font-semibold">{{ 'studioPhotos.tips.title' | translate }}</h2>
+      <h2 id="ph-tips-title" class="mt-1 font-display text-xl leading-tight font-medium text-ink">{{ 'studioPhotos.tips.title' | translate }}</h2>
     </div>
     <ul class="flex flex-col gap-4 p-5">
       @for (tip of tips; track tip.key) {
         <li class="flex items-start gap-3">
-          <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-lavender text-brand-700" aria-hidden="true">
-            <svg [lucideIcon]="tip.icon" [size]="18"></svg>
-          </span>
+          <svg [lucideIcon]="tip.icon" [size]="18" class="mt-0.5 shrink-0 text-ink-mute" aria-hidden="true"></svg>
           <div class="min-w-0 text-sm">
-            <p class="font-bold text-ink">{{ 'studioPhotos.tips.' + tip.key + '.title' | translate }}</p>
+            <p class="font-medium text-ink">{{ 'studioPhotos.tips.' + tip.key + '.title' | translate }}</p>
             <p class="mt-0.5 text-ink-soft">{{ 'studioPhotos.tips.' + tip.key + '.body' | translate }}</p>
           </div>
         </li>
@@ -26,7 +23,7 @@
     </ul>
     <p class="border-t border-line px-5 py-4 text-sm text-ink-soft">
       {{ 'studioPhotos.tips.profileNote' | translate }}
-      <a routerLink="/vendor/profile" class="font-bold text-brand-700 underline-offset-4 hover:underline">
+      <a routerLink="/vendor/profile" class="font-medium text-brand-700 underline-offset-4 hover:underline">
         {{ 'studioPhotos.tips.profileLink' | translate }}
       </a>
     </p>
@@ -40,7 +37,7 @@
       <ul class="mt-2 flex max-w-md flex-col gap-2 text-left text-sm text-ink-soft">
         @for (item of ['upload', 'cover', 'captions', 'privacy']; track item) {
           <li class="flex items-start gap-2">
-            <svg lucideIcon="circle-dashed" [size]="16" class="mt-0.5 shrink-0 text-brand-600"></svg>
+            <svg lucideIcon="circle-dashed" [size]="16" class="mt-0.5 shrink-0 text-ink-mute"></svg>
             {{ 'studioPhotos.soon.' + item | translate: { max: limits.maxPhotos, size: maxSize() } }}
           </li>
         }
@@ -58,14 +55,11 @@
       <!-- Upload -->
       <section class="card p-5 sm:p-6" aria-labelledby="ph-upload-title">
         <header class="mb-5 flex items-start gap-3">
-          <span
-            class="grid size-11 shrink-0 place-items-center rounded-2xl bg-linear-to-br from-brand-600 to-accent-600 text-white shadow-pop-sm"
-            aria-hidden="true"
-          >
-            <svg lucideIcon="upload" [size]="20"></svg>
+          <span class="grid size-10 shrink-0 place-items-center rounded-control bg-raised text-ink-soft" aria-hidden="true">
+            <svg lucideIcon="upload" [size]="18"></svg>
           </span>
           <div class="min-w-0">
-            <h2 id="ph-upload-title" class="font-display text-xl leading-tight font-semibold text-ink">
+            <h2 id="ph-upload-title" class="font-display text-xl leading-tight font-medium text-ink">
               {{ 'studioPhotos.drop.heading' | translate }}
             </h2>
             <p class="mt-1 text-sm text-ink-soft">{{ 'studioPhotos.drop.lead' | translate }}</p>
@@ -91,13 +85,13 @@
 
         <div
           data-testid="drop-zone"
-          class="relative flex flex-col items-center gap-3 rounded-3xl border-2 border-dashed px-5 py-8 text-center transition-colors duration-200 sm:py-10"
+          class="relative flex flex-col items-center gap-3 rounded-card border border-dashed px-5 py-8 text-center transition-colors duration-200 sm:py-10"
           [class]="
             !canQueue() || full()
-              ? 'border-line bg-surface/60'
+              ? 'border-line bg-cream'
               : dragging()
-                ? 'border-brand-500 bg-brand-50 shadow-pop-sm'
-                : 'border-brand-300 bg-brand-50/50 hover:border-brand-400'
+                ? 'border-brand-500 bg-brand-50'
+                : 'border-edge bg-cream hover:border-brand-400 hover:bg-brand-50'
           "
           (dragenter)="onDragEnter($event)"
           (dragover)="onDragOver($event)"
@@ -105,16 +99,16 @@
           (drop)="onDrop($event)"
         >
           <span
-            class="grid size-16 place-items-center rounded-full bg-surface text-brand-700 shadow-card transition-transform duration-300"
-            [class]="dragging() && canQueue() ? 'motion-safe:-rotate-6 motion-safe:scale-110' : ''"
+            class="grid size-12 place-items-center rounded-control border bg-surface transition-colors"
+            [class]="dragging() && canQueue() ? 'border-brand-300 text-brand-700' : 'border-line text-ink-soft'"
             aria-hidden="true"
           >
-            <svg [lucideIcon]="stoppedStatus() ? 'ban' : full() ? 'images' : 'image-plus'" [size]="28"></svg>
+            <svg [lucideIcon]="stoppedStatus() ? 'ban' : full() ? 'images' : 'image-plus'" [size]="18"></svg>
           </span>
           @if (stoppedStatus()) {
-            <p class="font-display text-lg font-semibold text-ink">{{ 'studioPhotos.drop.stoppedTitle' | translate }}</p>
+            <p class="font-display text-lg font-medium text-ink">{{ 'studioPhotos.drop.stoppedTitle' | translate }}</p>
           } @else if (full()) {
-            <p class="font-display text-lg font-semibold text-ink">{{ 'studioPhotos.drop.fullTitle' | translate }}</p>
+            <p class="font-display text-lg font-medium text-ink">{{ 'studioPhotos.drop.fullTitle' | translate }}</p>
             <p class="max-w-sm text-sm text-ink-soft">
               @if (waitingForApproval()) {
                 {{ 'studioPhotos.drop.fullWaitingBody' | translate: { max: maxPhotos(), total: limits.maxPhotos } }}
@@ -123,7 +117,7 @@
               }
             </p>
           } @else {
-            <p class="font-display text-lg font-semibold text-ink">
+            <p class="font-display text-lg font-medium text-ink">
               {{ (dragging() && canQueue() ? 'studioPhotos.drop.release' : 'studioPhotos.drop.title') | translate }}
             </p>
             <p class="text-sm text-ink-mute">{{ 'studioPhotos.drop.or' | translate }}</p>
@@ -159,7 +153,7 @@
         @if (queue().length > 0) {
           <div class="mt-5">
             <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h3 class="text-sm font-bold text-ink">
+              <h3 class="text-sm font-medium text-ink">
                 {{ 'studioPhotos.queue.title' | translate: { count: queue().length } }}
               </h3>
               @if (failedCount() > 0) {
@@ -172,24 +166,24 @@
             <ul class="flex flex-col gap-2" data-testid="queue">
               @for (item of queue(); track item.id) {
                 <li
-                  class="flex items-center gap-3 rounded-2xl border bg-surface p-2.5 animate-pop-in motion-reduce:animate-none"
+                  class="flex items-center gap-3 rounded-control border bg-surface p-2.5"
                   [class]="item.state === 'failed' ? 'border-danger/40' : 'border-line'"
                   [attr.data-state]="item.state"
                 >
-                  <span class="grid size-12 shrink-0 place-items-center overflow-hidden rounded-xl bg-lavender text-brand-700" aria-hidden="true">
+                  <span class="grid size-12 shrink-0 place-items-center overflow-hidden rounded-control bg-raised text-ink-soft" aria-hidden="true">
                     @if (item.preview) {
                       <img [src]="item.preview" alt="" class="size-full object-cover" />
                     } @else {
-                      <svg [lucideIcon]="item.state === 'failed' ? 'image-off' : 'image'" [size]="20"></svg>
+                      <svg [lucideIcon]="item.state === 'failed' ? 'image-off' : 'image'" [size]="18"></svg>
                     }
                   </span>
                   <div class="min-w-0 flex-1">
-                    <p class="truncate text-sm font-semibold text-ink" [title]="item.name">{{ item.name }}</p>
+                    <p class="truncate text-sm font-medium text-ink" [title]="item.name">{{ item.name }}</p>
                     @switch (item.state) {
                       @case ('uploading') {
                         <div class="mt-1.5 flex items-center gap-2">
                           <div
-                            class="h-2 flex-1 overflow-hidden rounded-full bg-lavender"
+                            class="h-2 flex-1 overflow-hidden rounded-full bg-raised"
                             role="progressbar"
                             aria-valuemin="0"
                             aria-valuemax="100"
@@ -197,11 +191,11 @@
                             [attr.aria-label]="'studioPhotos.queue.progress' | translate: { name: item.name }"
                           >
                             <div
-                              class="h-full rounded-full bg-linear-to-r from-brand-500 to-accent-500 transition-[width] duration-300 motion-reduce:transition-none"
+                              class="h-full rounded-full bg-brand-600 transition-[width] duration-300 motion-reduce:transition-none"
                               [style.width.%]="item.percent"
                             ></div>
                           </div>
-                          <span class="w-10 text-right text-xs font-bold text-brand-700 tabular-nums">{{ item.percent }}%</span>
+                          <span class="w-10 text-right text-xs font-medium text-ink-soft tabular-nums">{{ item.percent }}%</span>
                         </div>
                       }
                       @case ('queued') {
@@ -268,20 +262,20 @@
       <section aria-labelledby="ph-gallery-title">
         <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h2 id="ph-gallery-title" tabindex="-1" class="font-display text-2xl leading-tight font-semibold text-ink outline-none">
+            <h2 id="ph-gallery-title" tabindex="-1" class="font-display text-2xl leading-tight font-medium text-ink outline-none">
               {{ 'studioPhotos.gallery.title' | translate }}
             </h2>
             <p class="mt-1 text-sm text-ink-soft">{{ 'studioPhotos.gallery.lead' | translate }}</p>
           </div>
           <div class="w-full sm:w-56">
-            <p class="mb-1.5 flex justify-between text-xs font-semibold text-ink-mute">
+            <p class="mb-1.5 flex justify-between text-xs font-medium text-ink-mute">
               <span>{{ 'studioPhotos.gallery.capacity' | translate }}</span>
               <span class="text-ink tabular-nums">
                 {{ 'studioPhotos.gallery.count' | translate: { count: photos().length, max: maxPhotos() } }}
               </span>
             </p>
             <div
-              class="h-2 overflow-hidden rounded-full bg-lavender"
+              class="h-2 overflow-hidden rounded-full bg-raised"
               role="progressbar"
               aria-valuemin="0"
               [attr.aria-valuemax]="maxPhotos()"
@@ -289,7 +283,7 @@
               [attr.aria-label]="'studioPhotos.gallery.capacity' | translate"
             >
               <div
-                class="h-full rounded-full bg-linear-to-r from-brand-500 via-accent-500 to-pop-400 transition-[width] duration-500 motion-reduce:transition-none"
+                class="h-full rounded-full bg-brand-600 transition-[width] duration-500 motion-reduce:transition-none"
                 [style.width.%]="capacity()"
               ></div>
             </div>
@@ -328,13 +322,13 @@
   <div class="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]" aria-busy="true">
     <p class="sr-only" role="status">{{ 'studioPhotos.loading' | translate }}</p>
     <div class="flex flex-col gap-6">
-      <div class="skeleton h-64 rounded-3xl"></div>
+      <div class="skeleton h-64 rounded-card"></div>
       <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <div class="skeleton aspect-[4/3] rounded-3xl"></div>
-        <div class="skeleton aspect-[4/3] rounded-3xl"></div>
-        <div class="skeleton aspect-[4/3] rounded-3xl"></div>
+        <div class="skeleton aspect-[4/3] rounded-card"></div>
+        <div class="skeleton aspect-[4/3] rounded-card"></div>
+        <div class="skeleton aspect-[4/3] rounded-card"></div>
       </div>
     </div>
-    <div class="skeleton h-80 rounded-3xl"></div>
+    <div class="skeleton h-80 rounded-card"></div>
   </div>
 }

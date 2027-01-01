@@ -23,7 +23,7 @@
       } @else if (categories().length === 0) {
         <p id="svc-add-note" class="max-w-xs text-xs text-ink-mute sm:text-right">
           {{ 'studioServices.noCategories' | translate }}
-          <a routerLink="/vendor/profile" class="font-bold text-brand-700 underline-offset-2 hover:underline">{{ 'studioServices.noCategoriesLink' | translate }}</a>
+          <a routerLink="/vendor/profile" class="font-medium text-brand-700 underline-offset-2 hover:underline">{{ 'studioServices.noCategoriesLink' | translate }}</a>
         </p>
       }
     </div>
@@ -38,16 +38,16 @@
   @case ('loading') {
     <p class="sr-only" role="status">{{ 'studioServices.loading' | translate }}</p>
     <div class="mt-8 grid gap-4 sm:grid-cols-3" aria-hidden="true">
-      <div class="skeleton h-32 rounded-3xl"></div>
-      <div class="skeleton h-32 rounded-3xl"></div>
-      <div class="skeleton h-32 rounded-3xl"></div>
+      <div class="skeleton h-32 rounded-card"></div>
+      <div class="skeleton h-32 rounded-card"></div>
+      <div class="skeleton h-32 rounded-card"></div>
     </div>
     <div class="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_19rem]" aria-hidden="true">
       <div class="flex flex-col gap-6">
-        <div class="skeleton h-80 rounded-4xl"></div>
-        <div class="skeleton h-64 rounded-4xl"></div>
+        <div class="skeleton h-80 rounded-panel"></div>
+        <div class="skeleton h-64 rounded-panel"></div>
       </div>
-      <div class="skeleton hidden h-96 rounded-3xl lg:block"></div>
+      <div class="skeleton hidden h-96 rounded-card lg:block"></div>
     </div>
   }
 
@@ -58,50 +58,41 @@
     <!-- The numbers: counted here from the list when it is live; the server's own counts otherwise. -->
     <section class="mt-8 grid gap-4 sm:grid-cols-3" aria-labelledby="svc-summary">
       <h2 id="svc-summary" class="sr-only">{{ 'studioServices.summary.title' | translate }}</h2>
-      <div class="rounded-3xl border border-line bg-surface p-5">
-        <p class="flex items-center gap-2 text-sm font-semibold text-ink-soft">
-          <span class="grid size-9 place-items-center rounded-xl bg-lavender text-brand-700" aria-hidden="true">
-            <svg lucideIcon="layout-grid" [size]="16"></svg>
-          </span>
+      <div class="rounded-card border border-line bg-surface p-5">
+        <p class="text-sm font-medium text-ink-soft">
           {{ 'studioServices.summary.services' | translate }}
         </p>
-        <p class="mt-3 font-display text-4xl font-semibold text-brand-700">
+        <p class="mt-3 font-display text-4xl font-semibold text-ink tabular-nums">
           {{ live ? services().length : d.serviceCount }}
           @if (live) {
-            <span class="text-base font-semibold text-ink-mute">{{ 'studioServices.summary.ofMax' | translate: { max: limits.services } }}</span>
+            <span class="text-base font-medium text-ink-mute">{{ 'studioServices.summary.ofMax' | translate: { max: limits.services } }}</span>
           }
         </p>
       </div>
-      <div class="rounded-3xl border border-line bg-surface p-5">
-        <p class="flex items-center gap-2 text-sm font-semibold text-ink-soft">
-          <span class="grid size-9 place-items-center rounded-xl bg-lavender text-brand-700" aria-hidden="true">
-            <svg lucideIcon="package" [size]="16"></svg>
-          </span>
+      <div class="rounded-card border border-line bg-surface p-5">
+        <p class="text-sm font-medium text-ink-soft">
           {{ 'studioServices.summary.packages' | translate }}
         </p>
-        <p class="mt-3 font-display text-4xl font-semibold text-brand-700">{{ live ? counts().total : d.packageCount }}</p>
+        <p class="mt-3 font-display text-4xl font-semibold text-ink tabular-nums">{{ live ? counts().total : d.packageCount }}</p>
         @if (live) {
           <p class="mt-1 text-sm text-ink-soft">{{ 'studioServices.summary.bookable' | translate: { count: counts().live } }}</p>
         }
       </div>
-      <div class="relative overflow-hidden rounded-3xl bg-linear-135 from-brand-600 to-accent-600 p-5 text-white shadow-pop-sm">
-        <p class="flex items-center gap-2 text-sm font-semibold text-white/90">
-          <span class="grid size-9 place-items-center rounded-xl bg-white/15" aria-hidden="true">
-            <svg lucideIcon="badge-indian-rupee" [size]="16"></svg>
-          </span>
+      <div class="rounded-card border border-line bg-surface p-5">
+        <p class="text-sm font-medium text-ink-soft">
           {{ 'studioServices.summary.startingPrice' | translate }}
         </p>
-        <p class="mt-3 flex flex-wrap items-baseline gap-x-2 font-display text-3xl font-semibold" aria-live="polite">
+        <p class="mt-3 flex flex-wrap items-baseline gap-x-2 font-display text-3xl font-semibold text-brand-700 tabular-nums" aria-live="polite">
           @if (d.startingPrice !== null) {
             {{ d.startingPrice | price: d.startingPriceUnit }}
             @if (d.demo) {
-              <span class="font-sans text-sm font-medium text-white/85">({{ 'price.sample' | translate }})</span>
+              <span class="font-sans text-sm font-medium text-ink-mute">({{ 'price.sample' | translate }})</span>
             }
           } @else {
             <span class="text-xl">{{ 'studioServices.summary.notSet' | translate }}</span>
           }
         </p>
-        <p class="mt-1 text-sm text-white/85">{{ 'studioServices.summary.startingPriceNote' | translate }}</p>
+        <p class="mt-1 text-sm text-ink-soft">{{ 'studioServices.summary.startingPriceNote' | translate }}</p>
         @if (d.demo) {
           <div class="mt-2"><ev-demo-badge /></div>
         }
@@ -128,7 +119,7 @@
             @let editing = isPanel('edit-service', s.id);
             @let svcKey = 'svc-' + s.id;
             <article
-              class="overflow-hidden rounded-4xl border-2 bg-surface shadow-card"
+              class="overflow-hidden rounded-panel border bg-surface shadow-card"
               [class]="s.active ? 'border-edge' : 'border-dashed border-line'"
               [attr.aria-labelledby]="editing ? svcKey + '-form-heading' : svcKey + '-title'"
             >
@@ -145,32 +136,32 @@
                   />
                 </div>
               } @else {
-                <div class="p-5 sm:p-6" [class]="s.active ? 'bg-linear-120 from-lavender to-blush' : 'bg-cream/70'">
+                <div class="p-5 sm:p-6" [class]="s.active ? 'bg-surface' : 'bg-cream'">
                   <div class="flex flex-wrap items-start gap-4">
                     <span
-                      class="grid size-12 shrink-0 place-items-center rounded-2xl"
-                      [class]="s.active ? 'bg-linear-135 from-brand-600 to-accent-600 text-white shadow-glow' : 'bg-surface text-ink-mute'"
+                      class="grid size-10 shrink-0 place-items-center rounded-control"
+                      [class]="s.active ? 'bg-raised text-ink-soft' : 'border border-line bg-surface text-ink-mute'"
                       aria-hidden="true"
                     >
-                      <svg [lucideIcon]="s.category.icon || 'package'" [size]="22"></svg>
+                      <svg [lucideIcon]="s.category.icon || 'package'" [size]="18"></svg>
                     </span>
                     <div class="min-w-0 flex-1 basis-56">
-                      <h2 [id]="svcKey + '-title'" tabindex="-1" class="font-display text-2xl leading-tight font-semibold break-words text-ink outline-none">
+                      <h2 [id]="svcKey + '-title'" tabindex="-1" class="font-display text-2xl leading-tight font-medium break-words text-ink outline-none">
                         {{ s.title }}
                       </h2>
                       <div class="mt-2 flex flex-wrap items-center gap-1.5">
-                        <span class="badge bg-surface text-brand-700">
-                          <svg lucideIcon="tag" [size]="12" aria-hidden="true"></svg>
+                        <span class="badge bg-raised text-ink-soft">
+                          <svg lucideIcon="tag" [size]="16" aria-hidden="true"></svg>
                           {{ 'cat.vendor.' + s.category.code | translate: { fallback: s.category.name } }}
                         </span>
                         @if (s.active) {
                           <span class="badge bg-success-soft text-success">
-                            <svg lucideIcon="circle-check" [size]="12" aria-hidden="true"></svg>
+                            <svg lucideIcon="circle-check" [size]="16" aria-hidden="true"></svg>
                             {{ 'studioServices.status.live' | translate }}
                           </span>
                         } @else {
                           <span class="badge bg-warning-soft text-warning">
-                            <svg lucideIcon="circle-pause" [size]="12" aria-hidden="true"></svg>
+                            <svg lucideIcon="circle-pause" [size]="16" aria-hidden="true"></svg>
                             {{ 'studioServices.status.paused' | translate }}
                           </span>
                         }
@@ -213,7 +204,7 @@
                     <p class="mt-4 max-w-3xl text-sm whitespace-pre-line text-ink-soft">{{ s.description }}</p>
                   }
                   @if (!s.active) {
-                    <p class="mt-4 flex items-start gap-2 rounded-2xl bg-surface/80 px-3 py-2 text-sm text-ink-soft">
+                    <p class="mt-4 flex items-start gap-2 rounded-control bg-surface/80 px-3 py-2 text-sm text-ink-soft">
                       <svg lucideIcon="eye-off" [size]="16" class="mt-0.5 shrink-0" aria-hidden="true"></svg>
                       {{ 'studioServices.service.pausedNote' | translate }}
                     </p>
@@ -236,9 +227,9 @@
                   } @else if (rowError(svcKey); as err) {
                     <div class="mt-4">
                       @if (isPending(err)) {
-                        <p role="alert" class="flex items-start gap-2 rounded-2xl border border-brand-300 bg-brand-50 px-4 py-3 text-sm text-brand-800">
+                        <p role="alert" class="flex items-start gap-2 rounded-control border border-brand-300 bg-brand-50 px-4 py-3 text-sm text-brand-800">
                           <svg lucideIcon="hourglass" [size]="16" class="mt-0.5 shrink-0" aria-hidden="true"></svg>
-                          <span><span class="font-bold">{{ 'studioServices.form.notSaved' | translate }}</span> {{ 'pending.body' | translate }}</span>
+                          <span><span class="font-medium">{{ 'studioServices.form.notSaved' | translate }}</span> {{ 'pending.body' | translate }}</span>
                         </p>
                       } @else {
                         <ev-action-error [error]="err" (refresh)="reloadAll()" />
@@ -250,7 +241,7 @@
 
               <div class="flex flex-col gap-4 p-5 sm:p-6">
                 <div class="flex flex-wrap items-center justify-between gap-3">
-                  <h3 class="flex items-center gap-2 font-bold text-ink">
+                  <h3 class="flex items-center gap-2 font-medium text-ink">
                     <svg lucideIcon="package" [size]="18" class="text-brand-600" aria-hidden="true"></svg>
                     {{ 'studioServices.packages.title' | translate }}
                   </h3>
@@ -351,9 +342,9 @@
                             />
                           } @else if (rowError(pkgKey); as err) {
                             @if (isPending(err)) {
-                              <p role="alert" class="flex items-start gap-2 rounded-2xl border border-brand-300 bg-brand-50 px-3 py-2 text-sm text-brand-800">
+                              <p role="alert" class="flex items-start gap-2 rounded-control border border-brand-300 bg-brand-50 px-3 py-2 text-sm text-brand-800">
                                 <svg lucideIcon="hourglass" [size]="16" class="mt-0.5 shrink-0" aria-hidden="true"></svg>
-                                <span><span class="font-bold">{{ 'studioServices.form.notSaved' | translate }}</span> {{ 'pending.body' | translate }}</span>
+                                <span><span class="font-medium">{{ 'studioServices.form.notSaved' | translate }}</span> {{ 'pending.body' | translate }}</span>
                               </p>
                             } @else {
                               <ev-action-error [error]="err" (refresh)="reloadAll()" />
@@ -364,11 +355,11 @@
                     }
                   } @empty {
                     @if (!isPanel('new-package', s.id)) {
-                      <div class="col-span-full flex flex-col items-center gap-2 rounded-3xl border-2 border-dashed border-line px-4 py-6 text-center">
-                        <span class="grid size-11 place-items-center rounded-full bg-lavender text-brand-700" aria-hidden="true">
-                          <svg lucideIcon="package" [size]="20"></svg>
+                      <div class="col-span-full flex flex-col items-center gap-2 rounded-card border border-dashed border-edge px-4 py-6 text-center">
+                        <span class="grid size-11 place-items-center rounded-full bg-raised text-brand-700" aria-hidden="true">
+                          <svg lucideIcon="package" [size]="18"></svg>
                         </span>
-                        <p class="text-sm font-bold text-ink">{{ 'studioServices.packages.emptyTitle' | translate }}</p>
+                        <p class="text-sm font-medium text-ink">{{ 'studioServices.packages.emptyTitle' | translate }}</p>
                         <p class="max-w-sm text-sm text-ink-soft">{{ 'studioServices.packages.emptyBody' | translate }}</p>
                       </div>
                     }
@@ -393,12 +384,12 @@
           </ev-pending-feature>
 
           <div>
-            <h2 id="svc-list-heading" class="font-display text-2xl font-semibold text-ink">{{ 'studioServices.public.title' | translate }}</h2>
+            <h2 id="svc-list-heading" class="font-display text-2xl font-medium text-ink">{{ 'studioServices.public.title' | translate }}</h2>
             <p class="mt-1 text-sm text-ink-soft">{{ 'studioServices.public.lead' | translate }}</p>
           </div>
 
           @if (!publicProfile()) {
-            <p class="flex items-start gap-3 rounded-3xl border-2 border-dashed border-line bg-surface/70 px-5 py-4 text-sm text-ink-soft">
+            <p class="flex items-start gap-3 rounded-card border border-dashed border-edge bg-cream px-5 py-4 text-sm text-ink-soft">
               <svg lucideIcon="hourglass" [size]="18" class="mt-0.5 shrink-0 text-brand-700" aria-hidden="true"></svg>
               {{ 'studioServices.public.notApproved' | translate }}
             </p>
@@ -406,15 +397,15 @@
             <ev-error-state [error]="err" (retry)="publicDetail.reload()" />
           } @else if (publicDetail.hasValue()) {
             @for (svc of publicDetail.value().services; track svc.id) {
-              <article class="overflow-hidden rounded-4xl border-2 border-edge bg-surface shadow-card" [attr.aria-labelledby]="'pub-svc-' + svc.id">
-                <div class="flex flex-wrap items-start gap-4 bg-linear-120 from-lavender to-blush p-5 sm:p-6">
-                  <span class="grid size-12 shrink-0 place-items-center rounded-2xl bg-linear-135 from-brand-600 to-accent-600 text-white shadow-glow" aria-hidden="true">
-                    <svg [lucideIcon]="svc.category.icon || 'package'" [size]="22"></svg>
+              <article class="overflow-hidden rounded-panel border border-line bg-surface shadow-card" [attr.aria-labelledby]="'pub-svc-' + svc.id">
+                <div class="flex flex-wrap items-start gap-4 p-5 sm:p-6">
+                  <span class="grid size-10 shrink-0 place-items-center rounded-control bg-raised text-ink-soft" aria-hidden="true">
+                    <svg [lucideIcon]="svc.category.icon || 'package'" [size]="18"></svg>
                   </span>
                   <div class="min-w-0 flex-1">
-                    <h3 [id]="'pub-svc-' + svc.id" class="font-display text-2xl leading-tight font-semibold break-words text-ink">{{ svc.title }}</h3>
-                    <span class="badge mt-2 bg-surface text-brand-700">
-                      <svg lucideIcon="tag" [size]="12" aria-hidden="true"></svg>
+                    <h3 [id]="'pub-svc-' + svc.id" class="font-display text-2xl leading-tight font-medium break-words text-ink">{{ svc.title }}</h3>
+                    <span class="badge mt-2 bg-raised text-ink-soft">
+                      <svg lucideIcon="tag" [size]="16" aria-hidden="true"></svg>
                       {{ 'cat.vendor.' + svc.category.code | translate: { fallback: svc.category.name } }}
                     </span>
                     @if (svc.description) {
@@ -434,25 +425,20 @@
               <ev-empty-state [heading]="'studioServices.public.emptyTitle' | translate" [body]="'studioServices.public.emptyBody' | translate" icon="package" />
             }
           } @else {
-            <div class="skeleton h-72 rounded-4xl" aria-hidden="true"></div>
+            <div class="skeleton h-72 rounded-panel" aria-hidden="true"></div>
           }
         }
       </section>
 
       <aside class="flex flex-col gap-4 lg:sticky lg:top-24" aria-labelledby="svc-tips">
-        <div class="rounded-3xl border border-line bg-surface p-5 shadow-card">
-          <h2 id="svc-tips" class="flex items-center gap-2 font-bold text-ink">
-            <svg lucideIcon="sparkles" [size]="18" class="text-brand-600" aria-hidden="true"></svg>
-            {{ 'studioServices.tips.title' | translate }}
-          </h2>
+        <div class="rounded-card border border-line bg-surface p-5 shadow-card">
+          <h2 id="svc-tips" class="font-medium text-ink">{{ 'studioServices.tips.title' | translate }}</h2>
           <ul class="mt-4 flex flex-col gap-4">
             @for (tip of tips; track tip.key) {
               <li class="flex gap-3">
-                <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-lavender text-brand-700" aria-hidden="true">
-                  <svg [lucideIcon]="tip.icon" [size]="16"></svg>
-                </span>
+                <svg [lucideIcon]="tip.icon" [size]="18" class="mt-0.5 shrink-0 text-ink-mute" aria-hidden="true"></svg>
                 <div class="min-w-0">
-                  <p class="text-sm font-bold text-ink">{{ 'studioServices.tips.' + tip.key + '.title' | translate }}</p>
+                  <p class="text-sm font-medium text-ink">{{ 'studioServices.tips.' + tip.key + '.title' | translate }}</p>
                   <p class="mt-0.5 text-sm text-ink-soft">
                     {{ 'studioServices.tips.' + tip.key + '.body' | translate: { services: limits.services, packages: limits.packagesPerService } }}
                   </p>
@@ -464,13 +450,13 @@
         @if (publicProfile(); as slug) {
           <a
             [routerLink]="['/vendors', slug]"
-            class="group flex items-center gap-3 rounded-3xl border border-line bg-surface p-4 transition hover:-translate-y-0.5 hover:border-brand-400 hover:shadow-pop-sm motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+            class="group flex items-center gap-3 rounded-card border border-line bg-surface p-4 transition-colors hover:border-edge hover:bg-cream motion-reduce:transition-none"
           >
-            <span class="grid size-10 shrink-0 place-items-center rounded-2xl bg-brand-600 text-white" aria-hidden="true">
+            <span class="grid size-10 shrink-0 place-items-center rounded-control bg-raised text-ink-soft" aria-hidden="true">
               <svg lucideIcon="eye" [size]="18"></svg>
             </span>
-            <span class="min-w-0 flex-1 text-sm font-bold text-ink group-hover:text-brand-700">{{ 'studioServices.viewPublic' | translate }}</span>
-            <svg lucideIcon="arrow-right" [size]="16" class="text-brand-700 transition group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true"></svg>
+            <span class="min-w-0 flex-1 text-sm font-medium text-ink group-hover:text-brand-700">{{ 'studioServices.viewPublic' | translate }}</span>
+            <svg lucideIcon="arrow-right" [size]="16" class="text-ink-mute" aria-hidden="true"></svg>
           </a>
         }
       </aside>

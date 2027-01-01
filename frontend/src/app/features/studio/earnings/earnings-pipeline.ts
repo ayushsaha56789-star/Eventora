@@ -29,9 +29,9 @@ const CLOSED: readonly { key: StageKey; icon: string }[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <section class="h-full rounded-3xl border border-line bg-surface p-5 shadow-card sm:p-6" aria-labelledby="ev-earn-pipeline-title">
-      <h2 id="ev-earn-pipeline-title" class="flex items-center gap-2 text-lg font-bold text-ink">
-        <svg lucideIcon="funnel" [size]="20" class="text-brand-700"></svg>
+    <section class="h-full rounded-card border border-line bg-surface p-5 shadow-card sm:p-6" aria-labelledby="ev-earn-pipeline-title">
+      <h2 id="ev-earn-pipeline-title" class="flex items-center gap-2 text-lg font-medium text-ink">
+        <svg lucideIcon="funnel" [size]="18" class="text-ink-mute"></svg>
         {{ 'studioEarnings.pipeline.title' | translate }}
       </h2>
       <p class="mt-1 text-sm text-ink-soft">{{ 'studioEarnings.pipeline.lead' | translate: { year: year() } }}</p>
@@ -39,16 +39,14 @@ const CLOSED: readonly { key: StageKey; icon: string }[] = [
       <ol class="mt-5 flex flex-col gap-3">
         @for (s of stages(); track s.key; let i = $index) {
           <li class="grid grid-cols-[minmax(7rem,9rem)_1fr] items-center gap-3">
-            <span class="flex items-center gap-2 text-sm font-semibold text-ink">
-              <span class="grid size-7 shrink-0 place-items-center rounded-lg bg-lavender text-brand-700" aria-hidden="true">
-                <svg [lucideIcon]="s.icon" [size]="15"></svg>
-              </span>
+            <span class="flex items-center gap-2 text-sm font-medium text-ink">
+              <svg [lucideIcon]="s.icon" [size]="16" class="shrink-0 text-ink-mute" aria-hidden="true"></svg>
               {{ 'studioEarnings.pipeline.' + s.key | translate }}
             </span>
             <span class="flex min-w-0 items-center gap-2">
-              <span class="h-7 min-w-0 flex-1" aria-hidden="true">
+              <span class="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-raised" aria-hidden="true">
                 <span
-                  class="funnel-bar block h-full rounded-r-[4px] bg-brand-600 bg-linear-to-r from-brand-600 to-accent-600"
+                  class="funnel-bar block h-full rounded-full bg-brand-600"
                   [style.width.%]="s.width"
                   [style.min-width.px]="s.count > 0 ? 4 : 0"
                 ></span>
@@ -61,20 +59,17 @@ const CLOSED: readonly { key: StageKey; icon: string }[] = [
 
       <div class="mt-5 grid grid-cols-2 gap-3 border-t border-line pt-5">
         @for (c of closed(); track c.key) {
-          <div class="flex items-center gap-3 rounded-2xl border border-line bg-cream/60 px-3 py-2.5">
-            <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-surface text-ink-soft" aria-hidden="true">
-              <svg [lucideIcon]="c.icon" [size]="16"></svg>
-            </span>
+          <div class="rounded-control border border-line bg-cream px-3 py-2.5">
             <span class="flex flex-col leading-tight">
               <span class="font-display text-lg font-semibold text-ink tabular-nums">{{ c.count }}</span>
-              <span class="text-xs font-semibold text-ink-soft">{{ 'studioEarnings.pipeline.' + c.key | translate }}</span>
+              <span class="text-xs font-medium text-ink-soft">{{ 'studioEarnings.pipeline.' + c.key | translate }}</span>
             </span>
           </div>
         }
       </div>
 
       <p class="mt-4 text-xs text-ink-mute">{{ 'studioEarnings.pipeline.note' | translate }}</p>
-      <a routerLink="/vendor/bookings" class="mt-3 inline-flex items-center gap-1.5 text-sm font-bold text-brand-700 hover:underline">
+      <a routerLink="/vendor/bookings" class="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 hover:underline">
         {{ 'studioEarnings.pipeline.open' | translate }}
         <svg lucideIcon="arrow-right" [size]="16"></svg>
       </a>

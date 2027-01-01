@@ -2567,7 +2567,7 @@
       "title": "Profile strength",
       "valueText": "{{done}} of {{total}} done",
       "hint": "Profiles with all of these get more enquiries. Tap one to fill it in.",
-      "allDone": "Everything's filled in. Your profile looks great!",
+      "allDone": "Everything's filled in. Your profile is complete.",
       "done": "(done)",
       "items": {
         "tagline": "Add a tagline",
@@ -2952,7 +2952,7 @@
         "HIDDEN": "Hidden"
       },
       "empty": {
-        "FLAGGED": "No reported reviews. All clear!",
+        "FLAGGED": "No reported reviews right now.",
         "PUBLISHED": "No published reviews yet",
         "HIDDEN": "No hidden reviews",
         "ALL": "No reviews yet"

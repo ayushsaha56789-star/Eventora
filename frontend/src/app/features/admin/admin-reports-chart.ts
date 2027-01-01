@@ -105,13 +105,13 @@ export function formatShortMonth(month: string, lang: Language): string {
   imports: [LucideDynamicIcon, TranslatePipe, AdminLoadError],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="rounded-3xl border border-line bg-surface p-5 sm:p-6" [attr.aria-labelledby]="headingId()">
+    <section class="rounded-card border border-line bg-surface p-5 sm:p-6" [attr.aria-labelledby]="headingId()">
       <div class="flex items-start gap-3">
-        <span class="grid size-10 shrink-0 place-items-center rounded-2xl bg-lavender text-brand-700">
+        <span class="grid size-10 shrink-0 place-items-center rounded-control bg-raised text-ink-soft" aria-hidden="true">
           <svg [lucideIcon]="icon()" [size]="18"></svg>
         </span>
         <div class="min-w-0">
-          <h2 [id]="headingId()" class="font-bold text-ink">{{ titleKey() | translate }}</h2>
+          <h2 [id]="headingId()" class="font-medium text-ink">{{ titleKey() | translate }}</h2>
           <p class="mt-1 text-sm text-ink-soft">{{ leadKey() | translate }}</p>
         </div>
       </div>
@@ -145,7 +145,7 @@ export class AdminReportCard {
   template: `
     @if (count() > 0) {
       <p class="mt-4 flex flex-wrap items-center gap-2 text-sm text-ink-mute" data-demo-note>
-        <svg lucideIcon="info" [size]="15" class="shrink-0"></svg>
+        <svg lucideIcon="info" [size]="16" class="shrink-0"></svg>
         {{ 'admin.reports.demoIncluded' | translate: { count: count() } }}
         <ev-demo-badge />
       </p>
@@ -162,9 +162,9 @@ export class AdminDemoNote {
   imports: [LucideDynamicIcon, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="flex flex-col items-center gap-2 rounded-2xl bg-cream px-4 py-6 text-center">
-      <svg lucideIcon="circle-dashed" [size]="20" class="text-ink-mute"></svg>
-      <p class="text-sm font-semibold text-ink">{{ messageKey() | translate }}</p>
+    <div class="flex flex-col items-center gap-2 rounded-control bg-cream px-4 py-6 text-center">
+      <svg lucideIcon="circle-dashed" [size]="18" class="text-ink-mute"></svg>
+      <p class="text-sm font-medium text-ink">{{ messageKey() | translate }}</p>
       @if (demoLeftOut()) {
         <p class="text-sm text-ink-soft">{{ 'admin.reports.emptyWithoutDemo' | translate }}</p>
       }
@@ -182,15 +182,15 @@ export class AdminReportEmpty {
   imports: [TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <details class="mt-4 rounded-2xl border border-line bg-cream px-4 py-3">
-      <summary class="cursor-pointer text-sm font-semibold text-brand-700">{{ 'admin.reports.showTable' | translate }}</summary>
+    <details class="mt-4 rounded-control border border-line bg-cream px-4 py-3">
+      <summary class="cursor-pointer text-sm font-medium text-brand-700">{{ 'admin.reports.showTable' | translate }}</summary>
       <div class="mt-3 overflow-x-auto">
         <table class="w-full text-sm">
           <caption class="sr-only">{{ caption() }}</caption>
           <thead>
             <tr class="border-b border-line text-ink-soft">
               @for (h of headers(); track $index; let first = $first) {
-                <th scope="col" class="px-2 py-2 font-semibold" [class.text-left]="first" [class.text-right]="!first">{{ h | translate }}</th>
+                <th scope="col" class="px-2 py-2 font-medium" [class.text-left]="first" [class.text-right]="!first">{{ h | translate }}</th>
               }
             </tr>
           </thead>
@@ -234,11 +234,11 @@ export class AdminReportTable {
       @for (m of multiples(); track m.key) {
         <div>
           <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-            <h3 class="text-sm font-semibold text-ink">{{ m.labelKey | translate }}</h3>
+            <h3 class="text-sm font-medium text-ink">{{ m.labelKey | translate }}</h3>
             <p class="text-sm text-ink-soft">{{ 'admin.reports.total' | translate: { value: m.total } }}</p>
           </div>
           <div class="mt-3 flex gap-2" aria-hidden="true">
-            <div class="relative h-28 w-12 shrink-0 text-right text-[11px] tabular-nums text-ink-mute">
+            <div class="relative h-28 w-12 shrink-0 text-right text-xs tabular-nums text-ink-mute">
               @for (t of ticks(); track t.value) {
                 <span class="absolute right-0 translate-y-1/2 leading-none" [style.bottom.%]="t.percent">{{ t.text }}</span>
               }
@@ -255,19 +255,19 @@ export class AdminReportTable {
                     <div class="group relative flex h-full flex-1 items-end justify-center" [attr.data-month]="b.month">
                       @if (i === m.peak) {
                         <span
-                          class="absolute left-1/2 -translate-x-1/2 text-[11px] font-semibold whitespace-nowrap text-ink"
+                          class="absolute left-1/2 -translate-x-1/2 text-xs font-medium whitespace-nowrap text-ink"
                           [style.bottom]="'calc(' + b.percent + '% + 4px)'"
                           data-peak
                         >{{ b.short }}</span>
                       }
                       <div
-                        class="w-3/5 max-w-6 rounded-t-[4px] bg-brand-600 transition-opacity group-hover:opacity-75"
+                        class="w-3/5 max-w-6 rounded-t-sm bg-brand-600 transition-opacity group-hover:opacity-75"
                         [style.height.%]="b.percent"
                       ></div>
                       <div
-                        class="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 rounded-xl border border-line bg-surface px-3 py-2 text-xs whitespace-nowrap shadow-soft group-hover:block"
+                        class="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 rounded-control border border-line bg-surface px-3 py-2 text-xs whitespace-nowrap shadow-soft group-hover:block"
                       >
-                        <p class="font-bold text-ink">{{ b.full }}</p>
+                        <p class="font-medium text-ink">{{ b.full }}</p>
                         <p class="text-ink-soft">{{ b.monthName }}</p>
                       </div>
                     </div>
@@ -276,7 +276,7 @@ export class AdminReportTable {
               </div>
               <div class="mt-1.5 flex">
                 @for (b of m.bars; track b.month; let i = $index) {
-                  <span class="flex-1 text-center text-[11px] text-ink-mute">{{ showMonth(i) ? b.monthShort : '' }}</span>
+                  <span class="flex-1 text-center text-xs text-ink-mute">{{ showMonth(i) ? b.monthShort : '' }}</span>
                 }
               </div>
             </div>
@@ -377,9 +377,9 @@ export class AdminMonthChart {
       @for (row of shown(); track row.key) {
         <li>
           <div class="flex flex-wrap items-baseline justify-between gap-x-3">
-            <span class="inline-flex min-w-0 items-center gap-1.5 text-sm font-semibold text-ink">
+            <span class="inline-flex min-w-0 items-center gap-1.5 text-sm font-medium text-ink">
               @if (row.icon) {
-                <svg [lucideIcon]="row.icon" [size]="15" class="shrink-0 text-ink-soft"></svg>
+                <svg [lucideIcon]="row.icon" [size]="16" class="shrink-0 text-ink-soft"></svg>
               }
               {{ row.label }}
             </span>
@@ -387,9 +387,9 @@ export class AdminMonthChart {
           </div>
           <div class="mt-1.5 flex items-center gap-3">
             <div class="min-w-0 flex-1" aria-hidden="true">
-              <div class="h-2.5 rounded-r-[4px] bg-brand-600" [style.width.%]="row.percent"></div>
+              <div class="h-2.5 rounded-r-sm bg-brand-600" [style.width.%]="row.percent"></div>
             </div>
-            <span class="w-14 shrink-0 text-right text-sm font-bold tabular-nums text-ink">{{ row.text }}</span>
+            <span class="w-14 shrink-0 text-right text-sm font-medium tabular-nums text-ink">{{ row.text }}</span>
           </div>
         </li>
       }

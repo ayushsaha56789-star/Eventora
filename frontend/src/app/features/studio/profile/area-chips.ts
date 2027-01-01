@@ -56,17 +56,17 @@ import { AREA_MAX_LENGTH } from './profile-form';
       @if (areas().length > 0) {
         <ul class="flex flex-wrap gap-2" [attr.aria-label]="'studioProfile.areas.listLabel' | translate: { count: areas().length, max: max }">
           @for (area of areas(); track area; let i = $index) {
-            <li class="chip animate-pop-in py-1 pr-1 pl-3 motion-reduce:animate-none">
-              <svg lucideIcon="map-pin" [size]="14" class="text-brand-700"></svg>
+            <li class="chip py-1 pr-1 pl-3">
+              <svg lucideIcon="map-pin" [size]="16" class="text-brand-700"></svg>
               <span class="max-w-48 truncate">{{ area }}</span>
               <button
                 type="button"
-                class="grid size-7 cursor-pointer place-items-center rounded-full text-ink-soft transition-colors hover:bg-lavender hover:text-ink"
+                class="grid size-7 cursor-pointer place-items-center rounded-full text-ink-soft transition-colors hover:bg-raised hover:text-ink"
                 [attr.aria-label]="'studioProfile.areas.remove' | translate: { area: area }"
                 [disabled]="disabled()"
                 (click)="remove(i)"
               >
-                <svg lucideIcon="x" [size]="14"></svg>
+                <svg lucideIcon="x" [size]="16"></svg>
               </button>
             </li>
           }

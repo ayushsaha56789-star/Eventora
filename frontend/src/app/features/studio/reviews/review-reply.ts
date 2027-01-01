@@ -49,7 +49,7 @@ import { ActionErrorAlert, ActionRunner } from '../../bookings/booking-action';
         [formGroup]="form"
         (ngSubmit)="save()"
         novalidate
-        class="flex flex-col gap-3 rounded-2xl border border-brand-200 bg-brand-50/50 p-4"
+        class="flex flex-col gap-3 rounded-control border border-brand-200 bg-brand-50/50 p-4"
       >
         @if (runner.error(); as err) {
           <div tabindex="-1" class="reply-alert outline-none">
@@ -81,7 +81,7 @@ import { ActionErrorAlert, ActionRunner } from '../../bookings/booking-action';
             } @else {
               <p [id]="fieldId() + '-hint'" class="field-hint mt-0">{{ 'reviews.reply.hint' | translate }}</p>
             }
-            <p [id]="fieldId() + '-count'" class="ml-auto text-xs font-semibold text-ink-mute tabular-nums">
+            <p [id]="fieldId() + '-count'" class="ml-auto text-xs text-ink-mute tabular-nums">
               {{ 'reviews.form.count' | translate: { count: length(), max: max } }}
             </p>
           </div>

@@ -97,11 +97,11 @@ export const DANGEROUS_VENDOR_ACTIONS: ReadonlySet<VendorAction> = new Set(['REJ
         </p>
         <ul class="mt-3 flex flex-col gap-4">
           @for (v of page.items; track v.id) {
-            <li class="rounded-3xl border border-line bg-surface p-5">
+            <li class="rounded-card border border-line bg-surface p-5">
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div class="min-w-0">
                   <p class="flex flex-wrap items-center gap-2">
-                    <a [routerLink]="['/admin/vendors', v.id]" class="text-lg font-bold text-ink hover:text-brand-700 hover:underline">
+                    <a [routerLink]="['/admin/vendors', v.id]" class="text-lg font-medium text-ink hover:text-brand-700 hover:underline">
                       {{ v.businessName }}
                     </a>
                     <span class="badge" [class]="tones[v.verificationStatus]">{{ 'status.' + v.verificationStatus | translate }}</span>
@@ -114,19 +114,19 @@ export const DANGEROUS_VENDOR_ACTIONS: ReadonlySet<VendorAction> = new Set(['REJ
                   </p>
                   <p class="mt-1 text-sm text-ink-soft">{{ v.ownerName }} · {{ v.email }}@if (v.phone) { · {{ v.phone }} }</p>
                   <p class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-soft">
-                    <span class="inline-flex items-center gap-1.5"><svg lucideIcon="map-pin" [size]="15"></svg>{{ v.city }}</span>
+                    <span class="inline-flex items-center gap-1.5"><svg lucideIcon="map-pin" [size]="16"></svg>{{ v.city }}</span>
                     @if (v.primaryCategory; as c) {
                       <span class="inline-flex items-center gap-1.5">
-                        <svg [lucideIcon]="c.icon" [size]="15"></svg>
+                        <svg [lucideIcon]="c.icon" [size]="16"></svg>
                         {{ 'cat.vendor.' + c.code | translate: { fallback: c.name } }}
                       </span>
                     }
                     <span class="inline-flex items-center gap-1.5">
-                      <svg lucideIcon="package" [size]="15"></svg>
+                      <svg lucideIcon="package" [size]="16"></svg>
                       {{ 'admin.vendors.offer' | translate: { services: v.serviceCount, packages: v.packageCount } }}
                     </span>
                     <span class="inline-flex items-center gap-1.5">
-                      <svg lucideIcon="calendar-days" [size]="15"></svg>
+                      <svg lucideIcon="calendar-days" [size]="16"></svg>
                       {{ 'admin.vendors.joined' | translate: { date: (v.createdAt | adminDay) } }}
                     </span>
                   </p>

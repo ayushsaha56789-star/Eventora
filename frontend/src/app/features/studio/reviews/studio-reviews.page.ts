@@ -49,19 +49,14 @@ const TIPS: readonly { key: string; icon: string }[] = [
     <ev-dashboard-heading [title]="'titles.studioReviews' | translate" [lead]="'reviews.studio.lead' | translate" />
 
     <ng-template #tipsBlock>
-      <section class="rounded-3xl border border-line bg-surface p-5 shadow-card" aria-labelledby="ev-review-tips">
-        <h2 id="ev-review-tips" class="flex items-center gap-2 text-lg font-bold text-ink">
-          <svg lucideIcon="sparkles" [size]="20" class="text-brand-700"></svg>
-          {{ 'reviews.studio.tipsTitle' | translate }}
-        </h2>
+      <section class="rounded-card border border-line bg-surface p-5 shadow-card" aria-labelledby="ev-review-tips">
+        <h2 id="ev-review-tips" class="text-lg font-medium text-ink">{{ 'reviews.studio.tipsTitle' | translate }}</h2>
         <ul class="mt-4 flex flex-col gap-4">
           @for (tip of tips; track tip.key) {
             <li class="flex items-start gap-3">
-              <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-lavender text-brand-700">
-                <svg [lucideIcon]="tip.icon" [size]="18"></svg>
-              </span>
+              <svg [lucideIcon]="tip.icon" [size]="18" class="mt-0.5 shrink-0 text-ink-mute" aria-hidden="true"></svg>
               <span class="text-sm">
-                <span class="block font-bold text-ink">{{ 'reviews.studio.tips.' + tip.key + '.title' | translate }}</span>
+                <span class="block font-medium text-ink">{{ 'reviews.studio.tips.' + tip.key + '.title' | translate }}</span>
                 <span class="mt-0.5 block text-ink-soft">{{ 'reviews.studio.tips.' + tip.key + '.body' | translate }}</span>
               </span>
             </li>
@@ -128,7 +123,7 @@ const TIPS: readonly { key: string; icon: string }[] = [
                     {{ 'common.previous' | translate }}
                   </a>
                 }
-                <span class="text-sm font-bold text-ink">
+                <span class="text-sm font-medium text-ink">
                   {{ 'reviews.studio.pageOf' | translate: { page: pageNumber(), total: data.reviews.totalPages } }}
                 </span>
                 @if (pageNumber() < data.reviews.totalPages) {
@@ -143,9 +138,9 @@ const TIPS: readonly { key: string; icon: string }[] = [
         </div>
 
         <aside class="flex flex-col gap-6 lg:sticky lg:top-24">
-          <section class="ring-gradient rounded-3xl p-5 shadow-card" aria-labelledby="ev-review-summary">
-            <h2 id="ev-review-summary" class="mb-4 flex items-center gap-2 text-lg font-bold text-ink">
-              <svg lucideIcon="star" [size]="20" class="fill-current text-warning"></svg>
+          <section class="rounded-card border border-line bg-surface p-5 shadow-card" aria-labelledby="ev-review-summary">
+            <h2 id="ev-review-summary" class="mb-4 flex items-center gap-2 text-lg font-medium text-ink">
+              <svg lucideIcon="star" [size]="18" class="fill-current text-warning"></svg>
               {{ 'reviews.studio.summaryTitle' | translate }}
             </h2>
             <ev-review-summary [summary]="data.summary" />

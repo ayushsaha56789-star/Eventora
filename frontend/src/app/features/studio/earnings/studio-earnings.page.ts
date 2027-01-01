@@ -47,7 +47,7 @@ type MoneyTileKey = 'received' | 'outstanding' | 'refunded' | 'average';
   template: `
     <ev-dashboard-heading [title]="'titles.studioEarnings' | translate" [lead]="'studioEarnings.lead' | translate" />
 
-    <p class="mt-5 flex items-start gap-2.5 rounded-2xl border border-line bg-surface/80 px-4 py-3 text-sm text-ink-soft">
+    <p class="mt-5 flex items-start gap-2.5 rounded-control border border-line bg-surface px-4 py-3 text-sm text-ink-soft">
       <svg lucideIcon="shield-check" [size]="18" class="mt-0.5 shrink-0 text-success"></svg>
       <span>{{ 'studioEarnings.recordsNote' | translate }}</span>
     </p>
@@ -88,7 +88,7 @@ type MoneyTileKey = 'received' | 'outstanding' | 'refunded' | 'average';
       } @else if (shown(); as s) {
         <div class="mt-6 flex flex-col gap-6 transition-opacity" [class.opacity-60]="stats.isLoading()" [attr.aria-busy]="stats.isLoading()">
           <div class="flex flex-wrap items-center gap-3">
-            <h2 class="font-display text-2xl font-semibold text-ink">
+            <h2 class="font-display text-2xl font-medium text-ink">
               {{ 'studioEarnings.yearTitle' | translate: { year: s.year } }}
             </h2>
             @if (s.demo) {
@@ -97,32 +97,17 @@ type MoneyTileKey = 'received' | 'outstanding' | 'refunded' | 'average';
           </div>
 
           <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" [attr.aria-label]="'studioEarnings.kpiLabel' | translate">
-            <div
-              class="kpi relative overflow-hidden rounded-3xl bg-brand-600 bg-linear-to-br from-brand-600 to-accent-600 p-5 text-white shadow-pop-sm sm:col-span-2 xl:row-span-2"
-            >
-              <span
-                class="pointer-events-none absolute -right-10 -bottom-12 size-44 rounded-full bg-white/10"
-                aria-hidden="true"
-              ></span>
-              <span class="pointer-events-none absolute -top-8 right-16 size-20 rounded-full bg-white/10" aria-hidden="true"></span>
-              <p class="relative flex items-center gap-2 text-sm font-bold">
-                <svg lucideIcon="badge-indian-rupee" [size]="18"></svg>
-                {{ 'studioEarnings.kpi.booked' | translate }}
-              </p>
-              <p class="relative mt-3 font-display text-4xl font-semibold tracking-tight break-words sm:text-5xl">
+            <div class="kpi flex flex-col rounded-card border border-line bg-surface p-5 shadow-card sm:col-span-2 sm:p-6 xl:row-span-2">
+              <p class="text-sm font-medium text-ink-soft">{{ 'studioEarnings.kpi.booked' | translate }}</p>
+              <p class="mt-3 font-display text-4xl font-semibold tracking-tight break-words text-ink tabular-nums sm:text-5xl">
                 {{ s.totals.bookedValue | money }}
               </p>
-              <p class="relative mt-2 max-w-sm text-sm font-medium">{{ 'studioEarnings.kpi.bookedHint' | translate: { year: s.year } }}</p>
+              <p class="mt-2 max-w-sm text-sm text-ink-soft">{{ 'studioEarnings.kpi.bookedHint' | translate: { year: s.year } }}</p>
             </div>
 
             @for (tile of moneyTiles(); track tile.key) {
-              <div class="kpi rounded-3xl border border-line bg-surface p-5 shadow-card">
-                <p class="flex items-center gap-2 text-sm font-semibold text-ink-soft">
-                  <span class="grid size-8 place-items-center rounded-xl bg-lavender text-brand-700" aria-hidden="true">
-                    <svg [lucideIcon]="tile.icon" [size]="16"></svg>
-                  </span>
-                  {{ 'studioEarnings.kpi.' + tile.key | translate }}
-                </p>
+              <div class="kpi rounded-card border border-line bg-surface p-5 shadow-card">
+                <p class="text-sm font-medium text-ink-soft">{{ 'studioEarnings.kpi.' + tile.key | translate }}</p>
                 <p class="mt-3 font-display text-3xl font-semibold text-ink tabular-nums">
                   {{ tile.value === null ? '–' : (tile.value | money) }}
                 </p>
@@ -132,14 +117,11 @@ type MoneyTileKey = 'received' | 'outstanding' | 'refunded' | 'average';
               </div>
             }
 
-            <div class="kpi rounded-3xl border border-line bg-surface p-5 shadow-card">
-              <p class="flex items-center gap-2 text-sm font-semibold text-ink-soft">
-                <span class="grid size-8 place-items-center rounded-xl bg-lavender text-brand-700" aria-hidden="true">
-                  <svg lucideIcon="percent" [size]="16"></svg>
-                </span>
-                {{ 'studioEarnings.kpi.conversion' | translate }}
+            <div class="kpi rounded-card border border-line bg-surface p-5 shadow-card">
+              <p class="text-sm font-medium text-ink-soft">{{ 'studioEarnings.kpi.conversion' | translate }}</p>
+              <p class="mt-3 font-display text-3xl font-semibold text-ink tabular-nums">
+                {{ conversion() ?? '–' }}
               </p>
-              <p class="mt-3 font-display text-3xl font-semibold text-ink tabular-nums">{{ conversion() ?? '–' }}</p>
               <p class="mt-1 text-xs text-ink-mute">
                 {{ (conversion() === null ? 'studioEarnings.kpi.conversionNone' : 'studioEarnings.kpi.conversionHint') | translate }}
               </p>
@@ -147,14 +129,11 @@ type MoneyTileKey = 'received' | 'outstanding' | 'refunded' | 'average';
 
             <a
               routerLink="/vendor/reviews"
-              class="kpi group rounded-3xl border border-line bg-surface p-5 shadow-card transition hover:-translate-y-0.5 hover:border-brand-400 hover:shadow-pop-sm"
+              class="kpi rounded-card border border-line bg-surface p-5 shadow-card transition-colors hover:border-edge hover:bg-cream"
             >
-              <span class="flex items-center gap-2 text-sm font-semibold text-ink-soft">
-                <span class="grid size-8 place-items-center rounded-xl bg-lavender text-brand-700" aria-hidden="true">
-                  <svg lucideIcon="star" [size]="16"></svg>
-                </span>
+              <span class="flex items-center gap-2 text-sm font-medium text-ink-soft">
                 {{ 'studioEarnings.kpi.rating' | translate }}
-                <svg lucideIcon="arrow-right" [size]="16" class="ml-auto text-brand-700 transition group-hover:translate-x-0.5"></svg>
+                <svg lucideIcon="arrow-right" [size]="16" class="ml-auto text-ink-mute"></svg>
               </span>
               @if (s.rating.average !== null) {
                 <span class="mt-3 flex flex-wrap items-baseline gap-x-2">
@@ -163,7 +142,7 @@ type MoneyTileKey = 'received' | 'outstanding' | 'refunded' | 'average';
                 </span>
                 <span class="mt-1 block text-xs text-ink-mute">{{ 'studioEarnings.kpi.ratingHint' | translate: { count: s.rating.count } }}</span>
               } @else {
-                <span class="mt-3 block font-display text-3xl font-semibold text-ink">–</span>
+                <span class="mt-3 block font-display text-3xl font-semibold text-ink-mute">–</span>
                 <span class="mt-1 block text-xs text-ink-mute">{{ 'studioEarnings.kpi.ratingNone' | translate }}</span>
               }
             </a>

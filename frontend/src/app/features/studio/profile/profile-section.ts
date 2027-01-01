@@ -10,16 +10,12 @@ import { LucideDynamicIcon } from '@lucide/angular';
   template: `
     <section class="card p-5 sm:p-6" [attr.aria-labelledby]="headingId()">
       <header class="mb-5 flex items-start gap-3">
-        <span
-          class="grid size-11 shrink-0 place-items-center rounded-2xl bg-linear-to-br text-white shadow-pop-sm"
-          [class]="tone()"
-          aria-hidden="true"
-        >
-          <svg [lucideIcon]="icon()" [size]="20"></svg>
+        <span class="grid size-10 shrink-0 place-items-center rounded-control bg-raised text-ink-soft" aria-hidden="true">
+          <svg [lucideIcon]="icon()" [size]="18"></svg>
         </span>
         <div class="min-w-0 flex-1">
           <div class="flex flex-wrap items-center gap-2">
-            <h3 [id]="headingId()" class="font-display text-xl leading-tight font-semibold text-ink">{{ heading() }}</h3>
+            <h3 [id]="headingId()" class="font-display text-xl leading-tight font-medium text-ink">{{ heading() }}</h3>
             <ng-content select="[sectionBadge]" />
           </div>
           @if (lead()) {
@@ -38,7 +34,5 @@ export class ProfileSection {
   /** Already translated. */
   readonly heading = input.required<string>();
   readonly lead = input('');
-  readonly icon = input('sparkles');
-  /** Gradient stops for the icon tile. */
-  readonly tone = input('from-brand-600 to-accent-600');
+  readonly icon = input('store');
 }

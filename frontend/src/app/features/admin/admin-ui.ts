@@ -45,7 +45,7 @@ export const REVIEW_TONES: Record<ReviewStatus, string> = {
 
 export const COMPLAINT_TONES: Record<ComplaintStatus, string> = {
   OPEN: 'bg-warning-soft text-warning',
-  IN_REVIEW: 'bg-lavender text-brand-700',
+  IN_REVIEW: 'bg-raised text-brand-700',
   RESOLVED: 'bg-success-soft text-success',
   CLOSED: 'bg-cream text-ink-soft ring-1 ring-line',
 };
@@ -100,12 +100,12 @@ export function isMissingEndpoint(error: ApiError | null): boolean {
     @if (missing()) {
       <div
         role="status"
-        class="flex flex-col items-center gap-3 rounded-3xl border-2 border-dashed border-line bg-surface/70 px-6 py-10 text-center"
+        class="flex flex-col items-center gap-3 rounded-card border border-dashed border-edge bg-cream px-6 py-10 text-center"
       >
-        <span class="grid size-14 place-items-center rounded-full bg-lavender text-brand-700">
-          <svg lucideIcon="circle-dashed" [size]="26"></svg>
+        <span class="grid size-10 place-items-center rounded-control bg-raised text-ink-soft" aria-hidden="true">
+          <svg lucideIcon="circle-dashed" [size]="18"></svg>
         </span>
-        <p class="font-display text-xl font-semibold text-ink">{{ 'admin.notOnServer.title' | translate }}</p>
+        <p class="font-display text-xl font-medium text-ink">{{ 'admin.notOnServer.title' | translate }}</p>
         <p class="max-w-md text-sm text-ink-soft">{{ 'admin.notOnServer.body' | translate }}</p>
         <button type="button" class="btn btn-secondary btn-sm mt-1" (click)="retry.emit()">
           <svg lucideIcon="refresh-cw" [size]="16"></svg>
@@ -142,7 +142,7 @@ export class AdminLoadError {
             {{ 'common.previous' | translate }}
           </a>
         }
-        <span class="text-sm font-bold text-ink">
+        <span class="text-sm font-medium text-ink">
           {{ 'admin.pageOf' | translate: { page: page(), total: totalPages() } }}
         </span>
         @if (page() < totalPages()) {
@@ -273,8 +273,8 @@ export class AdminFilter {
   imports: [LucideDynamicIcon, TranslatePipe, ReasonForm],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="rounded-2xl border border-line bg-cream p-4">
-      <p class="text-sm font-semibold text-ink">{{ messageKey() | translate: params() }}</p>
+    <div class="rounded-control border border-line bg-cream p-4">
+      <p class="text-sm font-medium text-ink">{{ messageKey() | translate: params() }}</p>
       <div class="mt-3">
         @if (needsReason()) {
           <ev-reason-form
@@ -343,7 +343,7 @@ export const ADMIN_STALE_CODES: ReadonlySet<string> = new Set([
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let err = error();
-    <div role="alert" class="flex flex-wrap items-start gap-3 rounded-2xl border border-danger/40 bg-danger-soft px-4 py-3 text-sm text-danger">
+    <div role="alert" class="flex flex-wrap items-start gap-3 rounded-control border border-danger/40 bg-danger-soft px-4 py-3 text-sm text-danger">
       <svg lucideIcon="circle-exclamation-point" [size]="18" class="mt-0.5 shrink-0"></svg>
       <p class="min-w-0 flex-1 font-medium">
         @if (err.status === 404 && err.code === 'NOT_FOUND') {

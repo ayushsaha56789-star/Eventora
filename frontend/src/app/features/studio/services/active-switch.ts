@@ -17,7 +17,7 @@ import { TranslatePipe } from '@ngx-translate/core';
     <button
       type="button"
       role="switch"
-      class="group inline-flex min-h-9 items-center gap-2 rounded-full py-1 pr-1 pl-1 text-sm font-semibold text-ink transition-colors hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-70"
+      class="group inline-flex min-h-9 items-center gap-2 rounded-full py-1 pr-1 pl-1 text-sm font-medium text-ink transition-colors hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-70"
       [attr.id]="switchId()"
       [attr.aria-checked]="checked()"
       [attr.aria-busy]="busy()"

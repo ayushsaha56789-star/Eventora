@@ -32,6 +32,7 @@ import {
 } from '../../../core/format/dates';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { EvDatePipe, EvTimePipe } from '../../../shared/pipes/date-time.pipes';
+import { DateTile } from '../../../shared/ui/date-tile';
 import { DemoBadge } from '../../../shared/ui/demo-badge';
 import { PendingFeature } from '../../../shared/ui/pending-feature';
 import { ErrorState } from '../../../shared/ui/status-blocks';
@@ -74,6 +75,7 @@ interface MonthDays {
     TranslatePipe,
     EvDatePipe,
     EvTimePipe,
+    DateTile,
     DemoBadge,
     PendingFeature,
     ErrorState,
@@ -102,19 +104,14 @@ interface MonthDays {
     @if (live() === false) {
       <div class="mt-6">
         <ev-pending-feature icon="calendar-days" [heading]="'studioCalendar.pending.heading' | translate">
-          <p class="max-w-md text-sm font-semibold text-ink">{{ 'studioCalendar.pending.readOnly' | translate }}</p>
+          <p class="max-w-md text-sm font-medium text-ink">{{ 'studioCalendar.pending.readOnly' | translate }}</p>
         </ev-pending-feature>
       </div>
     }
 
     <div class="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-      <section class="card relative overflow-hidden p-3 sm:p-6" aria-labelledby="ev-cal-month">
-        <div
-          class="pointer-events-none absolute -top-24 -right-20 size-56 rounded-full bg-linear-to-br from-brand-200/50 to-accent-200/40 blur-3xl"
-          aria-hidden="true"
-        ></div>
-
-        <div class="relative flex flex-wrap items-center justify-between gap-3 px-1 sm:px-0">
+      <section class="card p-3 sm:p-6" aria-labelledby="ev-cal-month">
+        <div class="flex flex-wrap items-center justify-between gap-3 px-1 sm:px-0">
           <div class="flex items-center gap-2">
             <button
               type="button"
@@ -123,9 +120,9 @@ interface MonthDays {
               [attr.aria-label]="'studioCalendar.previous' | translate"
               (click)="showMonth(addMonths(month(), -1))"
             >
-              <svg lucideIcon="chevron-left" [size]="20"></svg>
+              <svg lucideIcon="chevron-left" [size]="18"></svg>
             </button>
-            <h2 id="ev-cal-month" class="min-w-40 text-center font-display text-xl font-semibold text-ink sm:text-2xl" aria-live="polite">
+            <h2 id="ev-cal-month" class="min-w-40 text-center font-display text-xl font-medium text-ink sm:text-2xl" aria-live="polite">
               {{ monthLabel() }}
             </h2>
             <button
@@ -135,17 +132,17 @@ interface MonthDays {
               [attr.aria-label]="'studioCalendar.next' | translate"
               (click)="showMonth(addMonths(month(), 1))"
             >
-              <svg lucideIcon="chevron-right" [size]="20"></svg>
+              <svg lucideIcon="chevron-right" [size]="18"></svg>
             </button>
           </div>
           @if (ready()) {
-            <p class="flex flex-wrap gap-2 text-xs font-bold" aria-live="polite">
-              <span class="inline-flex items-center gap-1.5 rounded-full bg-success-soft px-3 py-1 text-success">
-                <svg lucideIcon="calendar-check" [size]="13"></svg>
+            <p class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-soft tabular-nums" aria-live="polite">
+              <span class="inline-flex items-center gap-1.5">
+                <svg lucideIcon="calendar-check" [size]="16" class="text-success"></svg>
                 {{ 'studioCalendar.summary.booked' | translate: { count: bookedCount() } }}
               </span>
-              <span class="inline-flex items-center gap-1.5 rounded-full bg-danger-soft px-3 py-1 text-danger">
-                <svg lucideIcon="lock" [size]="13"></svg>
+              <span class="inline-flex items-center gap-1.5">
+                <svg lucideIcon="lock" [size]="16" class="text-danger"></svg>
                 {{ 'studioCalendar.summary.blocked' | translate: { count: blockedCount() } }}
               </span>
             </p>
@@ -153,11 +150,11 @@ interface MonthDays {
         </div>
 
         @if (loadError(); as err) {
-          <div class="relative mt-5"><ev-error-state [error]="err" (retry)="calendar.reload()" /></div>
+          <div class="mt-5"><ev-error-state [error]="err" (retry)="calendar.reload()" /></div>
         } @else {
           <table
             role="grid"
-            class="relative mt-4 w-full table-fixed border-separate border-spacing-1 sm:border-spacing-1.5"
+            class="mt-4 w-full table-fixed border-separate border-spacing-1 sm:border-spacing-1.5"
             aria-labelledby="ev-cal-month"
             aria-describedby="ev-cal-hint"
             [attr.aria-busy]="!ready()"
@@ -165,7 +162,7 @@ interface MonthDays {
             <thead>
               <tr>
                 @for (w of weekdays(); track w.date) {
-                  <th scope="col" class="pb-1 text-xs font-bold tracking-wide text-ink-mute uppercase">
+                  <th scope="col" class="pb-1 text-xs font-medium text-ink-mute">
                     <abbr [attr.title]="w.long" class="no-underline">{{ w.short }}</abbr>
                   </th>
                 }
@@ -191,27 +188,28 @@ interface MonthDays {
                           (keydown)="onKey($event, cell.date)"
                         >
                           <span class="flex w-full items-center justify-center gap-1 sm:justify-between" aria-hidden="true">
-                            <span class="text-sm font-bold sm:text-base" [class]="dayNumberTone(state, isSelected)">{{ cell.day }}</span>
+                            <span class="text-sm font-medium sm:text-base" [class]="dayNumberTone(state, isSelected)">{{ cell.day }}</span>
                             @if (cell.date === today) {
-                              <span class="hidden rounded-full px-1.5 text-[10px] font-extrabold tracking-wide uppercase sm:inline" [class]="isSelected ? 'bg-surface/25 text-white' : 'bg-brand-100 text-brand-800'">
+                              <span class="hidden rounded-sm px-1.5 text-xs font-medium sm:inline" [class]="isSelected ? 'bg-surface/25 text-white' : 'bg-brand-100 text-brand-800'">
                                 {{ 'studioCalendar.cell.todayShort' | translate }}
                               </span>
                             }
                           </span>
                           <span class="flex w-full min-w-0 flex-col items-center gap-0.5 sm:items-start" aria-hidden="true">
                             @if (state === 'blocked') {
-                              <span class="inline-flex min-w-0 items-center gap-1 text-[11px] font-bold" [class]="isSelected ? 'text-white' : 'text-danger'">
-                                <svg lucideIcon="lock" [size]="12" class="shrink-0"></svg>
-                                <span class="hidden truncate sm:inline">{{ 'studioCalendar.cell.blockedShort' | translate }}</span>
+                              <!-- The word shows only where the cell has room; the lock and the hatching always do. -->
+                              <span class="flex max-w-full min-w-0 items-center gap-1 text-xs font-medium" [class]="isSelected ? 'text-white' : 'text-danger'">
+                                <svg lucideIcon="lock" [size]="16" class="shrink-0"></svg>
+                                <span class="hidden min-w-0 truncate @min-[4.25rem]:block">{{ 'studioCalendar.cell.blockedShort' | translate }}</span>
                               </span>
                               @if (day?.note) {
-                                <span class="hidden w-full truncate text-left text-[11px] xl:block" [class]="isSelected ? 'text-white/90' : 'text-ink-soft'">{{ day?.note }}</span>
+                                <span class="hidden w-full truncate text-left text-xs xl:block" [class]="isSelected ? 'text-white/90' : 'text-ink-soft'">{{ day?.note }}</span>
                               }
                             }
                             @if (slotCount > 0) {
-                              <span class="inline-flex min-w-0 items-center gap-1 text-[11px] font-bold" [class]="isSelected ? 'text-white' : state === 'past' ? 'text-ink-mute' : 'text-success'">
-                                <svg lucideIcon="calendar-check" [size]="12" class="shrink-0"></svg>
-                                <span class="hidden truncate sm:inline">{{ 'studioCalendar.cell.bookedShort' | translate: { count: slotCount } }}</span>
+                              <span class="flex max-w-full min-w-0 items-center gap-1 text-xs font-medium" [class]="isSelected ? 'text-white' : state === 'past' ? 'text-ink-mute' : 'text-success'">
+                                <svg lucideIcon="calendar-check" [size]="16" class="shrink-0"></svg>
+                                <span class="hidden min-w-0 truncate @min-[4.25rem]:block">{{ 'studioCalendar.cell.bookedShort' | translate: { count: slotCount } }}</span>
                               </span>
                             }
                           </span>
@@ -227,34 +225,34 @@ interface MonthDays {
             </tbody>
           </table>
 
-          <ul class="relative mt-4 flex flex-wrap gap-x-4 gap-y-2 px-1 text-xs font-semibold text-ink-soft" [attr.aria-label]="'studioCalendar.legend.title' | translate">
+          <ul class="mt-4 flex flex-wrap gap-x-4 gap-y-2 px-1 text-xs font-medium text-ink-soft" [attr.aria-label]="'studioCalendar.legend.title' | translate">
             <li class="flex items-center gap-1.5">
-              <span class="size-5 rounded-md bg-surface ring-1 ring-line" aria-hidden="true"></span>
+              <span class="size-6 rounded-md bg-surface ring-1 ring-line" aria-hidden="true"></span>
               {{ 'studioCalendar.legend.free' | translate }}
             </li>
             <li class="flex items-center gap-1.5">
-              <span class="grid size-5 place-items-center rounded-md bg-success-soft text-success ring-1 ring-success/40" aria-hidden="true">
-                <svg lucideIcon="calendar-check" [size]="12"></svg>
+              <span class="grid size-6 place-items-center rounded-md bg-success-soft text-success ring-1 ring-success/40" aria-hidden="true">
+                <svg lucideIcon="calendar-check" [size]="16"></svg>
               </span>
               {{ 'studioCalendar.legend.booked' | translate }}
             </li>
             <li class="flex items-center gap-1.5">
-              <span class="ev-hatch grid size-5 place-items-center rounded-md bg-danger-soft text-danger ring-1 ring-danger/40" aria-hidden="true">
-                <svg lucideIcon="lock" [size]="12"></svg>
+              <span class="ev-hatch grid size-6 place-items-center rounded-md bg-danger-soft text-danger ring-1 ring-danger/40" aria-hidden="true">
+                <svg lucideIcon="lock" [size]="16"></svg>
               </span>
               {{ 'studioCalendar.legend.blocked' | translate }}
             </li>
             <li class="flex items-center gap-1.5">
-              <span class="size-5 rounded-md bg-cream ring-1 ring-line/60" aria-hidden="true"></span>
+              <span class="size-6 rounded-md bg-cream ring-1 ring-line/60" aria-hidden="true"></span>
               {{ 'studioCalendar.legend.past' | translate }}
             </li>
             <li class="flex items-center gap-1.5">
-              <span class="size-5 rounded-md bg-surface ring-2 ring-brand-500" aria-hidden="true"></span>
+              <span class="size-6 rounded-md bg-surface ring-2 ring-brand-500" aria-hidden="true"></span>
               {{ 'studioCalendar.legend.today' | translate }}
             </li>
           </ul>
-          <p id="ev-cal-hint" class="relative mt-3 hidden items-start gap-2 px-1 text-xs text-ink-mute sm:flex">
-            <svg lucideIcon="info" [size]="14" class="mt-0.5 shrink-0"></svg>
+          <p id="ev-cal-hint" class="mt-3 hidden items-start gap-2 px-1 text-xs text-ink-mute sm:flex">
+            <svg lucideIcon="info" [size]="16" class="mt-0.5 shrink-0"></svg>
             {{ 'studioCalendar.gridHint' | translate }}
           </p>
         }
@@ -279,18 +277,17 @@ interface MonthDays {
             </div>
           }
         } @empty {
-          <div class="card relative overflow-hidden p-6 text-center">
-            <div class="pointer-events-none absolute inset-0 bg-linear-to-br from-lavender via-blush/50 to-peach/50 opacity-80" aria-hidden="true"></div>
-            <div class="relative flex flex-col items-center gap-3">
-              <span class="grid size-14 place-items-center rounded-2xl bg-surface text-brand-700 shadow-pop-sm motion-safe:animate-float" aria-hidden="true">
-                <svg lucideIcon="calendar-plus" [size]="26"></svg>
+          <div class="card p-6 text-center">
+            <div class="flex flex-col items-center gap-3">
+              <span class="grid size-10 place-items-center rounded-control bg-raised text-ink-soft" aria-hidden="true">
+                <svg lucideIcon="calendar-plus" [size]="18"></svg>
               </span>
-              <h2 class="font-display text-lg font-semibold text-ink">{{ 'studioCalendar.panel.promptTitle' | translate }}</h2>
+              <h2 class="font-display text-lg font-medium text-ink">{{ 'studioCalendar.panel.promptTitle' | translate }}</h2>
               <p class="text-sm text-ink-soft">
                 {{ (live() === false ? 'studioCalendar.panel.promptReadOnly' : 'studioCalendar.panel.prompt') | translate }}
               </p>
-              <p class="flex items-start gap-2 rounded-2xl bg-surface/80 px-3 py-2 text-left text-xs text-ink-soft">
-                <svg lucideIcon="info" [size]="14" class="mt-0.5 shrink-0 text-brand-700"></svg>
+              <p class="flex items-start gap-2 rounded-control bg-cream px-3 py-2 text-left text-xs text-ink-soft">
+                <svg lucideIcon="info" [size]="16" class="shrink-0 text-ink-mute"></svg>
                 {{ 'studioCalendar.panel.explain' | translate }}
               </p>
             </div>
@@ -302,11 +299,8 @@ interface MonthDays {
     <section class="mt-10" aria-labelledby="ev-upcoming-title">
       <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p class="eyebrow">
-            <svg lucideIcon="sparkles" [size]="14"></svg>
-            {{ monthLabel() }}
-          </p>
-          <h2 id="ev-upcoming-title" class="mt-1 font-display text-2xl font-semibold text-ink">
+          <p class="text-sm text-ink-mute">{{ monthLabel() }}</p>
+          <h2 id="ev-upcoming-title" class="mt-1 font-display text-2xl font-medium text-ink">
             {{ 'studioCalendar.upcoming.title' | translate }}
           </h2>
         </div>
@@ -317,7 +311,7 @@ interface MonthDays {
       </div>
 
       @if (confirmedError(); as err) {
-        <div role="alert" class="mt-4 flex flex-wrap items-center gap-3 rounded-2xl bg-danger-soft px-4 py-3 text-sm text-danger">
+        <div role="alert" class="mt-4 flex flex-wrap items-center gap-3 rounded-control bg-danger-soft px-4 py-3 text-sm text-danger">
           <svg lucideIcon="circle-exclamation-point" [size]="16"></svg>
           <span class="flex-1">{{ 'studioCalendar.upcoming.loadFailed' | translate }}</span>
           <button type="button" class="btn btn-secondary btn-sm" (click)="confirmed.reload()">
@@ -326,29 +320,24 @@ interface MonthDays {
         </div>
       } @else if (confirmed.hasValue()) {
         @if (upcoming().length === 0) {
-          <p class="mt-4 flex flex-col items-center gap-2 rounded-3xl border-2 border-dashed border-line px-5 py-8 text-center text-sm text-ink-soft">
-            <svg lucideIcon="calendar-heart" [size]="24" class="text-brand-700"></svg>
+          <p class="mt-4 flex flex-col items-center gap-2 rounded-card border border-dashed border-edge px-5 py-8 text-center text-sm text-ink-soft">
+            <svg lucideIcon="calendar-heart" [size]="18" class="text-ink-mute"></svg>
             {{ 'studioCalendar.upcoming.empty' | translate: { month: monthLabel() } }}
           </p>
         } @else {
           <ul class="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3" [attr.aria-label]="'studioCalendar.upcoming.listLabel' | translate: { month: monthLabel() }">
             @for (b of upcoming(); track b.id) {
               <li>
-                <a [routerLink]="['/vendor/bookings', b.id]" class="card card-hover flex h-full items-center gap-4 p-4">
-                  <span
-                    class="flex w-14 shrink-0 flex-col items-center rounded-2xl bg-linear-to-br from-brand-600 to-accent-600 py-2 text-white shadow-pop-sm"
-                    aria-hidden="true"
-                  >
-                    <span class="text-[11px] font-bold tracking-wide uppercase opacity-90">{{ b.date | evDate: 'weekday' }}</span>
-                    <span class="font-display text-2xl leading-none font-semibold">{{ dayNumber(b.date) }}</span>
-                  </span>
+                <a [routerLink]="['/vendor/bookings', b.id]" class="card flex h-full items-center gap-4 p-4 transition-colors hover:border-edge hover:bg-cream">
+                  <ev-date-tile [date]="b.date" />
                   <span class="min-w-0 flex-1">
-                    <span class="block truncate font-bold text-ink">{{ b.customer.name }}</span>
+                    <span class="block truncate font-medium text-ink">{{ b.customer.name }}</span>
                     <span class="block truncate text-sm text-ink-soft">{{ b.event.title }}</span>
                     <span class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-mute">
-                      <span class="sr-only">{{ b.date | evDate: 'long' }},</span>
+                      <span aria-hidden="true">{{ b.date | evDate: 'weekday' }}</span>
+                      <span aria-hidden="true">·</span>
                       <span class="inline-flex items-center gap-1">
-                        <svg lucideIcon="clock" [size]="12"></svg>
+                        <svg lucideIcon="clock" [size]="16"></svg>
                         @if (b.allDay || !b.startTime) {
                           {{ 'studioCalendar.allDay' | translate }}
                         } @else {
@@ -370,7 +359,7 @@ interface MonthDays {
         }
         @if (confirmed.value().totalItems > confirmed.value().items.length) {
           <p class="mt-3 flex items-start gap-2 text-xs text-ink-mute">
-            <svg lucideIcon="info" [size]="14" class="mt-0.5 shrink-0"></svg>
+            <svg lucideIcon="info" [size]="16" class="mt-0.5 shrink-0"></svg>
             {{ 'studioCalendar.upcoming.more' | translate: { count: confirmed.value().items.length } }}
           </p>
         }
@@ -492,17 +481,12 @@ export class StudioCalendarPage {
     return this.confirmedBookings().filter((b) => b.date === date);
   }
 
-  protected dayNumber(date: string): number {
-    return Number(date.slice(8, 10));
-  }
-
   protected cellClass(state: DayState | null, date: string): string {
     const base =
-      'group relative flex h-12 w-full flex-col items-center justify-between gap-0.5 rounded-xl p-1 text-ink transition duration-200 sm:h-20 sm:items-start sm:rounded-2xl sm:p-2';
+      'group @container relative flex h-12 w-full flex-col items-center justify-between gap-0.5 overflow-hidden rounded-control p-1 text-ink transition-colors sm:h-20 sm:items-start sm:p-2';
     if (date === this.selected()) {
-      return `${base} bg-linear-to-br from-brand-600 to-accent-600 shadow-pop-sm motion-safe:scale-[1.03]`;
+      return `${base} bg-brand-600`;
     }
-    const lift = 'cursor-pointer motion-safe:hover:-translate-y-0.5 hover:shadow-card';
     let tone: string;
     switch (state) {
       case null:
@@ -512,13 +496,13 @@ export class StudioCalendarPage {
         tone = 'bg-cream/60';
         break;
       case 'blocked':
-        tone = `ev-hatch bg-danger-soft ring-1 ring-danger/40 ${lift}`;
+        tone = 'ev-hatch cursor-pointer bg-danger-soft ring-1 ring-danger/40 hover:ring-danger/70';
         break;
       case 'booked':
-        tone = `bg-success-soft ring-1 ring-success/40 ${lift}`;
+        tone = 'cursor-pointer bg-success-soft ring-1 ring-success/40 hover:ring-success/70';
         break;
       default:
-        tone = `bg-surface ring-1 ring-line hover:bg-brand-50 hover:ring-brand-300 ${lift}`;
+        tone = 'cursor-pointer bg-surface ring-1 ring-line hover:bg-brand-50 hover:ring-brand-300';
     }
     return date === this.today ? `${base} ${tone} ring-2! ring-brand-500!` : `${base} ${tone}`;
   }
