@@ -88,14 +88,15 @@ The server limits how much one client can send, so one person can't slow the sit
 
 ### Text people write for others
 
-- Booking requests, reasons and notes, quotations, payment references and notes, messages, reviews and replies, and complaints refuse:
-  - the C0 control characters (U+0000 to U+001F) other than tab, and other than line breaks (CR and LF) in a field that may have several lines;
+- Every free-text field refuses the characters below: bookings, quotations, payments, messages, reviews and replies, and complaints; a vendor's profile, services, packages, photo captions and calendar notes; events, guests, RSVP notes, invitations, checklist tasks, budget categories, expenses, shortlist notes and team invitations; registering and editing an account; and the admin's categories, notes and reasons. They refuse:
+  - the C0 control characters (U+0000 to U+001F) other than tab, and other than line breaks (CR, LF and the separators U+2028 and U+2029) in a field that may have several lines;
   - DEL and the C1 controls (U+007F to U+009F);
   - the bidi embeddings, overrides and isolates (U+202A to U+202E, U+2066 to U+2069), which can make a reference or an amount read backwards;
   - the zero-width space (U+200B), U+2060 to U+2064 and the byte order mark (U+FEFF);
   - half of a surrogate pair.
 - They allow the zero-width joiner and non-joiner (U+200D, U+200C), which Hindi and emoji need, and the left-to-right and right-to-left marks (U+200E, U+200F).
-- The one-line fields are a payment reference, the label of a quotation line, a review title and a complaint subject.
+- One-line fields, such as a payment reference, a name, a title, a business name, a tagline, a city or a package inclusion, also refuse line breaks.
+- When a field is refused only for these characters, the app says to type the text again instead of pasting it (`errors.HIDDEN_CHARACTERS`).
 - Text the server shortens, for a notification or an email subject, is cut between characters as a reader sees them, never inside an emoji or a Hindi letter.
 
 ### In the browser
@@ -156,6 +157,7 @@ The fixes below came with the review, with tests. The open findings went to the 
 | Low | Some database errors were logged with PostgreSQL's detail, which can include values from the row, such as an email address. | The driver leaves row values out of its errors, and the server logs only the rule's name and the SQLSTATE |
 | Low | In a booking, payment records the vendor never confirmed counted toward the 100-payment cap and could block a refund, and one side could use up the booking's 500 messages. | Rejected payments and refunds don't count toward the 100, and a customer can have at most 20 waiting for the vendor, so they can't fill the booking before the vendor looks. Refunds have their own limit, 20 per payment. Each side can send 500 messages, counted one after the other under a lock on the booking |
 | Low | Free text accepted invisible characters that change the direction of text (Unicode bidi controls), so a message could look different from what it says. | Bookings, quotations, payments, messages, reviews and complaints refuse control characters and invisible or direction-changing ones, and their one-line fields refuse line breaks (see [Text people write for others](#text-people-write-for-others)). Notifications and email subjects are cut between characters |
+| Low | That rule covered only bookings, messages, reviews and complaints, so a vendor's business name or tagline, or the texts inside an event, could still read differently from what they say. One-line fields let the line and paragraph separators (U+2028, U+2029) through. | Every free-text field follows the rule (see [Text people write for others](#text-people-write-for-others)), and one-line fields refuse U+2028 and U+2029 too |
 | Low | With demo data on, a demo customer could book a real vendor, which showed that vendor's UPI ID to everyone using the shared demo account. | Demo accounts can book only the demo vendors (`403 DEMO_BOOKING`) |
 | Low | The address lookup (Nominatim) followed redirects to any host and read replies of any size. | No redirects, and replies up to 64 KB |
 | Low | A vendor's stored map location was still shown after address lookup was turned off. | With lookup off, vendor pages and the map show no locations; they come back when it is turned on again, unless the address changed ([MAPS.md](MAPS.md)) |
@@ -182,7 +184,6 @@ Low:
 - The default profile is `dev`. Starting the server without `SPRING_PROFILES_ACTIVE` gives the demo accounts (including an admin whose password is in the README), Swagger and a made-up key. The Docker image sets `prod`. Set `SPRING_PROFILES_ACTIVE=prod` anywhere other than a developer machine.
 - A rejected vendor keeps its photos (at most 3), which count toward the 300 MB but not toward the 50 MB for vendors still waiting. So vendor accounts made again and again can take more of the photo storage, but only as fast as an admin rejects them.
 - Large uploads at the same time still hold request threads while their bodies arrive, because the server reads a body before it can refuse it. With 40 uploads of 5 MB at once, most other requests answered in 0.02 to 0.04 s, but the slowest took 2.7 to 5.9 s.
-- The rule against hidden and direction-changing characters covers bookings, messages, reviews and complaints, but not yet a vendor's profile, services and packages or the texts inside an event. So a business name or a tagline could still read differently from what it says.
 - Accounts are free, so many customer accounts together can still use up the project's free Gemini quota, 20 answers each a day. The assistant then answers with its built-in tools until Google's quota comes back.
 
 Info: guests' phone numbers and emails are visible to the event's viewers, not only its editors (a choice still to make).
