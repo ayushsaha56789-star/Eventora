@@ -19,7 +19,7 @@ The designed version of this plan, and the architecture document it builds on, a
 
 | | |
 |---|---|
-| Live on `main` | Phases 0–8 and follow-ups 1–5: identity, catalog, vendors, favourites, events, bookings, quotations, payment records, booking chat, notifications, emails, UPI, deployment settings, the planning tools (budget, expenses, checklist, guests, RSVP, invitation, calendar files), the vendor studio and verified reviews (B2), the admin tools, review moderation and complaints (B3), planning together (B4), map pins (B5), the AI assistant (B6) and the final checks (B7): changing the password, the security review and its fixes, the dependency audit and the 512 MB check. **157 endpoints**, migrations V1–V17. 542 backend tests |
+| Live on `main` | Phases 0–8 and follow-ups 1–5: identity, catalog, vendors, favourites, events, bookings, quotations, payment records, booking chat, notifications, emails, UPI, deployment settings, the planning tools (budget, expenses, checklist, guests, RSVP, invitation, calendar files), the vendor studio and verified reviews (B2), the admin tools, review moderation and complaints (B3), planning together (B4), map pins (B5), the AI assistant (B6) and the final checks (B7): changing the password, the security review and its fixes, the dependency audit and the 512 MB check. **157 endpoints**, migrations V1–V17. 552 backend tests |
 | Next | Every backend phase is done. Deploying is the user's call ([DEPLOYMENT.md](DEPLOYMENT.md)), and the open findings are in [SECURITY.md](SECURITY.md#open), mainly confirming email addresses |
 
 ## The phases at a glance
