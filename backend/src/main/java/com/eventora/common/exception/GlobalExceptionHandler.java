@@ -1,13 +1,17 @@
 package com.eventora.common.exception;
 
 import com.eventora.common.api.ApiErrorResponse;
+import com.eventora.common.validation.PlainText;
 import com.eventora.common.web.RequestBodyLimitFilter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import java.sql.SQLException;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
@@ -89,34 +93,36 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     ResponseEntity<ApiErrorResponse> handleBodyValidation(MethodArgumentNotValidException ex, HttpServletRequest request) {
-        Map<String, String> fields = new LinkedHashMap<>();
+        FieldMessages fields = new FieldMessages();
         for (FieldError error : ex.getBindingResult().getFieldErrors()) {
-            fields.putIfAbsent(error.getField(), error.getDefaultMessage());
+            fields.add(error.getField(), error.getDefaultMessage(), isPlainText(error.getCodes()));
         }
         ex.getBindingResult().getGlobalErrors()
-                .forEach(error -> fields.putIfAbsent(error.getObjectName(), error.getDefaultMessage()));
-        return validationFailed(fields, request);
+                .forEach(error -> fields.add(error.getObjectName(), error.getDefaultMessage(), false));
+        return validationFailed(fields.messages, request);
     }
 
     @ExceptionHandler(HandlerMethodValidationException.class)
     ResponseEntity<ApiErrorResponse> handleParameterValidation(HandlerMethodValidationException ex, HttpServletRequest request) {
-        Map<String, String> fields = new LinkedHashMap<>();
+        FieldMessages fields = new FieldMessages();
         ex.getParameterValidationResults().forEach(result -> {
             String name = result.getMethodParameter().getParameterName();
-            result.getResolvableErrors().forEach(error -> fields.putIfAbsent(name, error.getDefaultMessage()));
+            result.getResolvableErrors()
+                    .forEach(error -> fields.add(name, error.getDefaultMessage(), isPlainText(error.getCodes())));
         });
-        return validationFailed(fields, request);
+        return validationFailed(fields.messages, request);
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
     ResponseEntity<ApiErrorResponse> handleConstraintViolation(ConstraintViolationException ex, HttpServletRequest request) {
-        Map<String, String> fields = new LinkedHashMap<>();
+        FieldMessages fields = new FieldMessages();
         ex.getConstraintViolations().forEach(violation -> {
             String path = violation.getPropertyPath().toString();
             String name = path.contains(".") ? path.substring(path.lastIndexOf('.') + 1) : path;
-            fields.putIfAbsent(name, violation.getMessage());
+            boolean plainText = violation.getConstraintDescriptor().getAnnotation().annotationType() == PlainText.class;
+            fields.add(name, violation.getMessage(), plainText);
         });
-        return validationFailed(fields, request);
+        return validationFailed(fields.messages, request);
     }
 
     /**
@@ -239,6 +245,32 @@ public class GlobalExceptionHandler {
         log.error("Unexpected error on {} {}", request.getMethod(), request.getRequestURI(), ex);
         return respond(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR",
                 "Something went wrong on our side. Please try again.", Map.of(), request);
+    }
+
+    /** Whether an error's codes name the {@link PlainText} rule (Spring lists the bare name last). */
+    private static boolean isPlainText(String[] codes) {
+        return codes != null && Arrays.asList(codes).contains(PlainText.class.getSimpleName());
+    }
+
+    /**
+     * One message per field. The validator reports a field's broken rules in no fixed order, so when a
+     * field breaks a specific rule (one line, too long) as well as {@link PlainText}, the specific message
+     * is kept: it says what to change, and the answer no longer depends on that order.
+     */
+    static final class FieldMessages {
+        final Map<String, String> messages = new LinkedHashMap<>();
+        private final Set<String> onlyPlainText = new HashSet<>();
+
+        void add(String field, String message, boolean plainText) {
+            if (!messages.containsKey(field)) {
+                messages.put(field, message);
+                if (plainText) {
+                    onlyPlainText.add(field);
+                }
+            } else if (!plainText && onlyPlainText.remove(field)) {
+                messages.put(field, message);
+            }
+        }
     }
 
     private ResponseEntity<ApiErrorResponse> validationFailed(Map<String, String> fields, HttpServletRequest request) {
