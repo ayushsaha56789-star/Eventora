@@ -74,15 +74,15 @@ const NO_BOOKING = '';
     </ev-dashboard-heading>
 
     @if (formOpen()) {
-      <section class="mt-6 rounded-3xl border border-line bg-surface p-6" aria-labelledby="complaint-form-title">
-        <h2 id="complaint-form-title" class="font-bold text-ink">{{ 'complaints.form.title' | translate }}</h2>
+      <section class="mt-6 rounded-card border border-line bg-surface p-6" aria-labelledby="complaint-form-title">
+        <h2 id="complaint-form-title" class="font-medium text-ink">{{ 'complaints.form.title' | translate }}</h2>
         <p class="mt-1 text-sm text-ink-soft">{{ 'complaints.form.lead' | translate }}</p>
 
         <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="mt-5 flex flex-col gap-4">
           @if (runner.error(); as err) {
             <div tabindex="-1" class="outline-none" data-alert>
               @if (err.status === 404) {
-                <p role="alert" class="rounded-2xl bg-danger-soft px-4 py-3 text-sm text-danger">
+                <p role="alert" class="rounded-control bg-danger-soft px-4 py-3 text-sm text-danger">
                   {{ 'complaints.form.notOnServer' | translate }}
                 </p>
               } @else {
@@ -165,12 +165,12 @@ const NO_BOOKING = '';
     }
 
     <section class="mt-8" aria-labelledby="my-complaints-title">
-      <h2 id="my-complaints-title" class="font-bold text-ink">{{ 'complaints.mine' | translate }}</h2>
+      <h2 id="my-complaints-title" class="font-medium text-ink">{{ 'complaints.mine' | translate }}</h2>
       @if (loadError(); as err) {
         <div class="mt-4">
           @if (err.status === 404) {
-            <div role="status" class="rounded-3xl border-2 border-dashed border-line bg-surface/70 px-6 py-8 text-center">
-              <p class="font-semibold text-ink">{{ 'complaints.notOnServer.title' | translate }}</p>
+            <div role="status" class="rounded-card border border-dashed border-line bg-surface/70 px-6 py-8 text-center">
+              <p class="font-medium text-ink">{{ 'complaints.notOnServer.title' | translate }}</p>
               <p class="mx-auto mt-1 max-w-prose text-sm text-ink-soft">{{ 'complaints.notOnServer.body' | translate }}</p>
               <button type="button" class="btn btn-secondary btn-sm mt-4" (click)="complaints.reload()">
                 <svg lucideIcon="refresh-cw" [size]="16"></svg>
@@ -190,14 +190,14 @@ const NO_BOOKING = '';
         } @else {
           <ul class="mt-4 flex flex-col gap-4">
             @for (c of page.items; track c.id) {
-              <li class="rounded-3xl border border-line bg-surface p-5">
+              <li class="rounded-card border border-line bg-surface p-5">
                 <p class="flex flex-wrap items-center gap-2">
-                  <span class="font-bold text-ink">{{ c.subject }}</span>
+                  <span class="font-medium text-ink">{{ c.subject }}</span>
                   <span class="badge" [class]="tones[c.status]">{{ 'complaints.status.' + c.status | translate }}</span>
                 </p>
                 <p class="mt-1 flex flex-wrap gap-x-3 text-sm text-ink-soft">
                   @if (c.bookingId !== null && c.bookingRef) {
-                    <a [routerLink]="[bookingsBase(), c.bookingId]" class="font-semibold text-brand-700 hover:underline">{{ c.bookingRef }}</a>
+                    <a [routerLink]="[bookingsBase(), c.bookingId]" class="font-medium text-brand-700 hover:underline">{{ c.bookingRef }}</a>
                   }
                   @if (c.otherPartyName) {
                     <span>{{ c.otherPartyName }}</span>
@@ -206,8 +206,8 @@ const NO_BOOKING = '';
                 </p>
                 <p class="mt-3 whitespace-pre-line text-sm text-ink">{{ c.description }}</p>
                 @if (c.resolution) {
-                  <div class="mt-3 rounded-2xl bg-cream px-4 py-3 text-sm">
-                    <p class="font-semibold text-ink">{{ 'complaints.adminReply' | translate }}</p>
+                  <div class="mt-3 rounded-control bg-cream px-4 py-3 text-sm">
+                    <p class="font-medium text-ink">{{ 'complaints.adminReply' | translate }}</p>
                     <p class="mt-1 whitespace-pre-line text-ink-soft">{{ c.resolution }}</p>
                   </div>
                 } @else if (c.status === 'OPEN') {

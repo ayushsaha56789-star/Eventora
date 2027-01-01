@@ -48,17 +48,12 @@ export function trimmedMinLength(min: number) {
   host: { class: 'block' },
   template: `
     <section
-      class="relative overflow-hidden rounded-3xl border border-brand-200 bg-surface p-5 shadow-card sm:p-6"
+      class="rounded-card border border-line bg-surface p-5 sm:p-6"
       [attr.aria-labelledby]="idPrefix() + '-title'"
     >
-      <div
-        class="pointer-events-none absolute -top-16 -right-16 size-48 rounded-full bg-linear-to-br from-lavender via-blush to-peach opacity-70 blur-2xl"
-        aria-hidden="true"
-      ></div>
-      <div class="relative">
+      <div>
         <p class="eyebrow">{{ 'reviews.form.eyebrow' | translate }}</p>
-        <h2 [id]="idPrefix() + '-title'" class="mt-1 flex items-center gap-2 font-display text-2xl font-semibold text-ink">
-          <svg lucideIcon="sparkles" [size]="22" class="shrink-0 text-brand-700"></svg>
+        <h2 [id]="idPrefix() + '-title'" class="mt-1 font-display text-2xl font-medium text-ink">
           {{ 'reviews.form.title' | translate: { vendor: booking().vendor.businessName } }}
         </h2>
         <p class="mt-1 text-sm text-ink-soft">{{ 'reviews.form.lead' | translate }}</p>
@@ -138,7 +133,7 @@ export function trimmedMinLength(min: number) {
               }
               <p
                 [id]="idPrefix() + '-body-count'"
-                class="ml-auto text-xs font-semibold tabular-nums"
+                class="ml-auto text-xs font-medium tabular-nums"
                 [class]="bodyShort() ? 'text-warning' : 'text-ink-mute'"
               >
                 {{ 'reviews.form.count' | translate: { count: bodyLength(), max: limits.bodyMax } }}

@@ -8,7 +8,7 @@
 @if (data(); as v) {
   <!-- Hero -->
   <section class="container-page grid gap-8 pt-4 pb-10 lg:grid-cols-[1.1fr_1fr] lg:items-center" aria-labelledby="vendor-name">
-    <div class="relative aspect-[16/11] overflow-hidden rounded-5xl border-2 border-edge shadow-pop">
+    <div class="relative aspect-[16/11] overflow-hidden rounded-panel border border-line">
       <ev-category-visual
         [imageUrl]="v.coverImageUrl"
         [icon]="v.primaryCategory.icon"
@@ -20,13 +20,13 @@
 
     <div class="flex flex-col gap-4">
       <div class="flex flex-wrap items-center gap-2">
-        <span class="badge border border-edge bg-surface text-ink">
+        <span class="badge border border-line bg-surface text-ink">
           <svg [lucideIcon]="v.primaryCategory.icon" [size]="13"></svg>
           {{ 'cat.vendor.' + v.primaryCategory.code | translate: { fallback: v.primaryCategory.name } }}
         </span>
         @if (v.featured) {
-          <span class="badge border border-edge bg-brand-600 text-white">
-            <svg lucideIcon="sparkles" [size]="12"></svg>
+          <span class="badge border border-line bg-brand-600 text-white">
+            <svg lucideIcon="award" [size]="12"></svg>
             {{ 'vendor.featured' | translate }}
           </span>
         }
@@ -35,16 +35,16 @@
         }
       </div>
 
-      <h1 id="vendor-name" class="font-display text-4xl leading-tight font-semibold tracking-tight text-ink sm:text-5xl">
+      <h1 id="vendor-name" class="font-display text-4xl leading-[1.08] font-normal tracking-[-0.015em] text-ink sm:text-5xl">
         {{ v.businessName }}
       </h1>
       @if (v.tagline) {
         <p class="text-lg text-ink-soft">{{ v.tagline }}</p>
       }
 
-      <ul class="flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-ink-soft">
+      <ul class="flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-ink-soft">
         <li class="flex items-center gap-1.5">
-          <svg lucideIcon="map-pin" [size]="16" class="text-brand-700"></svg>
+          <svg lucideIcon="map-pin" [size]="16" class="text-ink-mute"></svg>
           {{ v.city }}
         </li>
         <li class="flex items-center gap-1.5">
@@ -59,24 +59,24 @@
         </li>
         @if (v.yearsInBusiness !== null && v.yearsInBusiness > 0) {
           <li class="flex items-center gap-1.5">
-            <svg lucideIcon="award" [size]="16" class="text-brand-700"></svg>
+            <svg lucideIcon="award" [size]="16" class="text-ink-mute"></svg>
             {{ 'vendor.detail.years' | translate: { count: v.yearsInBusiness } }}
           </li>
         }
         <li class="flex items-center gap-1.5">
-          <svg lucideIcon="package" [size]="16" class="text-brand-700"></svg>
+          <svg lucideIcon="package" [size]="16" class="text-ink-mute"></svg>
           {{ 'vendor.detail.packageCount' | translate: { count: packageCount() } }}
         </li>
       </ul>
 
-      <div class="rounded-3xl border-2 border-edge bg-cream px-5 py-4">
+      <div class="rounded-card border border-line bg-cream px-5 py-4">
         @if (v.startingPrice !== null) {
-          <p class="text-xs font-semibold text-ink-mute">
+          <p class="text-xs font-medium text-ink-mute">
             {{ (v.demo ? 'price.fromSample' : 'price.from') | translate }}
           </p>
-          <p class="text-3xl font-extrabold tracking-tight text-ink">{{ v.startingPrice | price: v.startingPriceUnit }}</p>
+          <p class="text-3xl font-semibold tracking-tight tabular-nums text-ink">{{ v.startingPrice | price: v.startingPriceUnit }}</p>
         } @else {
-          <p class="font-semibold text-ink-mute">{{ 'price.onRequest' | translate }}</p>
+          <p class="font-medium text-ink-mute">{{ 'price.onRequest' | translate }}</p>
         }
       </div>
 
@@ -99,7 +99,7 @@
         <ev-favourite-button [vendor]="v" variant="label" />
       </div>
       <p id="vendor-booking-note" class="field-hint flex items-start gap-1.5">
-        <svg lucideIcon="info" [size]="15" class="mt-0.5 shrink-0 text-brand-700"></svg>
+        <svg lucideIcon="info" [size]="15" class="mt-0.5 shrink-0 text-ink-mute"></svg>
         @if (!signedIn()) {
           {{ 'vendor.detail.bookingNoteGuest' | translate }}
         } @else if (canBook()) {
@@ -118,11 +118,11 @@
   }
 
   <!-- About and policies -->
-  <section class="border-y-2 border-edge bg-surface">
+  <section class="border-y border-line bg-surface">
     <div class="container-page grid gap-10 py-12 lg:grid-cols-[1.4fr_1fr]">
       <div class="flex flex-col gap-6">
         <div>
-          <h2 class="font-display text-2xl font-semibold text-ink">{{ 'vendor.detail.about' | translate }}</h2>
+          <h2 class="font-display text-2xl font-medium text-ink">{{ 'vendor.detail.about' | translate }}</h2>
           @if (v.description) {
             <p class="mt-3 leading-relaxed whitespace-pre-line text-ink-soft">{{ v.description }}</p>
           } @else {
@@ -132,10 +132,10 @@
 
         @if (v.categories.length) {
           <div>
-            <h3 class="text-sm font-bold tracking-wide text-ink uppercase">{{ 'vendor.detail.offers' | translate }}</h3>
+            <h3 class="text-sm font-medium text-ink">{{ 'vendor.detail.offers' | translate }}</h3>
             <ul class="mt-3 flex flex-wrap gap-2">
               @for (c of v.categories; track c.code) {
-                <li class="chip bg-lavender">
+                <li class="chip bg-raised">
                   <svg [lucideIcon]="c.icon" [size]="15"></svg>
                   {{ 'cat.vendor.' + c.code | translate: { fallback: c.name } }}
                 </li>
@@ -145,10 +145,10 @@
         }
 
         <div>
-          <h3 class="text-sm font-bold tracking-wide text-ink uppercase">{{ 'vendor.detail.areas' | translate }}</h3>
+          <h3 class="text-sm font-medium text-ink">{{ 'vendor.detail.areas' | translate }}</h3>
           <ul class="mt-3 flex flex-wrap gap-2">
             @for (area of v.serviceAreas.length ? v.serviceAreas : [v.city]; track area) {
-              <li class="chip bg-peach">
+              <li class="chip bg-raised">
                 <svg lucideIcon="map-pin" [size]="15"></svg>
                 {{ area }}
               </li>
@@ -163,8 +163,8 @@
 
       <aside class="flex flex-col gap-5">
         <div class="card p-5">
-          <h2 class="flex items-center gap-2 text-lg font-bold text-ink">
-            <svg lucideIcon="shield-check" [size]="20" class="text-brand-700"></svg>
+          <h2 class="flex items-center gap-2 text-lg font-medium text-ink">
+            <svg lucideIcon="shield-check" [size]="20" class="text-ink-mute"></svg>
             {{ 'vendor.detail.policyTitle' | translate }}
           </h2>
           @if (v.cancellationPolicy) {
@@ -176,8 +176,8 @@
 
         @if (website() || instagram()) {
           <div class="card p-5">
-            <h2 class="text-lg font-bold text-ink">{{ 'vendor.detail.links' | translate }}</h2>
-            <ul class="mt-3 flex flex-col gap-2 text-sm font-semibold">
+            <h2 class="text-lg font-medium text-ink">{{ 'vendor.detail.links' | translate }}</h2>
+            <ul class="mt-3 flex flex-col gap-2 text-sm font-medium">
               @if (website(); as href) {
                 <li>
                   <a
@@ -212,9 +212,9 @@
           </div>
         }
 
-        <div class="rounded-3xl border-2 border-dashed border-edge/30 bg-cream p-5">
-          <h2 class="flex items-center gap-2 text-lg font-bold text-ink">
-            <svg lucideIcon="hourglass" [size]="19" class="text-brand-700"></svg>
+        <div class="rounded-card border border-dashed border-line bg-cream p-5">
+          <h2 class="flex items-center gap-2 text-lg font-medium text-ink">
+            <svg lucideIcon="hourglass" [size]="19" class="text-ink-mute"></svg>
             {{ 'common.comingSoon' | translate }}
           </h2>
           <ul class="mt-3 flex flex-col gap-2 text-sm text-ink-soft">
@@ -236,12 +236,12 @@
         @for (service of v.services; track service.id) {
           <div>
             <div class="flex flex-wrap items-center gap-3">
-              <span class="grid size-11 place-items-center rounded-2xl border-2 border-edge bg-lavender text-brand-700">
+              <span class="grid size-11 place-items-center rounded-control border border-line bg-raised text-brand-700">
                 <svg [lucideIcon]="service.category.icon" [size]="20"></svg>
               </span>
               <div>
-                <h3 class="text-xl font-bold text-ink">{{ service.title }}</h3>
-                <p class="text-sm font-semibold text-ink-mute">
+                <h3 class="text-xl font-medium text-ink">{{ service.title }}</h3>
+                <p class="text-sm font-medium text-ink-mute">
                   {{ 'cat.vendor.' + service.category.code | translate: { fallback: service.category.name } }}
                 </p>
               </div>
@@ -255,11 +255,11 @@
                 @for (p of service.packages; track p.id) {
                   <li>
                     <article
-                      class="flex h-full flex-col gap-4 rounded-3xl border-2 border-edge bg-surface p-5 shadow-pop-sm"
+                      class="flex h-full flex-col gap-4 rounded-card border border-line bg-surface p-5"
                       [attr.aria-labelledby]="'pkg-' + p.id"
                     >
                       <div class="flex items-start justify-between gap-3">
-                        <h4 [id]="'pkg-' + p.id" class="text-lg leading-snug font-bold text-ink">{{ p.name }}</h4>
+                        <h4 [id]="'pkg-' + p.id" class="text-lg leading-snug font-medium text-ink">{{ p.name }}</h4>
                         @if (p.demo) {
                           <ev-demo-badge />
                         }
@@ -268,12 +268,12 @@
                         <p class="text-sm text-ink-soft">{{ p.description }}</p>
                       }
 
-                      <div class="rounded-2xl bg-cream px-4 py-3">
-                        <p class="text-xs font-semibold text-ink-mute">
+                      <div class="rounded-control bg-cream px-4 py-3">
+                        <p class="text-xs font-medium text-ink-mute">
                           {{ (p.demo ? 'price.samplePrice' : 'price.price') | translate }}
                         </p>
-                        <p class="text-2xl font-extrabold tracking-tight text-ink">{{ p.price | price: p.priceUnit }}</p>
-                        <div class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-ink-soft">
+                        <p class="text-2xl font-semibold tracking-tight tabular-nums text-ink">{{ p.price | price: p.priceUnit }}</p>
+                        <div class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium text-ink-soft">
                           @if (guestsKey(p.minGuests, p.maxGuests); as key) {
                             <span class="flex items-center gap-1">
                               <svg lucideIcon="users-round" [size]="13"></svg>
@@ -291,7 +291,7 @@
 
                       @if (p.inclusions.length) {
                         <div>
-                          <p class="text-xs font-bold tracking-wide text-ink uppercase">{{ 'package.inclusions' | translate }}</p>
+                          <p class="text-xs font-medium text-ink">{{ 'package.inclusions' | translate }}</p>
                           <ul class="mt-2 flex flex-col gap-1.5 text-sm text-ink-soft">
                             @for (item of p.inclusions; track $index) {
                               <li class="flex items-start gap-2">
@@ -305,13 +305,13 @@
 
                       @if (p.extraCharges) {
                         <p class="text-sm text-ink-soft">
-                          <span class="font-bold text-ink">{{ 'package.extraCharges' | translate }}:</span>
+                          <span class="font-medium text-ink">{{ 'package.extraCharges' | translate }}:</span>
                           {{ p.extraCharges }}
                         </p>
                       }
                       @if (p.cancellationPolicy && p.cancellationPolicy !== v.cancellationPolicy) {
                         <p class="text-sm text-ink-soft">
-                          <span class="font-bold text-ink">{{ 'package.cancellation' | translate }}:</span>
+                          <span class="font-medium text-ink">{{ 'package.cancellation' | translate }}:</span>
                           {{ p.cancellationPolicy }}
                         </p>
                       }
@@ -360,7 +360,7 @@
   <ev-vendor-where [vendor]="v" />
 
   <!-- Busy days -->
-  <section id="availability" class="border-t-2 border-edge bg-surface" aria-labelledby="availability-title">
+  <section id="availability" class="border-t border-line bg-surface" aria-labelledby="availability-title">
     <div class="container-page grid gap-10 py-12 lg:grid-cols-[1fr_1.2fr] lg:items-start">
       <div>
         <h2 id="availability-title" class="section-title">{{ 'vendor.detail.availabilityTitle' | translate }}</h2>
@@ -394,7 +394,7 @@
 } @else {
   <section class="container-page grid gap-8 pt-4 pb-16 lg:grid-cols-[1.1fr_1fr]" aria-busy="true">
     <span class="sr-only" role="status">{{ 'vendor.detail.loading' | translate }}</span>
-    <div class="skeleton aspect-[16/11] rounded-5xl"></div>
+    <div class="skeleton aspect-[16/11] rounded-panel"></div>
     <div class="flex flex-col gap-4" aria-hidden="true">
       <div class="skeleton h-6 w-40"></div>
       <div class="skeleton h-12 w-3/4"></div>

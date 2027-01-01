@@ -92,12 +92,12 @@ export function wherePlaces(
 
           <ul class="mt-6 flex flex-col gap-2" data-testid="where-list">
             @if (location(); as loc) {
-              <li class="flex items-center gap-3 rounded-2xl border-2 border-edge bg-surface px-4 py-3">
+              <li class="flex items-center gap-3 rounded-control border border-line bg-surface px-4 py-3">
                 <span class="grid size-9 shrink-0 place-items-center rounded-full bg-ink text-cream">
                   <svg lucideIcon="map-pinned" [size]="16"></svg>
                 </span>
                 <span class="min-w-0 flex-1">
-                  <span class="block font-bold text-ink">{{ v.businessName }}</span>
+                  <span class="block font-medium text-ink">{{ v.businessName }}</span>
                   <span class="block text-sm text-ink-soft">
                     {{ (loc.precision === 'EXACT' ? 'map.where.exact' : 'map.where.near') | translate }}
                   </span>
@@ -105,20 +105,20 @@ export function wherePlaces(
               </li>
             }
             @for (row of rows(); track row.name) {
-              <li class="flex flex-wrap items-center gap-3 rounded-2xl border-2 border-edge bg-surface px-4 py-3">
+              <li class="flex flex-wrap items-center gap-3 rounded-control border border-line bg-surface px-4 py-3">
                 <span
                   class="grid size-9 shrink-0 place-items-center rounded-full"
-                  [class]="row.base ? 'bg-brand-600 text-white' : 'bg-peach text-ink'"
+                  [class]="row.base ? 'bg-brand-600 text-white' : 'bg-raised text-ink'"
                 >
                   <svg [lucideIcon]="row.base ? 'store' : 'map-pin'" [size]="16"></svg>
                 </span>
                 <span class="min-w-0 flex-1">
-                  <span class="block font-bold text-ink">{{ row.name }}</span>
+                  <span class="block font-medium text-ink">{{ row.name }}</span>
                   <span class="block text-sm text-ink-soft">
                     {{ (row.base ? 'map.where.base' : 'map.where.serves') | translate }}
                   </span>
                 </span>
-                <span class="badge" [class]="row.mapped ? 'bg-lavender text-brand-800' : 'bg-cream text-ink-mute'">
+                <span class="badge" [class]="row.mapped ? 'bg-raised text-ink-soft' : 'bg-cream text-ink-mute'">
                   {{ (row.mapped ? 'map.where.approx' : 'map.where.notOnMap') | translate }}
                 </span>
               </li>

@@ -115,14 +115,14 @@ export function mapBoxes(vendors: readonly Pick<VendorCard, 'city'>[]): MapBox[]
         />
       }
 
-      <h3 class="mt-4 text-sm font-bold tracking-wide text-ink uppercase">{{ 'map.results.cities' | translate }}</h3>
+      <h3 class="mt-4 text-sm font-medium text-ink">{{ 'map.results.cities' | translate }}</h3>
       <ul class="mt-2 flex flex-wrap gap-2">
         @for (g of groups(); track g.city) {
           <li>
             <button
               type="button"
               class="chip transition-colors"
-              [class]="isActive(g.city) ? 'border-edge bg-ink text-cream' : 'bg-surface hover:bg-lavender'"
+              [class]="isActive(g.city) ? 'border-edge bg-ink text-cream' : 'bg-surface hover:bg-raised'"
               [attr.aria-pressed]="isActive(g.city)"
               (click)="choose(g.city)"
             >

@@ -28,7 +28,7 @@ import { DashboardHeading } from '../dashboard/dashboard-heading';
 
     <div class="mt-8" aria-live="polite">
       @if (store.items().length) {
-        <p class="mb-4 text-sm font-semibold text-ink-soft">
+        <p class="mb-4 text-sm font-medium text-ink-soft">
           {{ 'favourites.count' | translate: { count: store.count() } }}
         </p>
         <ul class="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
@@ -36,7 +36,7 @@ import { DashboardHeading } from '../dashboard/dashboard-heading';
             <li class="flex flex-col gap-2">
               <ev-vendor-card class="grow" [vendor]="f.vendor" [showFavourite]="false" />
               <div class="flex items-center justify-between gap-3 px-2">
-                <span class="flex items-center gap-1.5 text-xs font-semibold text-ink-mute">
+                <span class="flex items-center gap-1.5 text-xs font-medium text-ink-mute">
                   <svg lucideIcon="heart" [size]="13" class="fill-current text-blush-strong"></svg>
                   {{ 'favourites.savedOn' | translate: { date: savedOn(f.savedAt) } }}
                 </span>

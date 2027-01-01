@@ -2209,7 +2209,7 @@
       "publicNote": "Your review appears on the vendor's public page with your first name and initial, the event type and the month. Please leave out phone numbers and other private details.",
       "submit": "Post review",
       "sending": "Posting…",
-      "thanksNotice": "Thank you! Your review of {{vendor}} is saved."
+      "thanksNotice": "Thank you. Your review of {{vendor}} is saved."
     },
     "summary": {
       "count": "{{count}} reviews",

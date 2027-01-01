@@ -1,6 +1,6 @@
-<section class="border-b-2 border-edge bg-lavender/70">
+<section class="border-b border-line">
   <div class="container-page py-10 sm:py-14">
-    <p class="eyebrow"><svg lucideIcon="store" [size]="15"></svg>{{ 'vendors.eyebrow' | translate }}</p>
+    <p class="eyebrow">{{ 'vendors.eyebrow' | translate }}</p>
     <h1 class="section-title mt-3">{{ 'vendors.title' | translate }}</h1>
     <p class="section-lead">{{ 'vendors.lead' | translate }}</p>
 
@@ -190,7 +190,7 @@
 <section class="container-page py-10" aria-labelledby="vendors-results-title">
   <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
     <div class="flex flex-col gap-3">
-      <h2 id="vendors-results-title" class="text-lg font-bold text-ink" aria-live="polite">
+      <h2 id="vendors-results-title" class="text-lg font-medium text-ink" aria-live="polite">
         @if (results.hasValue()) {
           {{ 'vendors.count' | translate: { count: results.value().totalItems } }}
         } @else if (results.isLoading()) {
@@ -206,7 +206,7 @@
               {{ f.labelKey | translate: f.params }}
               <button
                 type="button"
-                class="grid size-6 place-items-center rounded-full hover:bg-lavender"
+                class="grid size-6 place-items-center rounded-full hover:bg-raised"
                 [attr.aria-label]="'vendors.filters.remove' | translate: { name: f.name }"
                 (click)="removeFilter(f.key)"
               >
@@ -224,7 +224,7 @@
     <div class="flex shrink-0 flex-col gap-1 lg:items-end">
       <div class="flex flex-wrap items-center gap-2">
         <div
-          class="flex items-center gap-1 rounded-full border-2 border-edge bg-surface p-1"
+          class="flex items-center gap-1 rounded-full border border-line bg-surface p-1"
           role="group"
           [attr.aria-label]="'map.results.view' | translate"
         >
@@ -250,7 +250,7 @@
             {{ 'map.results.map' | translate }}
           </button>
         </div>
-        <label for="vf-sort" class="text-sm font-bold text-ink">{{ 'vendors.sort.label' | translate }}</label>
+        <label for="vf-sort" class="text-sm font-medium text-ink">{{ 'vendors.sort.label' | translate }}</label>
         <select
           id="vf-sort"
           class="input w-auto py-2"
@@ -314,8 +314,8 @@
             } @else {
               <button
                 type="button"
-                class="grid size-10 place-items-center rounded-full border-2 text-sm font-bold"
-                [class]="p === currentPage() ? 'border-edge bg-ink text-cream' : 'border-transparent hover:border-brand-400'"
+                class="grid size-10 place-items-center rounded-full border text-sm font-medium"
+                [class]="p === currentPage() ? 'border-edge bg-ink text-cream' : 'border-transparent hover:bg-raised'"
                 [attr.aria-current]="p === currentPage() ? 'page' : null"
                 [attr.aria-label]="'vendors.pageN' | translate: { page: p }"
                 (click)="goToPage(p)"

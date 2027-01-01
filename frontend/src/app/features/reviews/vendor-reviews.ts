@@ -43,22 +43,22 @@ interface LoadedReviews {
   host: { class: 'block' },
   template: `
     @if (!pending()) {
-      <section id="reviews" class="scroll-mt-24 border-t-2 border-edge" aria-labelledby="reviews-title">
+      <section id="reviews" class="scroll-mt-24 border-t border-line" aria-labelledby="reviews-title">
         <div class="container-page grid gap-10 py-12 lg:grid-cols-[20rem_1fr] lg:items-start">
           <div class="lg:sticky lg:top-24">
             <h2 id="reviews-title" class="section-title">{{ 'reviews.vendor.title' | translate }}</h2>
             <p class="section-lead">{{ 'reviews.vendor.lead' | translate }}</p>
-            <div class="mt-6 rounded-3xl border border-line bg-surface p-5 shadow-card">
+            <div class="mt-6 rounded-card border border-line bg-surface p-5">
               @if (reviews.hasValue()) {
                 <ev-review-summary [summary]="reviews.value().summary" />
               } @else {
                 <!-- The profile's own figures until the summary arrives. -->
-                <p class="font-display text-5xl leading-none font-semibold text-ink">
+                <p class="font-display text-5xl leading-none font-semibold text-ink tabular-nums">
                   {{ average() === null ? '–' : averageText() }}
-                  <span class="text-lg font-semibold text-ink-mute">/ 5</span>
+                  <span class="text-lg font-medium text-ink-mute">/ 5</span>
                 </p>
                 <ev-rating-stars class="mt-2" [value]="average()" [size]="20" />
-                <p class="mt-1 text-sm font-semibold text-ink-soft">{{ 'reviews.summary.count' | translate: { count: count() } }}</p>
+                <p class="mt-1 text-sm font-medium text-ink-soft">{{ 'reviews.summary.count' | translate: { count: count() } }}</p>
               }
               <p class="mt-5 flex items-start gap-2 border-t border-line pt-4 text-xs text-ink-mute">
                 <svg lucideIcon="badge-check" [size]="14" class="mt-0.5 shrink-0 text-success"></svg>
@@ -69,9 +69,9 @@ interface LoadedReviews {
 
           <div class="min-w-0">
             @if (loadError(); as err) {
-              <div role="alert" class="flex flex-wrap items-center gap-3 rounded-3xl border-2 border-dashed border-danger/40 bg-danger-soft/60 px-5 py-4 text-sm">
+              <div role="alert" class="flex flex-wrap items-center gap-3 rounded-card border border-dashed border-danger/40 bg-danger-soft/60 px-5 py-4 text-sm">
                 <svg lucideIcon="circle-x" [size]="20" class="shrink-0 text-danger"></svg>
-                <p class="min-w-0 flex-1 font-semibold text-ink">{{ 'reviews.vendor.loadError' | translate }}</p>
+                <p class="min-w-0 flex-1 font-medium text-ink">{{ 'reviews.vendor.loadError' | translate }}</p>
                 <button type="button" class="btn btn-secondary btn-sm" (click)="reviews.reload()">
                   <svg lucideIcon="refresh-cw" [size]="16"></svg>
                   {{ 'common.retry' | translate }}
@@ -80,13 +80,13 @@ interface LoadedReviews {
             } @else if (reviews.hasValue()) {
               @let list = loaded();
               @if (list.items.length === 0) {
-                <p class="rounded-3xl border-2 border-dashed border-line bg-surface/70 px-6 py-10 text-center text-ink-soft">
+                <p class="rounded-card border border-dashed border-line bg-surface/70 px-6 py-10 text-center text-ink-soft">
                   {{ 'reviews.vendor.empty' | translate }}
                 </p>
               } @else {
                 <ul class="flex flex-col gap-4">
                   @for (r of list.items; track r.id; let i = $index) {
-                    <li class="review-item animate-pop-in outline-none" [attr.data-index]="i" tabindex="-1">
+                    <li class="review-item outline-none" [attr.data-index]="i" tabindex="-1">
                       <ev-review-card [review]="r" [vendorName]="vendorName()" />
                     </li>
                   }
@@ -108,7 +108,7 @@ interface LoadedReviews {
                   }
                 </div>
                 @if (more.error(); as moreErr) {
-                  <p role="alert" class="mt-3 flex flex-wrap items-center gap-2 text-sm font-semibold text-danger">
+                  <p role="alert" class="mt-3 flex flex-wrap items-center gap-2 text-sm font-medium text-danger">
                     <svg lucideIcon="circle-exclamation-point" [size]="16"></svg>
                     {{ (isPending(moreErr) ? 'pending.body' : 'reviews.vendor.moreError') | translate }}
                   </p>

@@ -27,7 +27,7 @@ import { STAR_COUNT } from './rating-stars';
       <div class="flex" (mouseleave)="hovered.set(null)">
         @for (n of stars; track n) {
           <label
-            class="group grid size-11 cursor-pointer place-items-center rounded-2xl transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-1 has-[:focus-visible]:outline-brand-600 has-[:disabled]:cursor-not-allowed"
+            class="group grid size-11 cursor-pointer place-items-center rounded-control transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-1 has-[:focus-visible]:outline-brand-600 has-[:disabled]:cursor-not-allowed"
             (mouseenter)="hovered.set(n)"
           >
             <input
@@ -44,14 +44,14 @@ import { STAR_COUNT } from './rating-stars';
               lucideIcon="star"
               [size]="30"
               aria-hidden="true"
-              class="transition-transform duration-200 group-hover:scale-110"
+              class="transition-colors duration-150 ease-out"
               [class]="shown() >= n ? 'fill-current text-warning' : 'text-ink-mute/70'"
             ></svg>
             <span class="sr-only">{{ 'reviews.stars.option' | translate: { n: n, word: ('reviews.stars.word.' + n | translate) } }}</span>
           </label>
         }
       </div>
-      <span class="min-h-6 text-sm font-bold text-ink" aria-hidden="true">
+      <span class="min-h-6 text-sm font-medium text-ink" aria-hidden="true">
         @if (shown() > 0) {
           {{ 'reviews.stars.word.' + shown() | translate }}
         } @else {
